@@ -1,0 +1,92 @@
+@import './base.css';
+
+#app {
+  margin: 0 auto;
+  font-weight: normal;
+}
+
+a,
+.green {
+  text-decoration: none;
+  color: hsla(160, 100%, 37%, 1);
+  transition: 0.4s;
+  padding: 3px;
+}
+
+@media (hover: hover) {
+  a:hover {
+    background-color: hsla(160, 100%, 37%, 0.2);
+  }
+}
+
+@media (min-width: 500px) {
+  body {
+    display: flex;
+  }
+
+  #app {
+    grid-template-columns: 1fr 1fr;
+    padding: 0 1rem;
+  }
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+td, th {
+    border: 1px solid;
+    border-color: #EEEEEE;
+    padding: 0.25em 0.5em;
+    text-align: center;
+}
+
+th {
+    font-weight: bold;
+}
+
+ul {
+    list-style-type: none;
+    padding: 0;
+}
+
+.title {
+    margin-top: 1em;
+    text-align: center;
+}
+
+.title-component {
+    margin-bottom: 1em;
+    text-align: center;
+}
+
+.navigation {
+    margin: 1em auto;
+    text-align: center;
+}
+
+.navigation li {
+    display: inline-block;
+}
+
+.navigation li a {
+    border-radius: 0.5em;
+    padding: 0.5em 1em;
+}
+
+.menu li {
+    margin: 0.5em auto;
+}
+
+.menu li a {
+    border-radius: 0.5em;
+    display: block;
+    color: #1797F4;
+    padding: 0.5em 1em;
+    width: 100%;
+}
+
+.menu li a:hover {
+    background-color: #EFF7FD;
+}
