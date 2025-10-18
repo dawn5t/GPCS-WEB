@@ -46,9 +46,12 @@ th {
     font-weight: bold;
 }
 
+ul, ol {
+    padding: 0;
+}
+
 ul {
     list-style-type: none;
-    padding: 0;
 }
 
 .title {
@@ -89,4 +92,34 @@ ul {
 
 .menu li a:hover {
     background-color: #EFF7FD;
+}
+
+.list-detail li {
+    margin: 1em auto;
+}
+
+.list-reference li {
+    margin: 0.5em auto 0.5em 2em;
+}
+
+.button-back {
+    background: #FCFCFC;
+    border: 0;
+    display: block;
+    margin: 1em auto 0 auto;
+    padding: 0.5em 1em;
+    width: 100%;
+}
+
+.button-back:hover {
+    background: #EFF7FD;
+    cursor: pointer;
+}
+
+.sequence {
+    font-family: monospace;
+}
+
+.title-itemName {
+    font-weight: bold;
 }

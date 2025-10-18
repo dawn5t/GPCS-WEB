@@ -15,8 +15,16 @@
     </thead>
     <tbody>
         <tr v-for="experiment in experiments" :key="experiment.ID">
-            <td>{{ experiment.ID }}</td>
-            <td>{{ experiment.name }}</td>
+            <td>
+                <RouterLink :to="{name: 'experiment', params: {ID: experiment.ID}}">
+                {{ experiment.ID }}
+                </RouterLink>
+            </td>
+            <td>
+                <RouterLink :to="{name: 'experiment', params: {ID: experiment.ID}}">
+                {{ experiment.name }}
+                </RouterLink>
+            </td>
             <td>{{ experiment.date }}</td>
             <td>{{ experiment.author }}</td>
             <td>{{ experiment.recordCount }}</td>
@@ -36,10 +44,10 @@ export default {
     };
   },
   created() {
-    this.fetchParts();
+    this.fetchList();
   },
   methods: {
-    async fetchParts() {
+    async fetchList() {
       try {
         const response = await axios.get('/api/experiment/view');
         this.experiments = response.data;

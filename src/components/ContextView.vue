@@ -14,8 +14,16 @@
     </thead>
     <tbody>
         <tr v-for="context in contexts" :key="context.ID">
-            <td>{{ context.ID }}</td>
-            <td>{{ context.name }}</td>
+            <td>
+                <RouterLink :to="{name: 'context', params: {ID: context.ID}}">
+                {{ context.ID }}
+                </RouterLink>
+            </td>
+            <td>
+                <RouterLink :to="{name: 'context', params: {ID: context.ID}}">
+                {{ context.name }}
+                </RouterLink>
+            </td>
             <td>{{ context.type }}</td>
             <td>{{ context.host }}</td>
         </tr>
@@ -34,10 +42,10 @@ export default {
     };
   },
   created() {
-    this.fetchParts();
+    this.fetchList();
   },
   methods: {
-    async fetchParts() {
+    async fetchList() {
       try {
         const response = await axios.get('/api/context/view');
         this.contexts = response.data;

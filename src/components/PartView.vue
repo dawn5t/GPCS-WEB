@@ -7,15 +7,25 @@
     <thead>
         <tr>
             <th>ID</th>
+            <th>Type</th>
             <th>Name</th>
             <th>Sequence</th>
         </tr>
     </thead>
     <tbody>
         <tr v-for="part in parts" :key="part.ID">
-            <td>{{ part.ID }}</td>
-            <td>{{ part.name }}</td>
-            <td>{{ part.sequence }}</td>
+            <td>
+                <RouterLink :to="{name: 'part', params: {ID: part.ID}}">
+                {{ part.ID }}
+                </RouterLink>
+            </td>
+            <td>
+                <RouterLink :to="{name: 'part', params: {ID: part.ID}}">
+                {{ part.name }}
+                </RouterLink>
+            </td>
+            <td>{{ part.functionality }}</td>
+            <td><span class="sequence">{{ part.sequence }}</span></td>
         </tr>
     </tbody>
     </table>
