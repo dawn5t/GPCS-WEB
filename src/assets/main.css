@@ -98,6 +98,28 @@ ul {
     margin: 1em auto;
 }
 
+.list-property thead {
+    border-top: 1px solid #666666;
+    border-right: 0;
+    border-bottom: 1px solid #AAAAAA;
+    border-left: 0;
+}
+
+.list-property tbody {
+    border-top: 0;
+    border-right: 0;
+    border-bottom: 1px solid #666666;
+    border-left: 0;
+}
+
+.list-property th {
+    border: 0;
+}
+
+.list-property td {
+    border: 0;
+}
+
 .list-reference li {
     margin: 0.5em auto 0.5em 2em;
 }

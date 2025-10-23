@@ -1,5 +1,6 @@
 <script>
 import axios from 'axios';
+import MeasureCollectionTooltip from './MeasureCollectionTooltip.vue';
 
 export default {
     data() {
@@ -8,16 +9,20 @@ export default {
         };
     },
     created() {
-        this.fetchList();
+        this.fetchItem();
+    },
+    components: {
+        MeasureCollectionTooltip
     },
     props: {
         ID: String
     },
     methods: {
-        async fetchList() {
+        async fetchItem(ID = null) {
+          if (!ID)
+              ID = this.$props['ID'];
           try {
-              const response = await axios.get('/api/part/detail/' + 
-                                               this.$props['ID']);
+              const response = await axios.get('/api/part/detail/' + ID);
               this.part = response.data;
           } catch (error) {
               console.error('Error fetching part:', error);
@@ -51,9 +56,48 @@ export default {
             </div>
         </li>
         <li>
+            <ul class="list-property">
+                <li v-for="(propertyCollection, propertyName) in part.properties" :key="propertyName">
+                <div v-if="propertyCollection.length > 0">
+                    <h4>
+                        <span>Property </span>
+                        <span class="title-itemName">{{ propertyName }}</span>
+                        <span> :</span>
+                    </h4>
+                    <table class="table-measure">
+                    <thead>
+                        <tr>
+                            <th>Quantity</th>
+                            <th>Value</th>
+                            <th>Unit</th>
+                            <th>Ref. part</th>
+                            <th>Condition</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="property in propertyCollection">
+                            <td>{{ property.measure.name }}</td>
+                            <td>{{ property.measure.value }}</td>
+                            <td>{{ property.measure.unit }}</td>
+                            <td>
+                                <RouterLink v-if="property.referenceID" :to="{name: 'part'}" @click="fetchItem(property.referenceID)">
+                                {{ property.referenceID }}
+                                </RouterLink>
+                            </td>
+                            <td>
+                                <MeasureCollectionTooltip :conditions="property.environment" />
+                            </td>
+                        </tr>
+                    </tbody>
+                    </table>
+                </div>
+                </li>
+            </ul>
+        </li>
+        <li>
             <span>Reference: </span>
             <ol class="list-reference">
-                <li v-for="reference in part.references" :key="reference.ID">
+                <li v-for="reference in part.references">
                     <a v-if="reference.link" :href="reference.link" target="_blank">
                         <span class="reference">{{ reference.namespace }}: </span>
                         <span class="reference">{{ reference.ID }}</span>
