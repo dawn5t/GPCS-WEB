@@ -1,5 +1,6 @@
 <script>
 import axios from 'axios';
+import MeasureCollectionTooltip from './MeasureCollectionTooltip.vue';
 
 export default {
     data() {
@@ -8,13 +9,16 @@ export default {
         };
     },
     created() {
-        this.fetchList();
+        this.fetchItem();
+    },
+    components: {
+        MeasureCollectionTooltip
     },
     props: {
         ID: String
     },
     methods: {
-        async fetchList() {
+        async fetchItem() {
           try {
               const response = await axios.get('/api/experiment/detail/' + 
                                                this.$props['ID']);
@@ -51,7 +55,7 @@ export default {
     </ul>
     <div>
         <div>Records:</div>
-        <table class="table-experiment-record">
+        <table class="table-measure">
         <thead>
             <tr>
                 <th>ID</th>
@@ -60,6 +64,7 @@ export default {
                 <th>Unit</th>
                 <th>Context</th>
                 <th>Part</th>
+                <th>Environment</th>
             </tr>
         </thead>
         <tbody>
@@ -80,6 +85,9 @@ export default {
                         {{ ID }}
                         </RouterLink>
                     </span>
+                </td>
+                <td>
+                    <MeasureCollectionTooltip :conditions="record.environment" />
                 </td>
             </tr>
         </tbody>

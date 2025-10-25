@@ -98,25 +98,25 @@ ul {
     margin: 1em auto;
 }
 
-.list-property thead {
+.table-measure thead {
     border-top: 1px solid #666666;
     border-right: 0;
     border-bottom: 1px solid #AAAAAA;
     border-left: 0;
 }
 
-.list-property tbody {
+.table-measure tbody {
     border-top: 0;
     border-right: 0;
     border-bottom: 1px solid #666666;
     border-left: 0;
 }
 
-.list-property th {
+.table-measure th {
     border: 0;
 }
 
-.list-property td {
+.table-measure td {
     border: 0;
 }
 
