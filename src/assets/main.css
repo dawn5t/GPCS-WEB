@@ -146,6 +146,10 @@ ul {
     word-wrap: break-word;
 }
 
+.sequence-nonInsert {
+    color: #C0C0C0;
+}
+
 .sequence-list {
     max-width: 20em;
     text-align: left;

@@ -52,7 +52,12 @@ export default {
         <li>
             <span>Sequence: </span>
             <div>
-                <span class="sequence">{{ part.sequence }}</span>
+                <span class="sequence">
+                <span v-for="(character, index) in part.sequence" 
+                      :class="{'sequence-nonInsert': 
+                               index < part.insertStart || 
+                               index >= part.insertStop}">{{ character }}</span>
+                </span>
             </div>
         </li>
         <li>
