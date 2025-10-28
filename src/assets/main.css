@@ -139,7 +139,16 @@ ul {
 }
 
 .sequence {
+    display: block;
     font-family: monospace;
+    max-width: 50em;
+    word-break: break-all;
+    word-wrap: break-word;
+}
+
+.sequence-list {
+    max-width: 20em;
+    text-align: left;
 }
 
 .title-itemName {

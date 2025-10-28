@@ -7,8 +7,8 @@
     <thead>
         <tr>
             <th>ID</th>
-            <th>Type</th>
             <th>Name</th>
+            <th>Type</th>
             <th>Sequence</th>
         </tr>
     </thead>
@@ -25,7 +25,7 @@
                 </RouterLink>
             </td>
             <td>{{ part.functionality }}</td>
-            <td><span class="sequence">{{ part.sequence }}</span></td>
+            <td><span class="sequence sequence-list">{{ part.sequence }}</span></td>
         </tr>
     </tbody>
     </table>
