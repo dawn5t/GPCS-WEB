@@ -1,7 +1,9 @@
 <template>
 <div>
     <div class="title-component">
-        <h2>Part List</h2>
+        <SearchBar ref="searchBar" :searchType="'parts'" :defaultField="'name'" 
+                   :fields="{ID: 'ID', name: 'Name', functionality: 'Type', 
+                             sequence: 'Sequence'}" @submit="search" />
     </div>
     
     <div class="navigation-page">
@@ -47,14 +49,20 @@
 
 <script>
 import axios from 'axios';
+import SearchBar from './SearchBar.vue';
 
 export default {
   data() {
     return {
+      filter: '',
       parts: [], 
       pagination: {itemCount: 0, pageIndex: 1}, 
+      pageIndex: 1,
       pageSize: 100
     };
+  },
+  components: {
+      SearchBar
   },
   created() {
     this.fetchList();
@@ -63,13 +71,22 @@ export default {
     async fetchList(pageIndex = 1) {
       try {
         const response = await axios.get('/api/part/view', 
-                                         {params: {pageIndex: pageIndex, 
+                                         {params: {filter: this.filter, 
+                                                   pageIndex: pageIndex, 
                                                    pageSize: this.pageSize}});
         this.parts = response.data.parts;
         this.pagination = response.data.pagination;
+        this.pageIndex = pageIndex;
       } catch (error) {
         console.error('Error fetching parts:', error);
       }
+    },
+    async search() {
+        const searchBar = this.$refs.searchBar;
+        this.filter = searchBar.selectedField + 
+                      (searchBar.selectedField == 'ID' ? '=' : '@') + 
+                      searchBar.searchText;
+        await this.fetchList(this.pageIndex);
     }
   }
 };
