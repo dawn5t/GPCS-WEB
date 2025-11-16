@@ -34,7 +34,14 @@
                 </RouterLink>
             </td>
             <td>{{ part.functionality }}</td>
-            <td><span class="sequence sequence-list">{{ part.sequence }}</span></td>
+            <td>
+                <span class="sequence sequence-list">
+                    <span>{{ part.sequence.substring(0, 80) }}</span>
+                    <RouterLink v-if="part.sequence.length > 80" 
+                                :to="{name: 'part', params: {ID: part.ID}}" 
+                                title="View more">...</RouterLink>
+                </span>
+            </td>
         </tr>
     </tbody>
     </table>
