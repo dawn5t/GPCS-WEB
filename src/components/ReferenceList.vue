@@ -1,0 +1,40 @@
+<script>
+
+export default {
+    data() {
+        return {
+            prefixMap: {
+                'DOI': '[DOI]', 
+                'link': '[Web]', 
+                'database': '[Database]'
+            }
+        }
+    },
+    props: {
+        references: Array
+    },
+    computed: {
+        prefix() {
+            return (function (type) { 
+                return type in this.prefixMap ? this.prefixMap[type] : '';
+            });
+        }
+    }
+}
+</script>
+
+<template>
+<ol class="list-reference">
+    <li v-for="reference in references">
+        <span>{{ prefix(reference.type) }} </span>
+        <a v-if="reference.link" :href="reference.link" target="_blank">
+            <span class="reference">{{ reference.namespace }}: </span>
+            <span class="reference">{{ reference.ID }}</span>
+        </a>
+        <span v-else>
+            <span class="reference">{{ reference.namespace }}: </span>
+            <span class="reference">{{ reference.ID }}</span>
+        </span>
+    </li>
+</ol>
+</template>

@@ -4,6 +4,7 @@ import { use as echartsUse } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { TreeChart } from 'echarts/charts';
 import VChart from 'vue-echarts';
+import ReferenceList from './ReferenceList.vue';
 
 echartsUse([CanvasRenderer, TreeChart]);
 
@@ -33,7 +34,8 @@ export default {
         this.fetchItem();
     },
     components: {
-        VChart
+        VChart, 
+        ReferenceList
     },
     props: {
         ID: String
@@ -97,18 +99,7 @@ export default {
         </li>
         <li>
             <span>Reference: </span>
-            <ol class="list-reference">
-                <li v-for="reference in context.references" :key="reference.ID">
-                    <a v-if="reference.link" :href="reference.link" target="_blank">
-                        <span class="reference">{{ reference.namespace }}: </span>
-                        <span class="reference">{{ reference.ID }}</span>
-                    </a>
-                    <span v-else>
-                        <span class="reference">{{ reference.namespace }}: </span>
-                        <span class="reference">{{ reference.ID }}</span>
-                    </span>
-                </li>
-            </ol>
+            <ReferenceList :references="context.references" />
         </li>
     </ul>
     <div>

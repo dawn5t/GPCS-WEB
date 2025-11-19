@@ -1,6 +1,7 @@
 <script>
 import axios from 'axios';
 import MeasureCollectionTooltip from './MeasureCollectionTooltip.vue';
+import ReferenceList from './ReferenceList.vue';
 
 export default {
     data() {
@@ -12,7 +13,8 @@ export default {
         this.fetchItem();
     },
     components: {
-        MeasureCollectionTooltip
+        MeasureCollectionTooltip, 
+        ReferenceList
     },
     props: {
         ID: String
@@ -101,18 +103,7 @@ export default {
         </li>
         <li>
             <span>Reference: </span>
-            <ol class="list-reference">
-                <li v-for="reference in part.references">
-                    <a v-if="reference.link" :href="reference.link" target="_blank">
-                        <span class="reference">{{ reference.namespace }}: </span>
-                        <span class="reference">{{ reference.ID }}</span>
-                    </a>
-                    <span v-else>
-                        <span class="reference">{{ reference.namespace }}: </span>
-                        <span class="reference">{{ reference.ID }}</span>
-                    </span>
-                </li>
-            </ol>
+            <ReferenceList :references="part.references" />
         </li>
     </ul>
     <div>
