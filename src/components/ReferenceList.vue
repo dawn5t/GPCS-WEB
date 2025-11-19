@@ -15,8 +15,9 @@ export default {
     },
     computed: {
         prefix() {
-            return (function (type) { 
-                return type in this.prefixMap ? this.prefixMap[type] : '';
+            var _this = this;
+            return (function (type) {
+                return type in _this.prefixMap ? _this.prefixMap[type] : '';
             });
         }
     }
