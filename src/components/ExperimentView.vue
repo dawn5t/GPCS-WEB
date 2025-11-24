@@ -86,7 +86,7 @@ export default {
     async search() {
         const searchBar = this.$refs.searchBar;
         this.filter = searchBar.selectedField + 
-                      (searchBar.selectedField == 'ID' ? '=' : '@') + 
+                      (searchBar.selectedField == 'ID' ? '=' : '#') + 
                       searchBar.searchText;
         await this.fetchList(this.pageIndex);
     }
