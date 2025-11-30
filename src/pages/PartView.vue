@@ -1,9 +1,9 @@
 <template>
 <div>
     <div class="title-component">
-        <SearchBar ref="searchBar" :searchType="'contexts'" :defaultField="'name'" 
-                   :fields="{ID: 'ID', name: 'Name', contextType: 'Type', 
-                             host: 'Host'}" @submit="search" />
+        <SearchBar ref="searchBar" :searchType="'parts'" :defaultField="'name'" 
+                   :fields="{ID: 'ID', name: 'Name', functionality: 'Type', 
+                             sequence: 'Sequence'}" @submit="search" />
     </div>
     
     <div class="navigation-page">
@@ -18,23 +18,30 @@
             <th>ID</th>
             <th>Name</th>
             <th>Type</th>
-            <th>Host</th>
+            <th>Sequence</th>
         </tr>
     </thead>
     <tbody>
-        <tr v-for="context in contexts" :key="context.ID">
+        <tr v-for="part in parts" :key="part.ID">
             <td>
-                <RouterLink :to="{name: 'context', params: {ID: context.ID}}">
-                {{ context.ID }}
+                <RouterLink :to="{name: 'part', params: {ID: part.ID}}">
+                {{ part.ID }}
                 </RouterLink>
             </td>
             <td>
-                <RouterLink :to="{name: 'context', params: {ID: context.ID}}">
-                {{ context.name }}
+                <RouterLink :to="{name: 'part', params: {ID: part.ID}}">
+                {{ part.name }}
                 </RouterLink>
             </td>
-            <td>{{ context.type }}</td>
-            <td>{{ context.host }}</td>
+            <td>{{ part.functionality }}</td>
+            <td>
+                <span class="sequence sequence-list">
+                    <span>{{ part.sequence.substring(0, 80) }}</span>
+                    <RouterLink v-if="part.sequence.length > 80" 
+                                :to="{name: 'part', params: {ID: part.ID}}" 
+                                title="View more">...</RouterLink>
+                </span>
+            </td>
         </tr>
     </tbody>
     </table>
@@ -44,18 +51,18 @@
          :items-per-page="pageSize" v-model="pagination.pageIndex" 
          @click="fetchList" />
     </div>
-</div>
+  </div>
 </template>
 
 <script>
 import axios from 'axios';
-import SearchBar from './SearchBar.vue';
+import SearchBar from '/src/components/SearchBar.vue';
 
 export default {
   data() {
     return {
       filter: '',
-      contexts: [], 
+      parts: [], 
       pagination: {itemCount: 0, pageIndex: 1}, 
       pageIndex: 1,
       pageSize: 100
@@ -70,11 +77,11 @@ export default {
   methods: {
     async fetchList(pageIndex = 1) {
       try {
-        const response = await axios.get('/api/context/view', 
+        const response = await axios.get('/api/part/view', 
                                          {params: {filter: this.filter, 
                                                    pageIndex: pageIndex, 
                                                    pageSize: this.pageSize}});
-        this.contexts = response.data.contexts;
+        this.parts = response.data.parts;
         this.pagination = response.data.pagination;
         this.pageIndex = pageIndex;
       } catch (error) {

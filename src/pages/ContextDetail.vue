@@ -4,7 +4,7 @@ import { use as echartsUse } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { TreeChart } from 'echarts/charts';
 import VChart from 'vue-echarts';
-import ReferenceList from './ReferenceList.vue';
+import ReferenceList from '/src/components/ReferenceList.vue';
 
 echartsUse([CanvasRenderer, TreeChart]);
 

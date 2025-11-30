@@ -1,6 +1,6 @@
 <script>
 import axios from 'axios';
-import MeasureCollectionTooltip from './MeasureCollectionTooltip.vue';
+import MeasureCollectionTooltip from '/src/components/MeasureCollectionTooltip.vue';
 
 export default {
     data() {

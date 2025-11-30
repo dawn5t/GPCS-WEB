@@ -1,13 +1,13 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
-import HomeView from './components/HomeView.vue'
-import ContextView from './components/ContextView.vue'
-import ExperimentView from './components/ExperimentView.vue'
-import PartView from './components/PartView.vue'
+import HomeView from './pages/HomeView.vue'
+import ContextView from './pages/ContextView.vue'
+import ExperimentView from './pages/ExperimentView.vue'
+import PartView from './pages/PartView.vue'
 
-import ContextDetail from './components/ContextDetail.vue'
-import ExperimentDetail from './components/ExperimentDetail.vue'
-import PartDetail from './components/PartDetail.vue'
+import ContextDetail from './pages/ContextDetail.vue'
+import ExperimentDetail from './pages/ExperimentDetail.vue'
+import PartDetail from './pages/PartDetail.vue'
 
 const routes = [
   { path: '/', component: HomeView },

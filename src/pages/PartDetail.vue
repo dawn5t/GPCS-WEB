@@ -1,7 +1,7 @@
 <script>
 import axios from 'axios';
-import MeasureCollectionTooltip from './MeasureCollectionTooltip.vue';
-import ReferenceList from './ReferenceList.vue';
+import MeasureCollectionTooltip from '/src/components/MeasureCollectionTooltip.vue';
+import ReferenceList from '/src/components/ReferenceList.vue';
 
 export default {
     data() {

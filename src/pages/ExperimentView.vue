@@ -51,7 +51,7 @@
 
 <script>
 import axios from 'axios';
-import SearchBar from './SearchBar.vue';
+import SearchBar from '/src/components/SearchBar.vue';
 
 export default {
   data() {
