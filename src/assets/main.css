@@ -195,3 +195,22 @@ ul {
 .active-page:hover {
     background-color: hsla(160, 100%, 37%, 0.6);
 }
+
+.form-section {
+    margin: 1em auto;
+}
+
+.form-button-submit {
+    background-color: hsla(160, 100%, 37%, 1);
+    border: hsla(160, 100%, 37%, 1);
+    border-radius: 0.5em;
+    cursor: pointer;
+    margin: 0 1em;
+    padding: 0.5em 1em;
+    text-align: center;
+    width: 100%;
+}
+
+.form-button-submit:hover {
+    background-color: hsla(160, 100%, 37%, 0.6);
+}
