@@ -100,16 +100,16 @@ ul {
 
 .table-measure thead {
     border-top: 1px solid #666666;
-    border-right: 0;
+    border-right: 1px solid #666666;
     border-bottom: 1px solid #AAAAAA;
-    border-left: 0;
+    border-left: 1px solid #666666;
 }
 
 .table-measure tbody {
     border-top: 0;
-    border-right: 0;
+    border-right: 1px solid #666666;
     border-bottom: 1px solid #666666;
-    border-left: 0;
+    border-left: 1px solid #666666;
 }
 
 .table-measure th {
@@ -118,6 +118,15 @@ ul {
 
 .table-measure td {
     border: 0;
+}
+
+.table-measure-autoWidth {
+    width: auto;
+}
+
+.table-measure-autoWidth td {
+    padding-left: 1em;
+    padding-right: 1em;
 }
 
 .list-reference li {
