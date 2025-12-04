@@ -1,7 +1,11 @@
 <script>
+import EditableList from './EditableList.vue';
 import '/src/assets/MetadataInput.css';
 
 export default {
+    components: {
+        EditableList
+    },
     data() {
         return {
             values: {}
@@ -31,5 +35,7 @@ export default {
        <input v-else-if="entry.type == 'bool'" 
               v-model="values[entry.ID]" :id="'meta-' + entry.ID"
               type="checkbox" />
+       <EditableList v-else-if="entry.type == 'list'" 
+              v-model="values[entry.ID]" :id="'meta-' + entry.ID" />
     </div>
 </template>

@@ -1,0 +1,33 @@
+.list-editable {
+    display: flex;
+}
+
+.list-sidebar {
+    margin-left: 0.5em;
+}
+
+.list-editable .list-container {
+    max-height: 5em;
+    min-width: 10em;
+    overflow-y: auto;
+    border: 1px solid #ccc;
+}
+
+.list-editable ul {
+    list-style-type: none;
+}
+
+.list-editable li {
+    padding: 0 0.5em;
+    cursor: pointer;
+}
+
+.list-editable li.selected {
+    background-color: #e0f7fa;
+}
+
+.list-sidebar button {
+    display: block;
+    line-height: 1.5em;
+    min-width: 2em;
+}

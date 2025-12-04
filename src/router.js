@@ -10,6 +10,7 @@ import ExperimentDetail from './pages/ExperimentDetail.vue'
 import PartDetail from './pages/PartDetail.vue'
 
 import ContextUpload from './pages/ContextUpload.vue'
+import ExperimentUpload from './pages/ExperimentUpload.vue'
 import PartUpload from './pages/PartUpload.vue'
 
 const routes = [
@@ -23,6 +24,7 @@ const routes = [
     component: ExperimentDetail, props: true },
   { path: '/part/:ID', name: 'part', component: PartDetail, props: true },
   { path: '/upload/context', component: ContextUpload, props: true },
+  { path: '/upload/experiment', component: ExperimentUpload, props: true },
   { path: '/upload/part', component: PartUpload, props: true }
 ]
 
