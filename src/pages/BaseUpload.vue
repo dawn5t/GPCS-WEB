@@ -12,6 +12,7 @@ export default {
         return {
             entityType: '',
             fileTypes: [],
+            fileTemplates: [],
             metadataSpecs: [],
             selectedFileType: null,
             metadata: {},
@@ -27,6 +28,14 @@ export default {
                 this.fileTypes = response.data.fileFormats;
             } catch (error) {
                 console.error('Error fetching file types:', error);
+            }
+        },
+        async fetchFileTemplates(fileType) {
+            try {
+                const response = await axios.get('/api/' + this.entityType + '/templates/' + fileType);
+                this.fileTemplates = response.data;
+            } catch (error) {
+                console.error('Error fetching file templates:', error);
             }
         },
         async fetchMetadataSpecs(fileType) {
@@ -97,6 +106,9 @@ export default {
                     return type.defaultSuffixes;
             }
             return [];
+        },
+        templateUrlPrefix() {
+            return '/static/template/' + this.entityType + '/' + this.selectedFileType + '/';
         }
     },
     mounted() {
@@ -106,6 +118,7 @@ export default {
         selectedFileType(newVal, oldVal) {
             if (newVal !== oldVal)
             {
+                this.fetchFileTemplates(newVal);
                 this.fetchMetadataSpecs(newVal);
                 this.selectedFiles = [];
                 this.status = '';

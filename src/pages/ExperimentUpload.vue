@@ -15,7 +15,10 @@
         <form @submit.prevent="validate">
             <div class="form-section">
                 <h3>Select the file(s) to upload: </h3>
-                <FileUploader ref="fileUploader" :fileSuffixes="defaultSuffixes" />
+                <FileUploader ref="fileUploader" 
+                              :fileSuffixes="defaultSuffixes" 
+                              :templates="fileTemplates" 
+                              :templateUrlPrefix="templateUrlPrefix" />
             </div>
             <div class="form-section">
                 <h3>Fill the metadata for the selected file(s):</h3>
