@@ -4,6 +4,11 @@
         <SearchBar ref="searchBar" :searchType="'experiments'" :defaultField="'name'" 
                    :fields="{ID: 'ID', name: 'Name', date: 'Date', 
                              author: 'Author'}" @submit="search" />
+        <div>
+            <RouterLink to="/upload/experiment">
+                <button class="button-upload">Upload</button>
+            </RouterLink>
+        </div>
     </div>
     
     <div class="navigation-page">

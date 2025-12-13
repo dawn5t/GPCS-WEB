@@ -4,6 +4,11 @@
         <SearchBar ref="searchBar" :searchType="'contexts'" :defaultField="'name'" 
                    :fields="{ID: 'ID', name: 'Name', contextType: 'Type', 
                              host: 'Host'}" @submit="search" />
+        <div>
+            <RouterLink to="/upload/context">
+                <button class="button-upload">Upload</button>
+            </RouterLink>
+        </div>
     </div>
     
     <div class="navigation-page">

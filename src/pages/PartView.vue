@@ -4,6 +4,11 @@
         <SearchBar ref="searchBar" :searchType="'parts'" :defaultField="'name'" 
                    :fields="{ID: 'ID', name: 'Name', functionality: 'Type', 
                              sequence: 'Sequence'}" @submit="search" />
+        <div>
+            <RouterLink to="/upload/part">
+                <button class="button-upload">Upload</button>
+            </RouterLink>
+        </div>
     </div>
     
     <div class="navigation-page">

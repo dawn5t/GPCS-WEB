@@ -10,7 +10,6 @@ a,
   text-decoration: none;
   color: hsla(160, 100%, 37%, 1);
   transition: 0.4s;
-  padding: 3px;
 }
 
 @media (hover: hover) {
@@ -62,6 +61,15 @@ ul {
 .title-component {
     margin-bottom: 1em;
     text-align: center;
+}
+
+.title-component div {
+    display: inline;
+    margin: auto 0.25em;
+}
+
+.title-itemName {
+    font-weight: bold;
 }
 
 .navigation {
@@ -147,6 +155,17 @@ ul {
     cursor: pointer;
 }
 
+.button-upload {
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    cursor: pointer;
+    padding: 0.5em 1em;
+}
+
+.button-upload:hover {
+    background-color: #FCFCFC;
+}
+
 .sequence {
     display: block;
     font-family: monospace;
@@ -166,10 +185,6 @@ ul {
     overflow: hidden;
     text-align: left;
     word-wrap: break-word;
-}
-
-.title-itemName {
-    font-weight: bold;
 }
 
 .chart {
