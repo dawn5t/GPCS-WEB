@@ -56,8 +56,8 @@ export default {
         </ul>
     </div>
     <div class="list-sidebar">
-        <button @click="addItem">+</button>
-        <button @click="removeItem" :disabled="selectedIndex == null">&minus;</button>
+        <button type="button" @click="addItem">+</button>
+        <button type="button" @click="removeItem" :disabled="selectedIndex == null">&minus;</button>
     </div>
 </div>
 </template>
