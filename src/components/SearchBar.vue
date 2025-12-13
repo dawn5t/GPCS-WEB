@@ -47,7 +47,7 @@ export default {
         </select>
 
         <input class="searchBar-input" type="text" :placeholder="searchPlaceholder" 
-               v-model="searchText" @input="validateInput" />
+               v-model="searchText" @input="validateInput" @keydown.enter="performSearch" />
         <button class="searchBar-button" :disabled="!this.searchIsValid" @click="performSearch">Search</button>
     </div>
 </template>
