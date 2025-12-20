@@ -81,7 +81,7 @@ export default {
             <table class="table-measure">
             <thead>
                 <tr>
-                    <th>ID</th>
+                    <th>Sample ID</th>
                     <th>Name</th>
                     <th>Value</th>
                     <th>Unit</th>
@@ -92,7 +92,7 @@ export default {
             </thead>
             <tbody>
                 <tr v-for="record in experiment.records" :key="record.ID">
-                    <td>{{ record.ID }}</td>
+                    <td>{{ record.sampleID }}</td>
                     <td>{{ record.name }}</td>
                     <td>{{ record.value }}</td>
                     <td>{{ record.unit }}</td>
