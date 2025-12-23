@@ -7,9 +7,15 @@ export const contextManager = {
         Vue.$context = {
             contextID: null,
 
-            getContext(){
+            getContext() {
+                return this.contextID;
+            },
+            updateContext() {
                 const urlParams = new URLSearchParams(window.location.search);
                 this.contextID = urlParams.get('context');
+            },
+            redirectToLogin() {
+                window.parent.location.href = routerConfig.endpoints.login;
             },
             setupInterceptors() {
                 axios.interceptors.request.use(
@@ -28,13 +34,15 @@ export const contextManager = {
                     (response) => response,
                     (error) => {
                         if (error == 'unauthorized')
-                            window.parent.location.href = routerConfig.endpoints.login;
+                            this.redirectToLogin();
                         return Promise.reject(error);
                     }
                 );
             },
             initialize(instance) {
-                this.getContext();
+                Vue.config.globalProperties.$getContext = this.getContext;
+                Vue.config.globalProperties.$redirectToLogin = this.redirectToLogin;
+                this.updateContext();
                 this.setupInterceptors();
             }
         };

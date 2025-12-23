@@ -6,7 +6,7 @@
                              sequence: 'Sequence'}" @submit="search" />
         <div>
             <RouterLink to="/upload/part">
-                <button class="button-upload">Upload</button>
+                <button class="button-upload" @click="uploadClicked">Upload</button>
             </RouterLink>
         </div>
     </div>
@@ -27,7 +27,7 @@
         </tr>
     </thead>
     <tbody>
-        <tr v-for="part in parts" :key="part.ID">
+        <tr v-for="part in items" :key="part.ID">
             <td>
                 <RouterLink :to="{name: 'part', params: {ID: part.ID}}">
                 {{ part.ID }}
@@ -60,46 +60,14 @@
 </template>
 
 <script>
-import axios from 'axios';
-import SearchBar from '/src/components/SearchBar.vue';
+import BaseView from './BaseView.vue';
 
 export default {
-  data() {
-    return {
-      filter: '',
-      parts: [], 
-      pagination: {itemCount: 0, pageIndex: 1}, 
-      pageIndex: 1,
-      pageSize: 100
-    };
-  },
-  components: {
-      SearchBar
-  },
-  created() {
-    this.fetchList();
-  },
-  methods: {
-    async fetchList(pageIndex = 1) {
-      try {
-        const response = await axios.get('/api/part/view', 
-                                         {params: {filter: this.filter, 
-                                                   pageIndex: pageIndex, 
-                                                   pageSize: this.pageSize}});
-        this.parts = response.data.parts;
-        this.pagination = response.data.pagination;
-        this.pageIndex = pageIndex;
-      } catch (error) {
-        console.error('Error fetching parts:', error);
-      }
-    },
-    async search() {
-        const searchBar = this.$refs.searchBar;
-        this.filter = searchBar.selectedField + 
-                      (searchBar.selectedField == 'ID' ? '=' : '#') + 
-                      searchBar.searchText;
-        await this.fetchList(this.pageIndex);
+    extends: BaseView,
+    data() {
+        return {
+            entityType: 'part'
+        }
     }
-  }
-};
+}
 </script>
