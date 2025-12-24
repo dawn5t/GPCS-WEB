@@ -1,18 +1,19 @@
 import axios from 'axios';
+import { ref } from 'vue';
 import routerConfig from './router.config.js';
 
 
 export const contextManager = {
     install(Vue) {
-        Vue.$context = {
-            contextID: null,
+        const contextID = ref(null);
 
+        Vue.$context = {
             getContext() {
-                return this.contextID;
+                return contextID.value;
             },
             updateContext() {
                 const urlParams = new URLSearchParams(window.location.search);
-                this.contextID = urlParams.get('context');
+                contextID.value = urlParams.get('context');
             },
             redirectToLogin() {
                 window.parent.location.href = routerConfig.endpoints.login;
@@ -21,8 +22,8 @@ export const contextManager = {
                 axios.interceptors.request.use(
                     (request) => {
                         const requestMethod = request.method.toUpperCase();
-                        if (this.contextID)
-                            request.headers.set('Authorization', 'Context ' + this.contextID);
+                        if (contextID.value)
+                            request.headers.set('Authorization', 'Context ' + contextID.value);
                         else if (requestMethod == 'POST')
                             return Promise.reject('unauthorized');
                         return request;
