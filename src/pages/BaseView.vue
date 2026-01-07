@@ -41,7 +41,7 @@ export default {
             await this.fetchList(this.pageIndex);
         },
         uploadClicked() {
-            if (!this.$getContext())
+            if (!this.$requiresLogin('upload'))
             {
                 alert('Please log in before uploading.');
                 this.$redirectToLogin();
