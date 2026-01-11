@@ -2,6 +2,7 @@
 import axios from 'axios';
 import MeasureCollectionTooltip from '/src/components/MeasureCollectionTooltip.vue';
 import ReferenceList from '/src/components/ReferenceList.vue';
+import MethodView from '/src/components/MethodView.vue';
 
 export default {
     data() {
@@ -14,6 +15,7 @@ export default {
     },
     components: {
         MeasureCollectionTooltip, 
+        MethodView, 
         ReferenceList
     },
     props: {
@@ -117,6 +119,10 @@ export default {
                 </tr>
             </tbody>
             </table>
+        </li>
+        <li>
+            <div>Method: </div>
+            <MethodView :method="experiment.method" />
         </li>
         <li>
             <div>Reference: </div>
