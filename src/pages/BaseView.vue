@@ -35,9 +35,11 @@ export default {
         },
         async search() {
             const searchBar = this.$refs.searchBar;
-            this.filter = searchBar.selectedField + 
-                        (searchBar.selectedField == 'ID' ? '=' : '#') + 
-                        searchBar.searchText;
+            let operator = '=';
+            if (searchBar.selectedField in this.operatorMap)
+                operator = this.operatorMap[searchBar.selectedField];
+            this.filter = searchBar.selectedField + operator + 
+                          searchBar.searchText;
             await this.fetchList(this.pageIndex);
         },
         uploadClicked() {

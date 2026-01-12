@@ -66,7 +66,10 @@ export default {
     extends: BaseView,
     data() {
         return {
-            entityType: 'part'
+            entityType: 'part',
+            operatorMap: {
+                ID: '=', name: '#', functionality: '#', sequence: '#'
+            }
         }
     }
 }

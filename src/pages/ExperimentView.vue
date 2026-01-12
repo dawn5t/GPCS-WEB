@@ -2,8 +2,9 @@
 <div>
     <div class="title-component">
         <SearchBar ref="searchBar" :searchType="'experiments'" :defaultField="'name'" 
-                   :fields="{ID: 'ID', name: 'Name', date: 'Date', 
-                             author: 'Author'}" @submit="search" />
+                   :fields="{ID: 'ID', name: 'Name', date: 'Date', author: 'Author', 
+                             contextID: 'Context ID', partID: 'Part ID'}" 
+                   @submit="search" />
         <div>
             <RouterLink to="/upload/experiment">
                 <button class="button-upload" @click="uploadClicked">Upload</button>
@@ -61,7 +62,11 @@ export default {
     extends: BaseView,
     data() {
         return {
-            entityType: 'experiment'
+            entityType: 'experiment',
+            operatorMap: {
+                ID: '=', name: '#', date: '@', author: '#', 
+                contextID: '@', partID: '@'
+            }
         }
     }
 }

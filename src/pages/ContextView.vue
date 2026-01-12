@@ -59,7 +59,10 @@ export default {
     extends: BaseView,
     data() {
         return {
-            entityType: 'context'
+            entityType: 'context',
+            operatorMap: {
+                ID: '=', name: '#', contextType: '#', host: '#'
+            }
         }
     }
 }
