@@ -4,9 +4,9 @@ export default {
     data() {
         return {
             prefixMap: {
-                'DOI': '[DOI]', 
-                'link': '[Web]', 
-                'database': '[Database]'
+                'DOI': 'DOI', 
+                'link': 'Web', 
+                'database': 'Database'
             }
         }
     },
@@ -17,7 +17,9 @@ export default {
         prefix() {
             var _this = this;
             return (function (type) {
-                return type in _this.prefixMap ? _this.prefixMap[type] : '';
+                return type in _this.prefixMap ? 
+                       '[' + _this.$t('referenceList.' + _this.prefixMap[type]) + ']' : 
+                       '';
             });
         }
     }

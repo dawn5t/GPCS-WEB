@@ -1,0 +1,118 @@
+{
+    "navigation": {
+        "Home": "首页", 
+        "Parts": "基因元件",
+        "Contexts": "遗传背景",
+        "Experiments": "实验数据集",
+        "Back": "返回",
+        "Language": "选择语言"
+    },
+    "home": {
+        "Genetic Parts": "查看基因元件",
+        "Genetic Contexts": "查看遗传背景",
+        "Experimental Datasets": "查看实验数据集"
+    },
+    "part": {
+        "Part": "元件",
+        "ID": "编号",
+        "Name": "名称",
+        "Type": "类别",
+        "Sequence": "序列",
+        "Property": "属性",
+        "properties": {
+            "Quantity": "物理量",
+            "Value": "值",
+            "Unit": "单位",
+            "Ref part": "参考元件",
+            "Condition": "条件"
+        },
+        "Reference": "参考资料",
+        "Upload": "上传"
+    },
+    "context": {
+        "Context": "遗传背景",
+        "ID": "编号",
+        "Name": "名称",
+        "Type": "类别",
+        "Host": "宿主",
+        "Features": "特征",
+        "Reference": "参考资料",
+        "Upload": "上传"
+    },
+    "experiment": {
+        "Experiment": "实验",
+        "ID": "编号",
+        "Name": "名称",
+        "Date": "日期",
+        "Author": "作者",
+        "RecordCount": "记录数",
+        "Global setup": "全局条件",
+        "None": "(无)",
+        "Records": "实验记录",
+        "record": {
+            "Sample ID": "样本编号",
+            "Name": "名称",
+            "Value": "值",
+            "Unit": "单位",
+            "Context": "背景",
+            "Part": "元件",
+            "Environment": "环境"
+        },
+        "Method": "实验方法",
+        "Reference": "参考资料",
+        "Upload": "上传"
+    },
+    "measure": {
+        "Name": "名称",
+        "Value": "值",
+        "Unit": "单位"
+    },
+    "methodView": {
+        "Name": "名称",
+        "Date": "日期",
+        "Author": "作者",
+        "Operations": "操作步骤"
+    },
+    "referenceList": {
+        "DOI": "DOI",
+        "Web": "网页",
+        "Database": "数据库"
+    },
+    "searchBar": {
+        "Search": "搜索",
+        "Search _entity_": "搜索{entity}...",
+        "entityType": {
+            "contexts": "遗传背景",
+            "experiments": "实验数据集",
+            "parts": "基因元件"
+        },
+        "fields": {
+            "ID": "按编号",
+            "Author": "按作者",
+            "Date": "按日期",
+            "Host": "按宿主",
+            "Name": "按名称",
+            "Type": "按类别",
+            "Sequence": "按序列",
+            "Context ID": "按背景编号",
+            "Part ID": "按元件编号"
+        }
+    },
+    "upload": {
+        "Upload Genetic Context": "上传遗传背景",
+        "Upload Experimental Dataset": "上传实验数据集",
+        "Upload Genetic Part": "上传基因元件",
+        "Select a file type": "请选择要上传的文件格式",
+        "Select the file(s) to upload": "请选择要上传的文件",
+        "Fill the metadata for the selected file(s)": "请填写所需上传文件的附加信息",
+        "Submit": "提交"
+    },
+    "editableList": {
+        "Enter new item": "添加一个新条目：",
+        "Item _item_ already exists": "项目“{item}”已存在于列表中。"
+    },
+    "fileUploader": {
+        "Upload a _suffix_ file": "上传一个{suffix}文件",
+        "Available template files": "可用模板文件"
+    }
+}

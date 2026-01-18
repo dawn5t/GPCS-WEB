@@ -76,34 +76,34 @@ export default {
 <div>
     <div class="title-component">
         <h3>
-            <span>Context: </span>
+            <span>{{ $t('context.Context') }}: </span>
             <span class="title-itemName">{{ context.name }}</span>
         </h3>
     </div>
     <ul class="list-detail">
         <li>
-            <span>ID: </span>
+            <span>{{ $t('context.ID') }}: </span>
             <span>{{ context.ID }}</span>
         </li>
         <li>
-            <span>Type: </span>
+            <span>{{ $t('context.Type') }}: </span>
             <span>{{ context.type }}</span>
         </li>
         <li>
-            <span>Host: </span>
+            <span>{{ $t('context.Host') }}: </span>
             <span>{{ context.host }}</span>
         </li>
         <li>
-            <span>Features:</span>
+            <span>{{ $t('context.Features') }}:</span>
             <v-chart class="chart" :option="chartOption" autoresize />
         </li>
         <li>
-            <span>Reference: </span>
+            <span>{{ $t('context.Reference') }}: </span>
             <ReferenceList :references="context.references" />
         </li>
     </ul>
     <div>
-        <button class="button-back" @click="this.$router.back()"><< Back</button>
+        <button class="button-back" @click="this.$router.back()"><< {{ $t('navigation.Back') }}</button>
     </div>
 </div>
 </template>

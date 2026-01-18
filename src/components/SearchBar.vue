@@ -1,6 +1,4 @@
 <script>
-import { ref, computed } from 'vue';
-
 import '../assets/SearchBar.css';
 
 export default {
@@ -19,7 +17,9 @@ export default {
     }, 
     computed: {
         searchPlaceholder() {
-            return 'Search ' + this.$props['searchType'] + '...';
+            return this.$t('searchBar.Search _entity_', 
+                           {entity: this.$t('searchBar.entityType.' + 
+                                            this.$props['searchType'])});
         }
     },
     methods: {
@@ -43,11 +43,16 @@ export default {
 <template>
     <div class="searchBar">
         <select class="searchBar-dropdown" v-model="selectedField">
-            <option v-for="(fieldName, field) in fields" :value="field" :selected="field==this.$props['defaultField']">{{ fieldName }}</option>
+            <option v-for="(fieldName, field) in fields" :value="field" 
+                    :selected="field == this.$props['defaultField']">
+                {{ $t('searchBar.fields.' + fieldName) }}
+            </option>
         </select>
 
         <input class="searchBar-input" type="text" :placeholder="searchPlaceholder" 
                v-model="searchText" @input="validateInput" @keydown.enter="performSearch" />
-        <button class="searchBar-button" :disabled="!this.searchIsValid" @click="performSearch">Search</button>
+        <button class="searchBar-button" :disabled="!this.searchIsValid" @click="performSearch">
+            {{ $t('searchBar.Search') }}
+        </button>
     </div>
 </template>

@@ -6,7 +6,7 @@
                              host: 'Host'}" @submit="search" />
         <div>
             <RouterLink to="/upload/context">
-                <button class="button-upload" @click="uploadClicked">Upload</button>
+                <button class="button-upload" @click="uploadClicked">{{ $t('context.Upload') }}</button>
             </RouterLink>
         </div>
     </div>
@@ -20,10 +20,10 @@
     <table>
     <thead>
         <tr>
-            <th>ID</th>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Host</th>
+            <th>{{ $t('context.ID') }}</th>
+            <th>{{ $t('context.Name') }}</th>
+            <th>{{ $t('context.Type') }}</th>
+            <th>{{ $t('context.Host') }}</th>
         </tr>
     </thead>
     <tbody>

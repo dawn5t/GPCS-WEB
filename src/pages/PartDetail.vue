@@ -38,21 +38,21 @@ export default {
 <div>
     <div class="title-component">
         <h3>
-            <span>Part: </span>
+            <span>{{ $t('part.Part') }}: </span>
             <span class="title-itemName">{{ part.name }}</span>
         </h3>
     </div>
     <ul class="list-detail">
         <li>
-            <span>ID: </span>
+            <span>{{ $t('part.ID') }}: </span>
             <span>{{ part.ID }}</span>
         </li>
         <li>
-            <span>Type: </span>
+            <span>{{ $t('part.Type') }}: </span>
             <span>{{ part.functionality }}</span>
         </li>
         <li>
-            <span>Sequence: </span>
+            <span>{{ $t('part.Sequence') }}: </span>
             <div>
                 <span class="sequence">
                 <span v-for="(character, index) in part.sequence" 
@@ -67,18 +67,18 @@ export default {
                 <li v-for="(propertyCollection, propertyName) in part.properties" :key="propertyName">
                 <div v-if="propertyCollection.length > 0">
                     <h4>
-                        <span>Property </span>
+                        <span>{{ $t('part.Property') }} </span>
                         <span class="title-itemName">{{ propertyName }}</span>
                         <span> :</span>
                     </h4>
                     <table class="table-measure">
                     <thead>
                         <tr>
-                            <th>Quantity</th>
-                            <th>Value</th>
-                            <th>Unit</th>
-                            <th>Ref. part</th>
-                            <th>Condition</th>
+                            <th>{{ $t('part.properties.Quantity') }}</th>
+                            <th>{{ $t('part.properties.Value') }}</th>
+                            <th>{{ $t('part.properties.Unit') }}</th>
+                            <th>{{ $t('part.properties.Ref part') }}</th>
+                            <th>{{ $t('part.properties.Condition') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -102,7 +102,7 @@ export default {
             </ul>
         </li>
         <li>
-            <span>Reference: </span>
+            <span>{{ $t('part.Reference') }}: </span>
             <ReferenceList :references="part.references" />
         </li>
     </ul>

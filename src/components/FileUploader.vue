@@ -44,11 +44,11 @@ export default {
 
 <template>
     <div class="form-file-item" v-for="(suffix, index) in fileSuffixes" :key="index">
-        <label :for="'type-' + suffix">Upload a "{{ suffix }}" file: </label>
+        <label :for="'type-' + suffix">{{ $t('fileUploader.Upload a _suffix_ file', {suffix: suffix}) }}: </label>
         <input :id="'type-' + suffix" type="file" :accept="suffix" 
                @change="onFileChange" />
         <div v-if="templates">
-            <span>Template files:</span>
+            <span>{{ $t('fileUploader.Available template files') }}:</span>
             <ul>
                 <li v-for="template in templates">
                     <a :href="templateUrl(template.fileName)" target="_blank">{{ template.fileName }}</a>

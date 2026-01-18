@@ -14,12 +14,12 @@ export default {
     emits: ['update:modelValue'], 
     methods: {
         addItem() {
-            const newItem = prompt("Enter new item:");
+            const newItem = prompt(this.$t("editableList.Enter new item"));
             if (!(newItem && newItem.trim()))
                 return;
             if (this.items.includes(newItem))
             {
-                alert('Item "' + newItem + '" already exists.');
+                alert(this.$t('editableList.Item _item_ already exists', {item: newItem}));
                 return;
             }
             this.items.push(newItem);

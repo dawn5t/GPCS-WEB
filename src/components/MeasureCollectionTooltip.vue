@@ -31,7 +31,11 @@ export default {
     <div class="tooltip-measureCollection-content">
         <table>
         <thead>
-            <tr><th>Name</th><th>Value</th><th>Unit</th></tr>
+            <tr>
+                <th>{{ $t('measure.Name') }}</th>
+                <th>{{ $t('measure.Value') }}</th>
+                <th>{{ $t('measure.Unit') }}</th>
+            </tr>
         </thead>
         <tbody>
             <tr v-for="(condition, index) in this.$props['conditions']">

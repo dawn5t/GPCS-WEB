@@ -7,7 +7,7 @@
                    @submit="search" />
         <div>
             <RouterLink to="/upload/experiment">
-                <button class="button-upload" @click="uploadClicked">Upload</button>
+                <button class="button-upload" @click="uploadClicked">{{ $t('experiment.Upload') }}</button>
             </RouterLink>
         </div>
     </div>
@@ -21,11 +21,11 @@
     <table>
     <thead>
         <tr>
-            <th>ID</th>
-            <th>Name</th>
-            <th>Date</th>
-            <th>Author</th>
-            <th>Records</th>
+            <th>{{ $t('experiment.ID') }}</th>
+            <th>{{ $t('experiment.Name') }}</th>
+            <th>{{ $t('experiment.Date') }}</th>
+            <th>{{ $t('experiment.Author') }}</th>
+            <th>{{ $t('experiment.RecordCount') }}</th>
         </tr>
     </thead>
     <tbody>

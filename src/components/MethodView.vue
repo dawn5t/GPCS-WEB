@@ -18,21 +18,21 @@ export default {
 </script>
 
 <template>
-<ul class="method-view">
+<ul v-if="method" class="method-view">
     <li v-if="method.name">
-        <span>Name: </span>
+        <span>{{ $t('methodView.Name') }}: </span>
         <span>{{ method.name }}</span>
     </li>
     <li v-if="method.date">
-        <span>Date: </span>
+        <span>{{ $t('methodView.Date') }}: </span>
         <span>{{ method.date }}</span>
     </li>
     <li v-if="method.name">
-        <span>Author: </span>
+        <span>{{ $t('methodView.Author') }}: </span>
         <span>{{ method.author }}</span>
     </li>
     <li v-if="method.operations">
-        <div>Operations:</div>
+        <div>{{ $t('methodView.Operations') }}:</div>
         <ol class="method-operations">
             <li v-for="(step, index) in method.operations">
                 <div>{{ step.name }}</div>

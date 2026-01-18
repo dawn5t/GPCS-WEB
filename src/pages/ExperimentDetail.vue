@@ -39,32 +39,32 @@ export default {
 <div>
     <div class="title-component">
         <h3>
-            <span>Experiment: </span>
+            <span>{{ $t('experiment.Experiment') }}: </span>
             <span class="title-itemName">{{ experiment.name }}</span>
         </h3>
     </div>
     <ul class="list-detail">
         <li>
-            <span>ID: </span>
+            <span>{{ $t('experiment.ID') }}: </span>
             <span>{{ experiment.ID }}</span>
         </li>
         <li>
-            <span>Date: </span>
+            <span>{{ $t('experiment.Date') }}: </span>
             <span>{{ experiment.date }}</span>
         </li>
         <li>
-            <span>Author: </span>
+            <span>{{ $t('experiment.Author') }}: </span>
             <span>{{ experiment.author }}</span>
         </li>
         <li>
-            <div>Global setup:</div>
-            <div v-if="experiment.globalEnvironment.length > 0">
+            <div>{{ $t('experiment.Global setup') }}:</div>
+            <div v-if="experiment.globalEnvironment && experiment.globalEnvironment.length > 0">
                 <table class="table-measure table-measure-autoWidth">
                 <thead>
                     <tr>
-                        <th>Name</th>
-                        <th>Value</th>
-                        <th>Unit</th>
+                        <th>{{ $t('measure.Name') }}</th>
+                        <th>{{ $t('measure.Value') }}</th>
+                        <th>{{ $t('measure.Unit') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -76,20 +76,20 @@ export default {
                 </tbody>
                 </table>
             </div>
-            <div v-else>(None)</div>
+            <div v-else>{{ $t('experiment.None') }}</div>
         </li>
         <li>
-            <div>Records:</div>
+            <div>{{ $t('experiment.Records') }}:</div>
             <table class="table-measure">
             <thead>
                 <tr>
-                    <th>Sample ID</th>
-                    <th>Name</th>
-                    <th>Value</th>
-                    <th>Unit</th>
-                    <th>Context</th>
-                    <th>Part</th>
-                    <th>Environment</th>
+                    <th>{{ $t('experiment.record.Sample ID') }}</th>
+                    <th>{{ $t('experiment.record.Name') }}</th>
+                    <th>{{ $t('experiment.record.Value') }}</th>
+                    <th>{{ $t('experiment.record.Unit') }}</th>
+                    <th>{{ $t('experiment.record.Context') }}</th>
+                    <th>{{ $t('experiment.record.Part') }}</th>
+                    <th>{{ $t('experiment.record.Environment') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -121,16 +121,16 @@ export default {
             </table>
         </li>
         <li>
-            <div>Method: </div>
+            <div>{{ $t('experiment.Method') }}: </div>
             <MethodView :method="experiment.method" />
         </li>
         <li>
-            <div>Reference: </div>
+            <div>{{ $t('experiment.Reference') }}: </div>
             <ReferenceList :references="experiment.references" />
         </li>
     </ul>
     <div>
-        <button class="button-back" @click="this.$router.back()"><< Back</button>
+        <button class="button-back" @click="this.$router.back()"><< {{ $t('navigation.Back') }}</button>
     </div>
 </div>
 </template>

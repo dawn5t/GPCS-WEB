@@ -6,7 +6,7 @@
                              sequence: 'Sequence'}" @submit="search" />
         <div>
             <RouterLink to="/upload/part">
-                <button class="button-upload" @click="uploadClicked">Upload</button>
+                <button class="button-upload" @click="uploadClicked">{{ $t('part.Upload') }}</button>
             </RouterLink>
         </div>
     </div>
@@ -20,10 +20,10 @@
     <table>
     <thead>
         <tr>
-            <th>ID</th>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Sequence</th>
+            <th>{{ $t('part.ID') }}</th>
+            <th>{{ $t('part.Name') }}</th>
+            <th>{{ $t('part.Type') }}</th>
+            <th>{{ $t('part.Sequence') }}</th>
         </tr>
     </thead>
     <tbody>

@@ -17,6 +17,7 @@
     "vue": "^3.5.22",
     "vue-awesome-paginate": "^1.2.0",
     "vue-echarts": "^8.0.1",
+    "vue-i18n": "^11.2.8",
     "vue-router": "^4.6.0"
   },
   "devDependencies": {

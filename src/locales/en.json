@@ -1,0 +1,118 @@
+{
+    "navigation": {
+        "Home": "Home", 
+        "Parts": "Parts",
+        "Contexts": "Contexts",
+        "Experiments": "Experiments",
+        "Back": "Back",
+        "Language": "Language"
+    },
+    "home": {
+        "Genetic Parts": "Genetic Parts",
+        "Genetic Contexts": "Genetic Contexts",
+        "Experimental Datasets": "Experimental Datasets"
+    },
+    "part": {
+        "Part": "Part",
+        "ID": "ID",
+        "Name": "Name",
+        "Type": "Type",
+        "Sequence": "Sequence",
+        "Property": "Property",
+        "properties": {
+            "Quantity": "Quantity",
+            "Value": "Value",
+            "Unit": "Unit",
+            "Ref part": "Ref. part",
+            "Condition": "Condition"
+        },
+        "Reference": "Reference",
+        "Upload": "Upload"
+    },
+    "context": {
+        "Context": "Context",
+        "ID": "ID",
+        "Name": "Name",
+        "Type": "Type",
+        "Host": "Host",
+        "Features": "Features",
+        "Reference": "Reference",
+        "Upload": "Upload"
+    },
+    "experiment": {
+        "Experiment": "Experiment",
+        "ID": "ID",
+        "Name": "Name",
+        "Date": "Date",
+        "Author": "Author",
+        "RecordCount": "Records",
+        "Global setup": "Global setup",
+        "None": "(None)",
+        "Records": "Records",
+        "record": {
+            "Sample ID": "Sample ID",
+            "Name": "Name",
+            "Value": "Value",
+            "Unit": "Unit",
+            "Context": "Context",
+            "Part": "Part",
+            "Environment": "Environment"
+        },
+        "Method": "Method",
+        "Reference": "Reference",
+        "Upload": "Upload"
+    },
+    "measure": {
+        "Name": "Name",
+        "Value": "Value",
+        "Unit": "Unit"
+    },
+    "methodView": {
+        "Name": "Name",
+        "Date": "Date",
+        "Author": "Author",
+        "Operations": "Operations"
+    },
+    "referenceList": {
+        "DOI": "DOI",
+        "Web": "Web",
+        "Database": "Database"
+    },
+    "searchBar": {
+        "Search": "Search",
+        "Search _entity_": "Search {entity}...",
+        "entityType": {
+            "contexts": "Context",
+            "experiments": "Experiment",
+            "parts": "Part"
+        },
+        "fields": {
+            "ID": "ID",
+            "Author": "Author",
+            "Date": "Date",
+            "Host": "Host",
+            "Name": "Name",
+            "Type": "Type",
+            "Sequence": "Sequence",
+            "Context ID": "Context ID",
+            "Part ID": "Part ID"
+        }
+    },
+    "upload": {
+        "Upload Genetic Context": "Upload Genetic Context",
+        "Upload Experimental Dataset": "Upload Experimental Dataset",
+        "Upload Genetic Part": "Upload Genetic Part",
+        "Select a file type": "Select a file type",
+        "Select the file(s) to upload": "Select the file(s) to upload",
+        "Fill the metadata for the selected file(s)": "Fill the metadata for the selected file(s)",
+        "Submit": "Submit"
+    },
+    "editableList": {
+        "Enter new item": "Enter new item:",
+        "Item _item_ already exists": "Item {item} already exists."
+    },
+    "fileUploader": {
+        "Upload a _suffix_ file": "Upload a {suffix} file",
+        "Available template files": "Available template files"
+    }
+}

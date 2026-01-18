@@ -1,0 +1,35 @@
+.dropdown {
+    position: relative;
+}
+
+.dropdown:hover .dropdown-menu {
+    visibility: visible;
+}
+
+.dropdown-menu {
+    left: 50%;
+    margin-top: 0.5em;
+    position: absolute;
+    transform: translate(-50%, 0);
+    visibility: hidden;
+}
+
+.dropdown-menu li {
+    display: block;
+}
+
+.dropdown-menu a {
+    background: #FFFFFF;
+    border: 1px solid #EEEEEE;
+    display: block;
+    margin-bottom: 0.1em;
+    min-width: 5em;
+}
+
+.dropdown-menu a:hover {
+    background-color: #CCF2E5;
+}
+
+.dropdown-menu li a {
+    padding: 0.25em 0;
+}
