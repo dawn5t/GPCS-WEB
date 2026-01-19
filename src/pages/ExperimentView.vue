@@ -13,9 +13,10 @@
     </div>
     
     <div class="navigation-page">
-        <VueAwesomePaginate :total-items="pagination.itemCount" 
-         :items-per-page="pageSize" v-model="pagination.pageIndex" 
-         @click="fetchList" />
+        <VueAwesomePaginate v-if="pagination.itemCount > pageSize" 
+            :total-items="pagination.itemCount" :items-per-page="pageSize" 
+            v-model="pagination.pageIndex" 
+            @click="fetchList" />
     </div>
     
     <table>
@@ -48,9 +49,10 @@
     </table>
     
     <div class="navigation-page">
-        <VueAwesomePaginate :total-items="pagination.itemCount" 
-         :items-per-page="pageSize" v-model="pagination.pageIndex" 
-         @click="fetchList" />
+        <VueAwesomePaginate v-if="pagination.itemCount > pageSize" 
+            :total-items="pagination.itemCount" :items-per-page="pageSize" 
+            v-model="pagination.pageIndex" 
+            @click="fetchList" />
     </div>
   </div>
 </template>
