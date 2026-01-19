@@ -31,8 +31,10 @@ export default {
             }
         },
         async fetchFileTemplates(fileType) {
+            const config = {headers: {'Accept-Language': this.$i18n.locale}};
+            const url = '/api/' + this.entityType + '/templates/' + fileType;
             try {
-                const response = await axios.get('/api/' + this.entityType + '/templates/' + fileType);
+                const response = await axios.get(url, config);
                 this.fileTemplates = response.data;
             } catch (error) {
                 console.error('Error fetching file templates:', error);
@@ -41,8 +43,10 @@ export default {
         async fetchMetadataSpecs(fileType) {
             if (!fileType) return;
 
+            const config = {headers: {'Accept-Language': this.$i18n.locale}};
+            const url = '/api/' + this.entityType + '/specs/metadata/' + fileType;
             try {
-                const response = await axios.get('/api/' + this.entityType + '/specs/metadata/' + fileType);
+                const response = await axios.get(url, config);
                 this.metadataSpecs = response.data;
                 for (const entry of this.metadataSpecs)
                     this.$refs.metadataInput.values[entry.ID] = entry.default;
