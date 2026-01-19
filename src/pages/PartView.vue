@@ -22,7 +22,7 @@
         <tr>
             <th>{{ $t('part.ID') }}</th>
             <th>{{ $t('part.Name') }}</th>
-            <th>{{ $t('part.Type') }}</th>
+            <th>{{ $t('part.Functionality') }}</th>
             <th>{{ $t('part.Sequence') }}</th>
         </tr>
     </thead>

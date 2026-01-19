@@ -16,7 +16,13 @@
         "Part": "Part",
         "ID": "ID",
         "Name": "Name",
-        "Type": "Type",
+        "Functionality": "Functionality",
+        "functionalities": {
+            "promoter": "promoter",
+            "ribosome binding site": "ribosome binding site (RBS)",
+            "coding sequence": "coding sequence (CDS)",
+            "terminator": "terminator"
+        },
         "Sequence": "Sequence",
         "Property": "Property",
         "properties": {
@@ -34,6 +40,12 @@
         "ID": "ID",
         "Name": "Name",
         "Type": "Type",
+        "types": {
+            "replication": "replication",
+            "transcription": "transcription",
+            "tranlsation": "tranlsation",
+            "other": "other"
+        },
         "Host": "Host",
         "Features": "Features",
         "Reference": "Reference",

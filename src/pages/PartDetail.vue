@@ -48,7 +48,7 @@ export default {
             <span>{{ part.ID }}</span>
         </li>
         <li>
-            <span>{{ $t('part.Type') }}: </span>
+            <span>{{ $t('part.Functionality') }}: </span>
             <span>{{ part.functionality }}</span>
         </li>
         <li>

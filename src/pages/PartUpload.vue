@@ -22,7 +22,8 @@
             </div>
             <div class="form-section">
                 <h3>{{ $t('upload.Fill the metadata for the selected file(s)') }}:</h3>
-                <MetadataInput ref="metadataInput" :specifications="metadataSpecs" />
+                <MetadataInput ref="metadataInput" :specifications="metadataSpecs" 
+                    :enumerations="metadataEnumerations" />
             </div>
             <div class="form-section">
                 <button class="form-button-submit" type="submit" :disabled="isSubmitting">{{ $t('upload.Submit' ) }}</button>
@@ -41,7 +42,27 @@ export default {
     extends: BaseUpload,
     data() {
         return {
-            entityType: 'part'
+            entityType: 'part',
+            metadataEnumerations: {
+                3: [// Part functionality
+                    {
+                        nameString: 'part.functionalities.promoter',
+                        value: 'promoter'
+                    },
+                    {
+                        nameString: 'part.functionalities.ribosome binding site',
+                        value: 'RBS'
+                    },
+                    {
+                        nameString: 'part.functionalities.coding sequence',
+                        value: 'CDS'
+                    },
+                    {
+                        nameString: 'part.functionalities.terminator',
+                        value: 'terminator'
+                    }
+                ]
+            }
         }
     }
 }

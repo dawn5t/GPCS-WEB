@@ -19,7 +19,8 @@ export default {
         }
     },
     props: {
-        specifications: Array
+        specifications: Array,
+        enumerations: Object
     }
 }
 </script>
@@ -27,7 +28,12 @@ export default {
 <template>
     <div class="form-metadata-item" v-for="entry in specifications" :key="entry.ID">
         <label :for="'meta-' + entry.ID">{{ inputLabel(entry.name) }}: </label>
-        <input v-if="entry.type == 'int' || entry.type == 'float' || entry.type == 'str'" 
+        <select v-if="enumerations && entry.ID in enumerations" v-model="values[entry.ID]">
+            <option v-for="option of enumerations[entry.ID]" :value="option.value">
+                {{ $t(option.nameString) }}
+            </option>
+        </select>
+        <input v-else-if="entry.type == 'int' || entry.type == 'float' || entry.type == 'str'" 
                v-model="values[entry.ID]" :id="'meta-' + entry.ID"
                :type="entry.type === 'int' ? 'number' : 'text'"
                :placeholder="entry.default"

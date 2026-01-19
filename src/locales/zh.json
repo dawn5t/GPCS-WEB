@@ -16,7 +16,13 @@
         "Part": "元件",
         "ID": "编号",
         "Name": "名称",
-        "Type": "类别",
+        "Functionality": "功能",
+        "functionalities": {
+            "promoter": "启动子",
+            "ribosome binding site": "核糖体结合位点（RBS）",
+            "coding sequence": "编码序列（CDS）",
+            "terminator": "终止子"
+        },
         "Sequence": "序列",
         "Property": "属性",
         "properties": {
@@ -34,6 +40,12 @@
         "ID": "编号",
         "Name": "名称",
         "Type": "类别",
+        "types": {
+            "replication": "复制单元",
+            "transcription": "转录单元",
+            "tranlsation": "翻译单元",
+            "other": "其他"
+        },
         "Host": "宿主",
         "Features": "特征",
         "Reference": "参考资料",
