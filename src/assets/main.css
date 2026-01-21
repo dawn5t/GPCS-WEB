@@ -107,6 +107,10 @@ ul {
     margin-bottom: 1em;
 }
 
+.table-measure {
+    position: relative;
+}
+
 .table-measure thead {
     border-top: 1px solid #666666;
     border-right: 1px solid #666666;

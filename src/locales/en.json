@@ -85,6 +85,9 @@
         "Author": "Author",
         "Operations": "Operations"
     },
+    "preview": {
+        "See detail": "See detail"
+    },
     "referenceList": {
         "DOI": "DOI",
         "Web": "Web",

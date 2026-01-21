@@ -85,6 +85,9 @@
         "Author": "作者",
         "Operations": "操作步骤"
     },
+    "preview": {
+        "See detail": "查看详情"
+    },
     "referenceList": {
         "DOI": "DOI",
         "Web": "网页",

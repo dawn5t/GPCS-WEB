@@ -1,0 +1,47 @@
+.tooltip-preview {
+    background-color: #FFFFFF;
+    border-color: #A0C0B0;
+    border-radius: 5px;
+    border-style: solid;
+    border-width: 1px;
+    padding: 0 0.5em 0.5em 0.5em;
+    position: absolute;
+}
+
+.tooltip-preview ul li {
+    margin: 0.25em 0;
+}
+
+.tooltip-preview-link {
+    text-align: center;
+}
+
+.tooltip-preview-link a {
+    padding: 0.25em 0.5em;
+}
+
+.tooltip-preview-title {
+    display: flex;
+    margin: 0;
+    padding: 0.25em 0;
+}
+
+.tooltip-preview-ID {
+    flex-grow: 2;
+    font-weight: bold;
+    min-width: 5em;
+}
+
+.tooltip-preview-close {
+    border: 1px solid #FFFFFF;
+    border-radius: 0.5em;
+    cursor: pointer;
+    text-align: center;
+    vertical-align: middle;
+    padding: 0 0.25em;
+}
+
+.tooltip-preview-close:hover {
+    border: 1px solid #A0C0B0;
+    background-color: #EEFAF4;
+}

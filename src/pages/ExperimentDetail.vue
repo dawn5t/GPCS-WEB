@@ -3,6 +3,8 @@ import axios from 'axios';
 import MeasureCollectionTooltip from '/src/components/MeasureCollectionTooltip.vue';
 import ReferenceList from '/src/components/ReferenceList.vue';
 import MethodView from '/src/components/MethodView.vue';
+import ContextPreview from '/src/components/ContextPreview.vue';
+import PartPreview from '/src/components/PartPreview.vue';
 
 export default {
     data() {
@@ -16,6 +18,8 @@ export default {
     components: {
         MeasureCollectionTooltip, 
         MethodView, 
+        ContextPreview, 
+        PartPreview, 
         ReferenceList
     },
     props: {
@@ -30,6 +34,34 @@ export default {
           } catch (error) {
               console.error('Error fetching experiment:', error);
           }
+        },
+        showContextPreview(event, ID) {
+            const preview = this.$refs.contextPreview;
+            let target = event.target;
+            let positionX = -20;
+            let positionY = target.offsetHeight + 2;
+            while (target && target != this.$refs.recordTable)
+            {
+                positionX += target.offsetLeft;
+                positionY += target.offsetTop;
+                target = target.offsetParent;
+            }
+            if (preview)
+                preview.show(ID, positionX, positionY);
+        },
+        showPartPreview(event, ID) {
+            const preview = this.$refs.partPreview;
+            let target = event.target;
+            let positionX = -20;
+            let positionY = target.offsetHeight + 2;
+            while (target && target != this.$refs.recordTable)
+            {
+                positionX += target.offsetLeft;
+                positionY += target.offsetTop;
+                target = target.offsetParent;
+            }
+            if (preview)
+                preview.show(ID, positionX, positionY);
         }
     }
 };
@@ -80,7 +112,7 @@ export default {
         </li>
         <li>
             <div>{{ $t('experiment.Records') }}:</div>
-            <table class="table-measure">
+            <table class="table-measure" ref="recordTable">
             <thead>
                 <tr>
                     <th>{{ $t('experiment.record.Sample ID') }}</th>
@@ -100,16 +132,17 @@ export default {
                     <td>{{ record.unit }}</td>
                     <td>
                         <RouterLink v-if="record.contextID" 
-                            :to="{name: 'context', params: {ID: record.contextID}}">
+                            :to="{name: 'context', params: {ID: record.contextID}}" 
+                            @mouseover="showContextPreview($event, record.contextID)">
                         {{ record.contextID }}
                         </RouterLink>
                     </td>
                     <td>
                         <span v-for="(ID, index) in record.partIDs">
                             <span v-if="index">,</span>
-                            <RouterLink v-if="ID" 
-                                :to="{name: 'part', params: {ID: ID}}">
-                            {{ ID }}
+                            <RouterLink v-if="ID" :to="{name: 'part', params: {ID: ID}}" 
+                                @mouseover="showPartPreview($event, ID)">
+                                {{ ID }}    
                             </RouterLink>
                         </span>
                     </td>
@@ -118,6 +151,8 @@ export default {
                     </td>
                 </tr>
             </tbody>
+            <ContextPreview ref="contextPreview" />
+            <PartPreview ref="partPreview" />
             </table>
         </li>
         <li>
