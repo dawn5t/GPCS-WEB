@@ -1,14 +1,14 @@
-.method-view {
+.operation-view {
     border: 1px solid #666666;
     padding: 0 0.5em;
     width: 100%;
 }
 
-.method-operations li {
+.operation-list li {
     margin: 0.5em auto 0.5em 1em;
 }
 
-.method-description {
+.operation-description {
     max-width: 60em;
     word-wrap: break-word;
 }

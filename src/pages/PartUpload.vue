@@ -36,7 +36,7 @@
 </template>
 
 <script>
-import BaseUpload from './BaseUpload.vue';
+import BaseUpload from './BaseFileUpload.vue';
 
 export default {
     extends: BaseUpload,

@@ -1,0 +1,14 @@
+.list-operation {
+    margin-left: 1em;
+}
+
+.input-step-name {
+    line-height: 1.5em;
+    width: 100%;
+}
+
+.input-step-description {
+    margin-top: 0.5em;
+    min-height: 3em;
+    width: 100%;
+}

@@ -4,6 +4,7 @@
         "Parts": "基因元件",
         "Contexts": "遗传背景",
         "Experiments": "实验数据集",
+        "Methods": "实验方法",
         "Back": "返回",
         "Language": "选择语言"
     },
@@ -79,11 +80,18 @@
         "Value": "值",
         "Unit": "单位"
     },
-    "methodView": {
+    "method": {
+        "Method": "方法",
+        "ID": "编号",
         "Name": "名称",
         "Date": "日期",
         "Author": "作者",
-        "Operations": "操作步骤"
+        "Operating steps": "操作步骤",
+        "operation": {
+            "Step name": "步骤名",
+            "Step description": "描述文字"
+        },
+        "Upload": "上传"
     },
     "preview": {
         "See detail": "查看详情"
@@ -99,6 +107,7 @@
         "entityType": {
             "contexts": "遗传背景",
             "experiments": "实验数据集",
+            "methods": "实验方法",
             "parts": "基因元件"
         },
         "fields": {
@@ -116,6 +125,7 @@
     "upload": {
         "Upload Genetic Context": "上传遗传背景",
         "Upload Experimental Dataset": "上传实验数据集",
+        "Upload Experimental Method": "上传实验方法",
         "Upload Genetic Part": "上传基因元件",
         "Select a file type": "请选择要上传的文件格式",
         "Select the file(s) to upload": "请选择要上传的文件",

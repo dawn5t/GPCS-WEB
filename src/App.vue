@@ -8,6 +8,7 @@
         <li><RouterLink to="/part">{{ $t('navigation.Parts') }}</RouterLink></li>
         <li><RouterLink to="/context">{{ $t('navigation.Contexts') }}</RouterLink></li>
         <li><RouterLink to="/experiment">{{ $t('navigation.Experiments') }}</RouterLink></li>
+        <li><RouterLink to="/method">{{ $t('navigation.Methods') }}</RouterLink></li>
         <li><LocaleSwitcher /></li>
     </ul>    
     </nav>

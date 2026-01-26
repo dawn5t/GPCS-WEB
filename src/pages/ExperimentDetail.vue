@@ -2,14 +2,14 @@
 import axios from 'axios';
 import MeasureCollectionTooltip from '/src/components/MeasureCollectionTooltip.vue';
 import ReferenceList from '/src/components/ReferenceList.vue';
-import MethodView from '/src/components/MethodView.vue';
 import ContextPreview from '/src/components/ContextPreview.vue';
 import PartPreview from '/src/components/PartPreview.vue';
 
 export default {
     data() {
         return {
-            experiment: {}
+            experiment: {},
+            method: null
         };
     },
     created() {
@@ -17,7 +17,6 @@ export default {
     },
     components: {
         MeasureCollectionTooltip, 
-        MethodView, 
         ContextPreview, 
         PartPreview, 
         ReferenceList
@@ -27,13 +26,26 @@ export default {
     },
     methods: {
         async fetchItem() {
-          try {
-              const response = await axios.get('/api/experiment/detail/' + 
-                                               this.$props['ID']);
-              this.experiment = response.data;
-          } catch (error) {
-              console.error('Error fetching experiment:', error);
-          }
+            try {
+                const response = await axios.get('/api/experiment/detail/' + 
+                                                this.$props['ID']);
+                this.experiment = response.data;
+            } catch (error) {
+                console.error('Error fetching experiment:', error);
+            }
+            if (this.experiment.methodID)
+                await this.fetchMethod(this.experiment.methodID);
+        },
+        async fetchMethod(ID) {
+            try {
+                const filter = 'ID=' + ID;
+                const response = await axios.get('/api/method/view', 
+                                                 {params: {filter: filter}});
+                if (response.data.items.length > 0)
+                    this.method = response.data.items[0];
+            } catch (error) {
+                console.error('Error fetching method:', error);
+            }
         },
         showContextPreview(event, ID) {
             const preview = this.$refs.contextPreview;
@@ -87,6 +99,14 @@ export default {
         <li>
             <span>{{ $t('experiment.Author') }}: </span>
             <span>{{ experiment.author }}</span>
+        </li>
+        <li>
+            <span>{{ $t('experiment.Method') }}: </span>
+            <RouterLink v-if="experiment.methodID && method" 
+                :to="{name: 'method', params: {ID: experiment.methodID}}">
+                {{ method.name }}
+            </RouterLink>
+            <span v-else>{{ $t('experiment.None') }}</span>
         </li>
         <li>
             <div>{{ $t('experiment.Global setup') }}:</div>
@@ -154,10 +174,6 @@ export default {
             <ContextPreview ref="contextPreview" />
             <PartPreview ref="partPreview" />
             </table>
-        </li>
-        <li>
-            <div>{{ $t('experiment.Method') }}: </div>
-            <MethodView :method="experiment.method" />
         </li>
         <li>
             <div>{{ $t('experiment.Reference') }}: </div>

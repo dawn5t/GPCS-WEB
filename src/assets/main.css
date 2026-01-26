@@ -192,6 +192,12 @@ ul {
     word-wrap: break-word;
 }
 
+.text-wrap-30em {
+    max-width: 30em;
+    word-wrap: break-word;
+    text-wrap: balance;
+}
+
 .chart {
     min-height: 250px;
 }

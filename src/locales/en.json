@@ -4,6 +4,7 @@
         "Parts": "Parts",
         "Contexts": "Contexts",
         "Experiments": "Experiments",
+        "Methods": "Methods",
         "Back": "Back",
         "Language": "Language"
     },
@@ -79,11 +80,18 @@
         "Value": "Value",
         "Unit": "Unit"
     },
-    "methodView": {
+    "method": {
+        "Method": "Method",
+        "ID": "ID",
         "Name": "Name",
         "Date": "Date",
         "Author": "Author",
-        "Operations": "Operations"
+        "Operating steps": "Operating steps",
+        "operation": {
+            "Step name": "Step name",
+            "Step description": "Step description"
+        },
+        "Upload": "Upload"
     },
     "preview": {
         "See detail": "See detail"
@@ -99,6 +107,7 @@
         "entityType": {
             "contexts": "Context",
             "experiments": "Experiment",
+            "methods": "Method",
             "parts": "Part"
         },
         "fields": {
@@ -116,6 +125,7 @@
     "upload": {
         "Upload Genetic Context": "Upload Genetic Context",
         "Upload Experimental Dataset": "Upload Experimental Dataset",
+        "Upload Experimental Method": "Upload Experimental Method",
         "Upload Genetic Part": "Upload Genetic Part",
         "Select a file type": "Select a file type",
         "Select the file(s) to upload": "Select the file(s) to upload",
