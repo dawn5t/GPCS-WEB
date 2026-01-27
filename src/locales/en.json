@@ -11,7 +11,8 @@
     "home": {
         "Genetic Parts": "Genetic Parts",
         "Genetic Contexts": "Genetic Contexts",
-        "Experimental Datasets": "Experimental Datasets"
+        "Experimental Datasets": "Experimental Datasets",
+        "Experimental Methods": "Experimental Methods"
     },
     "part": {
         "Part": "Part",

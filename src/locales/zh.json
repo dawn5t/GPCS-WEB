@@ -6,12 +6,13 @@
         "Experiments": "实验数据集",
         "Methods": "实验方法",
         "Back": "返回",
-        "Language": "选择语言"
+        "Language": "切换语言"
     },
     "home": {
         "Genetic Parts": "查看基因元件",
         "Genetic Contexts": "查看遗传背景",
-        "Experimental Datasets": "查看实验数据集"
+        "Experimental Datasets": "查看实验数据集",
+        "Experimental Methods": "查看实验方法"
     },
     "part": {
         "Part": "元件",
