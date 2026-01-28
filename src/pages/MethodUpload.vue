@@ -60,13 +60,15 @@ export default {
             };
             try {
                 const response = await axios.post('/api/method/register', data);
-                this.status = 'Item uploaded successfully!';
+                this.status = this.$t('upload.Item uploaded successfully');
             } catch (error) {
                 console.error('Error submitting data:', error);
-                this.status = 'Failed to upload the item.';
+                this.status = this.$t('upload.Failed to upload the item');
             } finally {
                 this.isSubmitting = false;
             }
+            if (this.status)
+                alert(this.status);
         },
         onOperationChanged() {
             this.operations = this.$refs.operationEdit.stepList;

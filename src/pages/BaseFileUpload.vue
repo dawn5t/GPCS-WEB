@@ -56,7 +56,8 @@ export default {
             {
                 if (entry.mandatory && !this.metadata[entry.ID])
                 {
-                    alert('Missing mandatory field: ' + entry.name);
+                    alert(this.$t('upload.Missing mandatory field: _entryName_', 
+                             {entryName: entry.name}));
                     return;
                 }
             }
@@ -64,7 +65,7 @@ export default {
             this.selectedFiles = this.$refs.fileUploader.files;
             if (this.selectedFiles.length === 0)
             {
-                alert('Please select at least one file to upload.');
+                alert(this.$t('upload.Please select at least one file to upload'));
                 return;
             }
     
@@ -87,14 +88,15 @@ export default {
 
             try {
                 const response = await axios.post('/api/' + this.entityType + '/register', form);
-    
-                this.status = 'Files uploaded successfully!';
+                this.status = this.$t('upload.Files uploaded successfully');
             } catch (error) {
                 console.error('Error submitting data:', error);
-                this.status = 'Failed to upload files.';
+                this.status = this.$t('upload.Failed to upload files');
             } finally {
                 this.isSubmitting = false;
             }
+            if (this.status)
+                alert(this.status);
         }
     },
     computed: {

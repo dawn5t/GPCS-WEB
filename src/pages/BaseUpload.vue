@@ -35,7 +35,8 @@ export default {
             {
                 if (entry.mandatory && !this.metadata[entry.ID])
                 {
-                    alert('Missing mandatory field: ' + entry.name);
+                    alert(this.$t('upload.Missing mandatory field: _entryName_', 
+                                  {entryName: entry.name}));
                     return;
                 }
             }

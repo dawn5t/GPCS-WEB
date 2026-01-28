@@ -131,7 +131,13 @@
         "Select a file type": "Select a file type",
         "Select the file(s) to upload": "Select the file(s) to upload",
         "Fill the metadata for the selected file(s)": "Fill the metadata for the selected file(s)",
-        "Submit": "Submit"
+        "Submit": "Submit",
+        "Item uploaded successfully": "Item uploaded successfully",
+        "Failed to upload the item": "Failed to upload the item",
+        "Files uploaded successfully": "Files uploaded successfully!",
+        "Failed to upload files": "Failed to upload files",
+        "Missing mandatory field: _entryName_": "Missing mandatory field: {entryName}",
+        "Please select at least one file to upload": "Please select at least one file to upload"
     },
     "editableList": {
         "Enter new item": "Enter new item:",

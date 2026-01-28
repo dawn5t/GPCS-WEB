@@ -131,7 +131,13 @@
         "Select a file type": "请选择要上传的文件格式",
         "Select the file(s) to upload": "请选择要上传的文件",
         "Fill the metadata for the selected file(s)": "请填写所需上传文件的附加信息",
-        "Submit": "提交"
+        "Submit": "提交",
+        "Item uploaded successfully": "上传成功！",
+        "Failed to upload the item": "上传失败",
+        "Files uploaded successfully": "文件上传成功!",
+        "Failed to upload files": "文件上传失败",
+        "Missing mandatory field: _entryName_": "“{entryName}”为必填项",
+        "Please select at least one file to upload": "请至少选择一个需要上传的文件"
     },
     "editableList": {
         "Enter new item": "添加一个新条目：",
