@@ -81,13 +81,13 @@ export default {
     <li v-for="(step, index) in steps" :key="index">
         <div class="list-step-name">
             <input class="input-step-name" type="text"
-                v-model="step.name" required 
+                v-model="step.name" :required="index + 1 < steps.length" 
                 :placeholder="$t('method.operation.Step name')" 
                 @change="onStepNameChanged(index)" />
         </div>
         <div class="list-step-description">
             <textarea class="input-step-description" 
-                v-model="step.description" required 
+                v-model="step.description" :required="index + 1 < steps.length" 
                 :placeholder="$t('method.operation.Step description')" 
                 @change="onStepDescriptionChanged(index)">
             </textarea>
