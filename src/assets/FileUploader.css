@@ -5,3 +5,7 @@
 .form-file-item input {
     line-height: 1.5em;
 }
+
+.form-file-add {
+    margin: 0px 1em;
+}

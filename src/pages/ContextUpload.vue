@@ -16,9 +16,10 @@
             <div class="form-section">
                 <h3>{{ $t('upload.Select the file(s) to upload') }}: </h3>
                 <FileUploader ref="fileUploader" 
-                              :fileSuffixes="defaultSuffixes" 
-                              :templates="fileTemplates" 
-                              :templateUrlPrefix="templateUrlPrefix" />
+                    :fileSuffixes="defaultSuffixes" 
+                    :multipleFiles="includeMultipleFiles" 
+                    :templates="fileTemplates" 
+                    :templateUrlPrefix="templateUrlPrefix" />
             </div>
             <div class="form-section">
                 <h3>{{ $t('upload.Fill the metadata for the selected file(s)') }}:</h3>

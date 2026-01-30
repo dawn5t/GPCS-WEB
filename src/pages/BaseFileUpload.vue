@@ -108,6 +108,14 @@ export default {
             }
             return [];
         },
+        includeMultipleFiles() {
+            for (let type of this.fileTypes)
+            {
+                if (type.name == this.selectedFileType)
+                    return type.multipleFiles;
+            }
+            return false;
+        },
         templateUrlPrefix() {
             return '/static/template/' + this.entityType + '/' + this.selectedFileType + '/';
         }

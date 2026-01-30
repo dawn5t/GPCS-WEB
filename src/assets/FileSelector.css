@@ -1,0 +1,13 @@
+.fileSelector {
+    border: 1px solid #AAAAAA;
+    margin: 0.25em auto;
+    padding: 0.25em 0.5em;
+}
+
+.fileSelector-list {
+    margin-left: 1em;
+}
+
+.fileSelector-button-remove {
+    margin-left: 1em;
+}

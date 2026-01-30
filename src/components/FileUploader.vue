@@ -1,5 +1,6 @@
 <script>
 import '/src/assets/FileUploader.css';
+import FileSelector from './FileSelector.vue';
 
 export default {
     data() {
@@ -7,7 +8,13 @@ export default {
             files: []
         }
     },
+    components: {
+        FileSelector
+    },
     methods: {
+        selectFile(index) {
+            this.$refs.fileSelector[index].openFileDialog();
+        },
         onFileChange(event) {
             this.files = [];
             for (const file of event.target.files)
@@ -24,6 +31,9 @@ export default {
                 if (validSuffix)
                     this.files.push(file);
             }
+        },
+        onFileSelectorChange(index) {
+            this.files = this.$refs.fileSelector[index].files;
         }
     },
     computed: {
@@ -37,16 +47,31 @@ export default {
     props: {
         templates: Array,
         templateUrlPrefix: String,
-        fileSuffixes: Array
+        fileSuffixes: Array,
+        multipleFiles: Boolean
     }
 }
 </script>
 
 <template>
     <div class="form-file-item" v-for="(suffix, index) in fileSuffixes" :key="index">
-        <label :for="'type-' + suffix">{{ $t('fileUploader.Upload a _suffix_ file', {suffix: suffix}) }}: </label>
-        <input :id="'type-' + suffix" type="file" :accept="suffix" 
-               @change="onFileChange" />
+        <div v-if="multipleFiles">
+            <div>
+                <span>{{ $t('fileUploader.Upload _suffix_ files', {suffix: suffix}) }}:</span>
+                <span>
+                    <button class="form-file-add" @click.prevent="selectFile(index)">
+                        {{ $t('fileUploader.Add files') }}
+                    </button>
+                </span>
+            </div>
+            <FileSelector ref="fileSelector" :suffix="suffix" 
+                @changed="onFileSelectorChange(index)"/>
+        </div>
+        <div v-else>
+            <label :for="'type-' + suffix">{{ $t('fileUploader.Upload a _suffix_ file', {suffix: suffix}) }}: </label>
+            <input :id="'type-' + suffix" type="file" :accept="suffix" 
+                @change="onFileChange" />
+        </div>
         <div v-if="templates">
             <span>{{ $t('fileUploader.Available template files') }}:</span>
             <ul>

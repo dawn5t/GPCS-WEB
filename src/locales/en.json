@@ -143,8 +143,14 @@
         "Enter new item": "Enter new item:",
         "Item _item_ already exists": "Item {item} already exists."
     },
+    "fileSelector": {
+        "No file selected": "(No file selected)",
+        "Remove": "Remove"
+    },
     "fileUploader": {
         "Upload a _suffix_ file": "Upload a {suffix} file",
+        "Upload _suffix_ files": "Upload {suffix} files",
+        "Add files": "Add files",
         "Available template files": "Available template files"
     }
 }
