@@ -88,7 +88,11 @@ export default {
 
             try {
                 const response = await axios.post('/api/' + this.entityType + '/register', form);
-                this.status = this.$t('upload.Files uploaded successfully');
+                if (response.data.message.length > 0)
+                    this.status = this.$t('upload.Error: _message_',
+                                          {message: response.data.message});
+                else
+                    this.status = this.$t('upload.Files uploaded successfully');
             } catch (error) {
                 console.error('Error submitting data:', error);
                 this.status = this.$t('upload.Failed to upload files');

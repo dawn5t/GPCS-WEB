@@ -134,6 +134,7 @@
         "Submit": "提交",
         "Item uploaded successfully": "上传成功！",
         "Failed to upload the item": "上传失败",
+        "Error: _message_": "错误：{message}",
         "Files uploaded successfully": "文件上传成功!",
         "Failed to upload files": "文件上传失败",
         "Missing mandatory field: _entryName_": "“{entryName}”为必填项",

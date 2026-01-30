@@ -134,6 +134,7 @@
         "Submit": "Submit",
         "Item uploaded successfully": "Item uploaded successfully",
         "Failed to upload the item": "Failed to upload the item",
+        "Error: _message_": "Error: {message}",
         "Files uploaded successfully": "Files uploaded successfully!",
         "Failed to upload files": "Failed to upload files",
         "Missing mandatory field: _entryName_": "Missing mandatory field: {entryName}",
