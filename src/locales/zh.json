@@ -20,10 +20,10 @@
         "Name": "名称",
         "Functionality": "功能",
         "functionalities": {
-            "promoter": "启动子",
-            "ribosome binding site": "核糖体结合位点（RBS）",
-            "coding sequence": "编码序列（CDS）",
-            "terminator": "终止子"
+            "Promoter": "启动子",
+            "Ribosome binding site": "核糖体结合位点（RBS）",
+            "Coding sequence": "编码序列（CDS）",
+            "Terminator": "终止子"
         },
         "Sequence": "序列",
         "Property": "属性",

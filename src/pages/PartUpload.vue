@@ -46,20 +46,20 @@ export default {
             metadataEnumerations: {
                 3: [// Part functionality
                     {
-                        nameString: 'part.functionalities.promoter',
-                        value: 'promoter'
+                        nameString: 'part.functionalities.Promoter',
+                        value: 'Promoter'
                     },
                     {
-                        nameString: 'part.functionalities.ribosome binding site',
+                        nameString: 'part.functionalities.Ribosome binding site',
                         value: 'RBS'
                     },
                     {
-                        nameString: 'part.functionalities.coding sequence',
+                        nameString: 'part.functionalities.Coding sequence',
                         value: 'CDS'
                     },
                     {
-                        nameString: 'part.functionalities.terminator',
-                        value: 'terminator'
+                        nameString: 'part.functionalities.Terminator',
+                        value: 'Terminator'
                     }
                 ]
             }

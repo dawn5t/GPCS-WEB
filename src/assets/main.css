@@ -107,6 +107,27 @@ ul {
     margin-bottom: 1em;
 }
 
+.list-filter {
+    margin: 0.5em auto;
+}
+
+.list-filter-item {
+    border: 1px solid #E0E0E0;
+    border-radius: 0.5em;
+    padding: 0.25em 0.5em;
+    display: inline-block;
+    margin: auto 0.25em;
+}
+
+.list-filter-item:hover {
+    background-color: hsla(160, 100%, 37%, 0.2);
+    cursor: pointer;
+}
+
+.list-reference li {
+    margin: 0.5em auto 0.5em 2em;
+}
+
 .table-measure {
     position: relative;
 }
@@ -140,10 +161,6 @@ ul {
 .table-measure-autoWidth td {
     padding-left: 1em;
     padding-right: 1em;
-}
-
-.list-reference li {
-    margin: 0.5em auto 0.5em 2em;
 }
 
 .button-back {

@@ -20,10 +20,11 @@
         "Name": "Name",
         "Functionality": "Functionality",
         "functionalities": {
-            "promoter": "promoter",
-            "ribosome binding site": "ribosome binding site (RBS)",
-            "coding sequence": "coding sequence (CDS)",
-            "terminator": "terminator"
+            "Promoter": "Promoter",
+            "Ribosome binding site": "Ribosome binding site (RBS)",
+            "Coding sequence": "Coding sequence (CDS)",
+            "Terminator": "Terminator",
+            "Other": "Other"
         },
         "Sequence": "Sequence",
         "Property": "Property",

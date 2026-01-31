@@ -10,6 +10,14 @@
             </RouterLink>
         </div>
     </div>
+    <div class="title-component">
+        <ul class="list-filter">
+            <li v-for="filter in presetFilters" class="list-filter-item" 
+                @click="setFilterAndSearch(filter)">
+                {{ displayedPartType(filter.name) }}
+            </li>
+        </ul>
+    </div>
     
     <div class="navigation-page">
         <VueAwesomePaginate v-if="pagination.itemCount > pageSize" 
@@ -71,7 +79,45 @@ export default {
             entityType: 'part',
             operatorMap: {
                 ID: '=', name: '#', functionality: '#', sequence: '#'
+            },
+            presetFilters: [
+                {
+                    name: 'Promoter',
+                    field: 'functionality', 
+                    value: 'promoter'
+                },
+                {
+                    name: 'Ribosome binding site',
+                    field: 'functionality', 
+                    value: 'RBS'
+                },
+                {
+                    name: 'Coding sequence',
+                    field: 'functionality', 
+                    value: 'CDS'
+                },
+                {
+                    name: 'Terminator',
+                    field: 'functionality', 
+                    value: 'terminator'
+                }
+            ]
+        }
+    },
+    computed: {
+        displayedPartType() {
+            let _this = this;
+            return function(typeName) {
+                return _this.$t('part.functionalities.' + typeName);
             }
+        }
+    },
+    methods: {
+        setFilterAndSearch(filter) {
+            const searchBar = this.$refs.searchBar;
+            searchBar.selectedField = filter.field;
+            searchBar.searchText = filter.value;
+            this.search();
         }
     }
 }
