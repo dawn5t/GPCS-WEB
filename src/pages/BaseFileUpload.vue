@@ -68,8 +68,27 @@ export default {
                 alert(this.$t('upload.Please select at least one file to upload'));
                 return;
             }
-    
-            this.submit();
+            this.validateFiles(
+                this.selectedFiles,
+                this.submit,
+                (fileName) => {
+                    alert(this.$t('upload.File _fileName_ not accessible; please reselect the file to upload',
+                                  {fileName: fileName}));
+                }
+            );
+        },
+        validateFiles(files, onSuccess, onError) {
+            if (files.length == 0)
+                onSuccess();
+            const file = files[0];
+            file.slice(0, 1).arrayBuffer().then(
+                () => { 
+                    this.validateFiles(files.slice(1, -1), onSuccess, onError);
+            }).catch(
+                (e) => {
+                    if (e instanceof DOMException)
+                        onError(file.name);
+            });
         },
         async submit() {
             this.isSubmitting = true;

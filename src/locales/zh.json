@@ -138,7 +138,9 @@
         "Files uploaded successfully": "文件上传成功!",
         "Failed to upload files": "文件上传失败",
         "Missing mandatory field: _entryName_": "“{entryName}”为必填项",
-        "Please select at least one file to upload": "请至少选择一个需要上传的文件"
+        "Please select at least one file to upload": "请至少选择一个需要上传的文件",
+        "File _fileName_ not accessible; please reselect the file to upload": 
+        "无法访问文件“{fileName}”；请重新选择要上传的文件"
     },
     "editableList": {
         "Enter new item": "添加一个新条目：",
