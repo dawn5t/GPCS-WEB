@@ -50,17 +50,8 @@ export default {
             }
         },
         async validate() {
-            this.metadata = this.$refs.metadataInput.values;
-            if (!this.metadata || !this.selectedFileType) return;
-            for (const entry of this.metadataSpecs)
-            {
-                if (entry.mandatory && !this.metadata[entry.ID])
-                {
-                    alert(this.$t('upload.Missing mandatory field: _entryName_', 
-                             {entryName: entry.name}));
-                    return;
-                }
-            }
+            if (!this.validateMetadata())
+                return;
             
             this.selectedFiles = this.$refs.fileUploader.files;
             if (this.selectedFiles.length === 0)

@@ -28,19 +28,19 @@ export default {
                 console.error('Error fetching metadata', error);
             }
         },
-        async validate() {
+        async validateMetadata() {
             this.metadata = this.$refs.metadataInput.values;
-            if (!this.metadata) return;
+            if (!this.metadata) return false;
             for (const entry of this.metadataSpecs)
             {
                 if (entry.mandatory && !this.metadata[entry.ID])
                 {
                     alert(this.$t('upload.Missing mandatory field: _entryName_', 
                                   {entryName: entry.name}));
-                    return;
+                    return false;
                 }
             }
-            this.submit();
+            return true;
         },
         async submit() {}
     }

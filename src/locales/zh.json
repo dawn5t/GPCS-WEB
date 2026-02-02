@@ -129,6 +129,7 @@
         "Upload Experimental Method": "上传实验方法",
         "Upload Genetic Part": "上传基因元件",
         "Select a file type": "请选择要上传的文件格式",
+        "(From input)": "（直接输入）",
         "Select the file(s) to upload": "请选择要上传的文件",
         "Fill the metadata for the selected file(s)": "请填写所需上传文件的附加信息",
         "Submit": "提交",
