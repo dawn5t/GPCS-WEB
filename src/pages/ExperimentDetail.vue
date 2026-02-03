@@ -153,7 +153,8 @@ export default {
                     <td>
                         <RouterLink v-if="record.contextID" 
                             :to="{name: 'context', params: {ID: record.contextID}}" 
-                            @mouseover="showContextPreview($event, record.contextID)">
+                            @mouseover="showContextPreview($event, record.contextID)" 
+                            @mouseleave="this.$refs.contextPreview.blur()">
                         {{ record.contextID }}
                         </RouterLink>
                     </td>
@@ -161,7 +162,8 @@ export default {
                         <span v-for="(ID, index) in record.partIDs">
                             <span v-if="index">,</span>
                             <RouterLink v-if="ID" :to="{name: 'part', params: {ID: ID}}" 
-                                @mouseover="showPartPreview($event, ID)">
+                                @mouseover="showPartPreview($event, ID)" 
+                                @mouseleave="this.$refs.partPreview.blur()">
                                 {{ ID }}    
                             </RouterLink>
                         </span>

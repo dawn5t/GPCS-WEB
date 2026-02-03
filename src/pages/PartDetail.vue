@@ -132,14 +132,16 @@ export default {
                             <td>
                                 <RouterLink v-if="property.referenceID" 
                                     :to="{name: 'part', params: {ID: property.referenceID}}" 
-                                    @mouseover="showPartPreview($event, property.referenceID)">
+                                    @mouseover="showPartPreview($event, property.referenceID)"
+                                    @mouseleave="this.$refs.partPreview.blur()">
                                     {{ property.referenceID }}
                                 </RouterLink>
                             </td>
                             <td>
                                 <RouterLink v-if="property.methodID" 
                                     :to="{name: 'method', params: {ID: property.methodID}}" 
-                                    @mouseover="showMethodPreview($event, property.methodID)">
+                                    @mouseover="showMethodPreview($event, property.methodID)"
+                                    @mouseleave="this.$refs.methodPreview.blur()">
                                     {{ property.methodID }}
                                 </RouterLink>
                             </td>

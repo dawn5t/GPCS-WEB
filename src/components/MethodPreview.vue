@@ -1,6 +1,6 @@
 <template>
 <div class="tooltip-preview tooltip-preview-wrap" 
-    v-show="visible" @mouseleave="hide">
+    v-show="visible" @mouseleave="blur">
     <div class="tooltip-preview-title">
         <span class="tooltip-preview-ID">{{ $t('method.Method') }} {{ ID }}</span>
         <span class="tooltip-preview-close" @click="hide">&times;</span>
