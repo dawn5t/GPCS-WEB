@@ -8,6 +8,11 @@
     position: absolute;
 }
 
+.tooltip-preview-wrap {
+    max-width: 20em;
+    word-wrap: break-word;
+}
+
 .tooltip-preview ul li {
     margin: 0.25em 0;
 }
