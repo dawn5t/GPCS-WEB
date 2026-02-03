@@ -47,7 +47,7 @@ export default {
                 3: [// Part functionality
                     {
                         nameString: 'part.functionalities.Promoter',
-                        value: 'Promoter'
+                        value: 'promoter'
                     },
                     {
                         nameString: 'part.functionalities.Ribosome binding site',
@@ -59,7 +59,7 @@ export default {
                     },
                     {
                         nameString: 'part.functionalities.Terminator',
-                        value: 'Terminator'
+                        value: 'terminator'
                     }
                 ]
             }
