@@ -28,7 +28,7 @@ export default {
                 console.error('Error fetching metadata', error);
             }
         },
-        async validateMetadata() {
+        validateMetadata() {
             this.metadata = this.$refs.metadataInput.values;
             if (!this.metadata) return false;
             for (const entry of this.metadataSpecs)

@@ -49,7 +49,7 @@ export default {
                 console.error('Error fetching metadata for ' + fileType, error);
             }
         },
-        async validate() {
+        validate() {
             if (!this.validateMetadata())
                 return;
             
