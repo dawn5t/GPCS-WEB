@@ -33,6 +33,7 @@
             "Value": "Value",
             "Unit": "Unit",
             "Ref part": "Ref. part",
+            "Method": "Method",
             "Condition": "Condition"
         },
         "Reference": "Reference",

@@ -32,6 +32,7 @@
             "Value": "值",
             "Unit": "单位",
             "Ref part": "参考元件",
+            "Method": "实验方法",
             "Condition": "条件"
         },
         "Reference": "参考资料",

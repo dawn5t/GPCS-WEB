@@ -78,6 +78,7 @@ export default {
                             <th>{{ $t('part.properties.Value') }}</th>
                             <th>{{ $t('part.properties.Unit') }}</th>
                             <th>{{ $t('part.properties.Ref part') }}</th>
+                            <th>{{ $t('part.properties.Method') }}</th>
                             <th>{{ $t('part.properties.Condition') }}</th>
                         </tr>
                     </thead>
@@ -87,8 +88,15 @@ export default {
                             <td>{{ property.measure.value }}</td>
                             <td>{{ property.measure.unit }}</td>
                             <td>
-                                <RouterLink v-if="property.referenceID" :to="{name: 'part'}" @click="fetchItem(property.referenceID)">
-                                {{ property.referenceID }}
+                                <RouterLink v-if="property.referenceID" 
+                                    :to="{name: 'part', params: {ID: property.referenceID}}">
+                                    {{ property.referenceID }}
+                                </RouterLink>
+                            </td>
+                            <td>
+                                <RouterLink v-if="property.methodID" 
+                                    :to="{name: 'method', params: {ID: property.methodID}}">
+                                    {{ property.methodID }}
                                 </RouterLink>
                             </td>
                             <td>
