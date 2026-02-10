@@ -21,7 +21,9 @@
         "Functionality": "功能",
         "functionalities": {
             "Promoter": "启动子",
+            "RBS": "核糖体结合位点（RBS）",
             "Ribosome binding site": "核糖体结合位点（RBS）",
+            "CDS": "编码序列（CDS）",
             "Coding sequence": "编码序列（CDS）",
             "Terminator": "终止子"
         },

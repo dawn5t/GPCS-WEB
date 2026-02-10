@@ -21,7 +21,9 @@
         "Functionality": "Functionality",
         "functionalities": {
             "Promoter": "Promoter",
+            "RBS": "Ribosome binding site (RBS)",
             "Ribosome binding site": "Ribosome binding site (RBS)",
+            "CDS": "Coding sequence (CDS)",
             "Coding sequence": "Coding sequence (CDS)",
             "Terminator": "Terminator",
             "Other": "Other"
