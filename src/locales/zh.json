@@ -34,11 +34,21 @@
             "Value": "值",
             "Unit": "单位",
             "Ref part": "参考元件",
-            "Method": "实验方法",
+            "Calibration": "校准记录",
             "Condition": "条件"
         },
         "Reference": "参考资料",
         "Upload": "上传"
+    },
+    "calibration": {
+        "Calibration": "校准", 
+        "ID": "编号",
+        "Name": "名称",
+        "Date": "日期",
+        "Author": "作者",
+        "Target parts": "目标元件",
+        "Associated contexts": "关联遗传背景",
+        "Experiments": "实验数据集"
     },
     "context": {
         "Context": "遗传背景",

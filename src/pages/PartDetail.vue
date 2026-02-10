@@ -1,7 +1,7 @@
 <script>
 import axios from 'axios';
 import MeasureCollectionTooltip from '/src/components/MeasureCollectionTooltip.vue';
-import MethodPreview from '@/components/MethodPreview.vue';
+import CalibrationPreview from '@/components/CalibrationPreview.vue';
 import PartPreview from '/src/components/PartPreview.vue';
 import ReferenceList from '/src/components/ReferenceList.vue';
 
@@ -16,7 +16,7 @@ export default {
     },
     components: {
         MeasureCollectionTooltip, 
-        MethodPreview, 
+        CalibrationPreview, 
         PartPreview, 
         ReferenceList
     },
@@ -44,8 +44,8 @@ export default {
               console.error('Error fetching part:', error);
           }
         },
-        showMethodPreview(event, ID) {
-            const preview = this.$refs.methodPreview;
+        showCalibrationPreview(event, ID) {
+            const preview = this.$refs.calibrationPreview;
             let target = event.target;
             let positionX = -20;
             let positionY = target.offsetHeight + 2;
@@ -72,6 +72,13 @@ export default {
             if (preview)
                 preview.show(ID, positionX, positionY);
         }
+    },
+    mounted() {
+        this.$router.beforeEach((to, from) => {
+            if (this.part && to.name == 'part' && 
+                to.params['ID'] != this.part.ID)
+                this.fetchItem(to.params['ID']);
+        })
     }
 };
 </script>
@@ -120,7 +127,7 @@ export default {
                             <th>{{ $t('part.properties.Value') }}</th>
                             <th>{{ $t('part.properties.Unit') }}</th>
                             <th>{{ $t('part.properties.Ref part') }}</th>
-                            <th>{{ $t('part.properties.Method') }}</th>
+                            <th>{{ $t('part.properties.Calibration') }}</th>
                             <th>{{ $t('part.properties.Condition') }}</th>
                         </tr>
                     </thead>
@@ -138,12 +145,11 @@ export default {
                                 </RouterLink>
                             </td>
                             <td>
-                                <RouterLink v-if="property.methodID" 
-                                    :to="{name: 'method', params: {ID: property.methodID}}" 
-                                    @mouseover="showMethodPreview($event, property.methodID)"
-                                    @mouseleave="this.$refs.methodPreview.blur()">
-                                    {{ property.methodID }}
-                                </RouterLink>
+                                <a v-if="property.calibrationID" href="#" 
+                                    @mouseover="showCalibrationPreview($event, property.calibrationID)"
+                                    @mouseleave="this.$refs.calibrationPreview.blur()">
+                                    {{ property.calibrationID }}
+                                </a>
                             </td>
                             <td>
                                 <MeasureCollectionTooltip :conditions="property.environment" />
@@ -154,7 +160,7 @@ export default {
                 </div>
                 </li>
             </ul>
-            <MethodPreview ref="methodPreview" />
+            <CalibrationPreview ref="calibrationPreview" />
             <PartPreview ref="partPreview" />
         </li>
         <li>

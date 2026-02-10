@@ -128,6 +128,10 @@ ul {
     margin: 0.5em auto 0.5em 2em;
 }
 
+.list-separator-inline {
+    margin-right: 0.25em;
+}
+
 .table-measure {
     position: relative;
 }

@@ -35,11 +35,21 @@
             "Value": "Value",
             "Unit": "Unit",
             "Ref part": "Ref. part",
-            "Method": "Method",
+            "Calibration": "Calibration",
             "Condition": "Condition"
         },
         "Reference": "Reference",
         "Upload": "Upload"
+    },
+    "calibration": {
+        "Calibration": "Calibration", 
+        "ID": "ID",
+        "Name": "Name",
+        "Date": "Date",
+        "Author": "Author",
+        "Target parts": "Target parts",
+        "Associated contexts": "Associated contexts",
+        "Experiments": "Experiments"
     },
     "context": {
         "Context": "Context",
