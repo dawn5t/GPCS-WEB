@@ -35,7 +35,8 @@
             "Unit": "单位",
             "Ref part": "参考元件",
             "Calibration": "校准记录",
-            "Condition": "条件"
+            "Condition": "条件",
+            "Operation for the selected properties:": "选中的属性："
         },
         "Reference": "参考资料",
         "Upload": "上传"
@@ -88,6 +89,9 @@
         "Method": "实验方法",
         "Reference": "参考资料",
         "Upload": "上传"
+    },
+    "export": {
+        "Export as HTML": "导出为HTML文件"
     },
     "measure": {
         "Name": "名称",

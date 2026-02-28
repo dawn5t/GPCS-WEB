@@ -4,6 +4,7 @@ import MeasureCollectionTooltip from '/src/components/MeasureCollectionTooltip.v
 import CalibrationPreview from '@/components/CalibrationPreview.vue';
 import PartPreview from '/src/components/PartPreview.vue';
 import ReferenceList from '/src/components/ReferenceList.vue';
+import PropertyExport from '@/components/PropertyExport.vue';
 
 export default {
     data() {
@@ -18,7 +19,8 @@ export default {
         MeasureCollectionTooltip, 
         CalibrationPreview, 
         PartPreview, 
-        ReferenceList
+        ReferenceList,
+        PropertyExport
     },
     props: {
         ID: String
@@ -31,6 +33,9 @@ export default {
                     return _this.$t('part.functionalities.' + typeName);
                 return '';
             }
+        },
+        urlPrefix() {
+            return window.location.origin;
         }
     },
     methods: {
@@ -43,6 +48,21 @@ export default {
           } catch (error) {
               console.error('Error fetching part:', error);
           }
+        },
+        selectedProperties() {
+            let selectedProperties = Array();
+            const properties = this.part.properties;
+            if (!properties)
+                return selectedProperties;
+            for (let name in properties)
+            {
+                for (let property of properties[name])
+                {
+                    if (property.selected)
+                        selectedProperties.push(property)
+                }
+            }
+            return selectedProperties;
         },
         showCalibrationPreview(event, ID) {
             const preview = this.$refs.calibrationPreview;
@@ -71,6 +91,18 @@ export default {
             }
             if (preview)
                 preview.show(ID, positionX, positionY);
+        },
+        onPropertySelectionChanged(event, propertyName) {
+            if (!this.part || !this.part.properties)
+                return;
+            for (let name in this.part.properties)
+            {
+                if (name == propertyName)
+                {
+                    for (let property of this.part.properties[name])
+                        property.selected = event.target.checked;
+                }
+            }
         }
     },
     mounted() {
@@ -129,6 +161,10 @@ export default {
                             <th>{{ $t('part.properties.Ref part') }}</th>
                             <th>{{ $t('part.properties.Calibration') }}</th>
                             <th>{{ $t('part.properties.Condition') }}</th>
+                            <th>
+                                <input type="checkbox" class="input-checkbox" 
+                                    @change="onPropertySelectionChanged($event, propertyName)" />
+                            </th>
                         </tr>
                     </thead>
                     <tbody>
@@ -154,6 +190,9 @@ export default {
                             <td>
                                 <MeasureCollectionTooltip :conditions="property.environment" />
                             </td>
+                            <td>
+                                <input type="checkbox" class="input-checkbox" v-model="property.selected" />
+                            </td>
                         </tr>
                     </tbody>
                     </table>
@@ -162,6 +201,13 @@ export default {
             </ul>
             <CalibrationPreview ref="calibrationPreview" />
             <PartPreview ref="partPreview" />
+            <div>
+                <span>{{ $t('part.properties.Operation for the selected properties:') }}</span>
+                <span>
+                    <PropertyExport :ID="part.ID" :properties="selectedProperties()" 
+                        :urlPrefix="urlPrefix" />
+                </span>
+            </div>
         </li>
         <li>
             <span>{{ $t('part.Reference') }}: </span>

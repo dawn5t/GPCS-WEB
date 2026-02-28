@@ -36,7 +36,8 @@
             "Unit": "Unit",
             "Ref part": "Ref. part",
             "Calibration": "Calibration",
-            "Condition": "Condition"
+            "Condition": "Condition",
+            "Operation for the selected properties:": "Operation for the selected properties:"
         },
         "Reference": "Reference",
         "Upload": "Upload"
@@ -89,6 +90,9 @@
         "Method": "Method",
         "Reference": "Reference",
         "Upload": "Upload"
+    },
+    "export": {
+        "Export as HTML": "Export as HTML"
     },
     "measure": {
         "Name": "Name",
