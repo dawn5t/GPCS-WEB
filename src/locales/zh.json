@@ -12,7 +12,8 @@
         "Genetic Parts": "查看基因元件",
         "Genetic Contexts": "查看遗传背景",
         "Experimental Datasets": "查看实验数据集",
-        "Experimental Methods": "查看实验方法"
+        "Experimental Methods": "查看实验方法",
+        "Advanced Search": "高级搜索"
     },
     "part": {
         "Part": "元件",
@@ -121,12 +122,13 @@
     },
     "searchBar": {
         "Search": "搜索",
+        "Search items that satisfy all following criteria in": "搜索同时满足以下条件的",
         "Search _entity_": "搜索{entity}...",
         "entityType": {
-            "contexts": "遗传背景",
-            "experiments": "实验数据集",
-            "methods": "实验方法",
-            "parts": "基因元件"
+            "context": "遗传背景",
+            "experiment": "实验数据集",
+            "method": "实验方法",
+            "part": "基因元件"
         },
         "fields": {
             "ID": "按编号",
@@ -138,7 +140,14 @@
             "Sequence": "按序列",
             "Context ID": "按背景编号",
             "Part ID": "按元件编号"
-        }
+        }, 
+        "operator": {
+            "equals to": "等于",
+            "contains": "包含",
+            "contains (case insensitive)": "包含（不分大小写）"
+        },
+        "Select a field": "（选择一个字段）",
+        "Value": "值"
     },
     "upload": {
         "Upload Genetic Context": "上传遗传背景",

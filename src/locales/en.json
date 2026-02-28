@@ -12,7 +12,8 @@
         "Genetic Parts": "Genetic Parts",
         "Genetic Contexts": "Genetic Contexts",
         "Experimental Datasets": "Experimental Datasets",
-        "Experimental Methods": "Experimental Methods"
+        "Experimental Methods": "Experimental Methods",
+        "Advanced Search": "Advanced Search"
     },
     "part": {
         "Part": "Part",
@@ -122,12 +123,14 @@
     },
     "searchBar": {
         "Search": "Search",
+        "Search items that satisfy all following criteria in": 
+        "Search items that satisfy all following criteria in",
         "Search _entity_": "Search {entity}...",
         "entityType": {
-            "contexts": "Context",
-            "experiments": "Experiment",
-            "methods": "Method",
-            "parts": "Part"
+            "context": "Context",
+            "experiment": "Experiment",
+            "method": "Method",
+            "part": "Part"
         },
         "fields": {
             "ID": "ID",
@@ -139,7 +142,14 @@
             "Sequence": "Sequence",
             "Context ID": "Context ID",
             "Part ID": "Part ID"
-        }
+        }, 
+        "operator": {
+            "equals to": "equals to",
+            "contains": "contains",
+            "contains (case insensitive)": "contains (case insensitive)"
+        },
+        "Select a field": "(Select a field)",
+        "Value": "Value"
     },
     "upload": {
         "Upload Genetic Context": "Upload Genetic Context",

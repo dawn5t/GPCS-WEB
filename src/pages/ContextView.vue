@@ -1,7 +1,7 @@
 <template>
 <div>
     <div class="title-component">
-        <SearchBar ref="searchBar" :searchType="'contexts'" :defaultField="'name'" 
+        <SearchBar ref="searchBar" :searchType="'context'" :defaultField="'name'" 
                    :fields="{ID: 'ID', name: 'Name', contextType: 'Type', 
                              host: 'Host'}" @submit="search" />
         <div>
@@ -18,7 +18,7 @@
             @click="fetchList" />
     </div>
     
-    <table>
+    <table class="table-view">
     <thead>
         <tr>
             <th>{{ $t('context.ID') }}</th>

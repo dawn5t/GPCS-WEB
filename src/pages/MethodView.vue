@@ -1,7 +1,7 @@
 <template>
 <div>
     <div class="title-component">
-        <SearchBar ref="searchBar" :searchType="'methods'" :defaultField="'name'" 
+        <SearchBar ref="searchBar" :searchType="'method'" :defaultField="'name'" 
                    :fields="{ID: 'ID', name: 'Name', date: 'Date', author: 'Author'}" 
                    @submit="search" />
         <div>
@@ -18,7 +18,7 @@
             @click="fetchList" />
     </div>
     
-    <table>
+    <table class="table-view">
     <thead>
         <tr>
             <th>{{ $t('method.ID') }}</th>
@@ -53,7 +53,7 @@
             v-model="pagination.pageIndex" 
             @click="fetchList" />
     </div>
-  </div>
+</div>
 </template>
 
 <script>

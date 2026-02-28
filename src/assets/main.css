@@ -167,6 +167,12 @@ ul {
     padding-right: 1em;
 }
 
+.table-view td {
+    max-width: 20em;
+    overflow: hidden;
+    word-wrap: break-word;
+}
+
 .button-back {
     background: #FCFCFC;
     border: 0;
@@ -206,7 +212,6 @@ ul {
 
 .sequence-list {
     max-height: 4.5em;
-    max-width: 20em;
     line-height: 1.5em;
     overflow: hidden;
     text-align: left;
