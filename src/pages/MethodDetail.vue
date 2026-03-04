@@ -1,6 +1,7 @@
 <script>
 import axios from 'axios';
 import OperationView from '/src/components/OperationView.vue';
+import ReferenceList from '/src/components/ReferenceList.vue';
 
 export default {
     data() {
@@ -12,7 +13,8 @@ export default {
         this.fetchItem();
     },
     components: {
-        OperationView
+        OperationView, 
+        ReferenceList
     },
     props: {
         ID: String
@@ -55,6 +57,10 @@ export default {
         <li>
             <div>{{ $t('method.Operating steps') }}: </div>
             <OperationView :operations="method.operations" />
+        </li>
+        <li>
+            <span>{{ $t('context.Reference') }}: </span>
+            <ReferenceList :references="method.references" />
         </li>
     </ul>
     <div>

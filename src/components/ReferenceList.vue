@@ -18,7 +18,7 @@ export default {
             var _this = this;
             return (function (type) {
                 return type in _this.prefixMap ? 
-                       '[' + _this.$t('referenceList.' + _this.prefixMap[type]) + ']' : 
+                       '[' + _this.$t('referenceList.types.' + _this.prefixMap[type]) + ']' : 
                        '';
             });
         }

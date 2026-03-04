@@ -110,15 +110,18 @@
             "Step name": "步骤名",
             "Step description": "描述文字"
         },
+        "Reference": "参考资料",
         "Upload": "上传"
     },
     "preview": {
         "See detail": "查看详情"
     },
     "referenceList": {
-        "DOI": "DOI",
-        "Web": "网页",
-        "Database": "数据库"
+        "types": {
+            "DOI": "DOI",
+            "Web": "网页",
+            "Database": "数据库"
+        }
     },
     "searchBar": {
         "Search": "搜索",

@@ -111,15 +111,18 @@
             "Step name": "Step name",
             "Step description": "Step description"
         },
+        "Reference": "Reference",
         "Upload": "Upload"
     },
     "preview": {
         "See detail": "See detail"
     },
     "referenceList": {
-        "DOI": "DOI",
-        "Web": "Web",
-        "Database": "Database"
+        "types": {
+            "DOI": "DOI",
+            "Web": "Web",
+            "Database": "Database"
+        }
     },
     "searchBar": {
         "Search": "Search",
