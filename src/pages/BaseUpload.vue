@@ -1,16 +1,12 @@
 <script>
 import axios from 'axios';
-import MetadataInput from '/src/components/MetadataInput.vue';
 
 export default {
-    components: {
-        MetadataInput
-    },
     data() {
         return {
             entityType: '',
+            metadataInput: null,
             metadataSpecs: [],
-            metadata: {},
             isSubmitting: false,
             status: ''
         };
@@ -22,18 +18,22 @@ export default {
             try {
                 const response = await axios.get(url, config);
                 this.metadataSpecs = response.data;
-                for (const entry of this.metadataSpecs)
-                    this.$refs.metadataInput.values[entry.ID] = entry.default;
             } catch (error) {
                 console.error('Error fetching metadata', error);
+                return;
             }
+            if (this.metadataInput)
+                for (const entry of this.metadataSpecs)
+                    this.metadataInput.values[entry.ID] = entry.default;
         },
         validateMetadata() {
-            this.metadata = this.$refs.metadataInput.values;
-            if (!this.metadata) return false;
+            if (!(this.metadataInput && this.metadataInput.values))
+                return false;
+            
+            const metadata = this.metadataInput.values;
             for (const entry of this.metadataSpecs)
             {
-                if (entry.mandatory && !this.metadata[entry.ID])
+                if (entry.mandatory && !metadata[entry.ID])
                 {
                     alert(this.$t('upload.Missing mandatory field: _entryName_', 
                                   {entryName: entry.name}));

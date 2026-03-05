@@ -31,12 +31,16 @@ export default {
             try {
                 const response = await axios.get(url, config);
                 this.fileTemplates = response.data;
+                this.fetchMetadataSpecs(fileType);
             } catch (error) {
                 console.error('Error fetching file templates:', error);
             }
         },
         async fetchMetadataSpecs(fileType) {
-            if (fileType == null) return;
+            if (fileType == null)
+                return;
+            if (!this.metadataInput)
+                return;
 
             const config = {headers: {'Accept-Language': this.$i18n.locale}};
             const url = '/api/' + this.entityType + '/specs/metadata/' + fileType;
@@ -44,7 +48,7 @@ export default {
                 const response = await axios.get(url, config);
                 this.metadataSpecs = response.data;
                 for (const entry of this.metadataSpecs)
-                    this.$refs.metadataInput.values[entry.ID] = entry.default;
+                    this.metadataInput.values[entry.ID] = entry.default;
             } catch (error) {
                 console.error('Error fetching metadata for ' + fileType, error);
             }
@@ -54,7 +58,7 @@ export default {
                 return;
             
             this.selectedFiles = this.$refs.fileUploader.files;
-            if (this.selectedFiles.length === 0)
+            if (this.selectedFiles.length == 0)
             {
                 alert(this.$t('upload.Please select at least one file to upload'));
                 return;
@@ -85,8 +89,8 @@ export default {
             this.isSubmitting = true;
             
             let metadata = [];
-            for (const ID in this.metadata)
-                metadata.push({ID: ID, value: this.metadata[ID]});
+            for (const ID in this.metadataInput.values)
+                metadata.push({ID: ID, value: this.metadataInput.values[ID]});
             
             let form = new FormData();
             form.append('data', 
@@ -97,7 +101,8 @@ export default {
                 form.append('files', file);
 
             try {
-                const response = await axios.post('/api/' + this.entityType + '/register', form);
+                const response = await axios.post('/api/' + this.entityType + 
+                                                  '/register', form);
                 if (response.data.message.length > 0)
                     this.status = this.$t('upload.Error: _message_',
                                           {message: response.data.message});
@@ -142,7 +147,6 @@ export default {
             if (newVal !== oldVal)
             {
                 this.fetchFileTemplates(newVal);
-                this.fetchMetadataSpecs(newVal);
                 this.selectedFiles = [];
                 this.status = '';
             }

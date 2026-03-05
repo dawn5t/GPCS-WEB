@@ -13,7 +13,7 @@
         </select>
     </div>
 
-    <div v-if="metadata && selectedFileType != null">
+    <div v-if="selectedFileType != null">
         <form @submit.prevent="validateMethod">
             <div class="form-section" v-if="selectedFileType != 'INPUT'">
                 <h3>{{ $t('upload.Select the file(s) to upload') }}: </h3>
@@ -24,15 +24,16 @@
             </div>
             <div class="form-section">
                 <h3>{{ $t('upload.Fill the metadata for the selected file(s)') }}:</h3>
-                <MetadataInput ref="metadataInput" :specifications="metadataSpecs" />
+                <MetadataInput ref="metadataInput" :specifications="metadataSpecs" 
+                    @mounted="this.metadataInput = this.$refs.metadataInput"/>
             </div>
             <div class="form-section" v-if="selectedFileType == 'INPUT'">
                 <h3>{{ $t('method.Operating steps') }}:</h3>
-                <OperationEdit ref="operationEdit" :stepList="operations" 
-                    @changed="onOperationChanged" />
+                <OperationEdit v-model:stepList="operations" />
             </div>
             <div class="form-section">
-                <button class="form-button-submit" type="submit" :disabled="isSubmitting">
+                <button class="form-button-submit" type="submit" 
+                    :disabled="isSubmitting">
                     {{ $t('upload.Submit' ) }}
                 </button>
             </div>
@@ -46,11 +47,13 @@
 <script>
 import axios from 'axios';
 import BaseFileUpload from './BaseFileUpload.vue';
-import OperationEdit from '/src/components/OperationEdit.vue';
+import MetadataInput from '@/components/MetadataInput.vue';
+import OperationEdit from '@/components/OperationEdit.vue';
 
 export default {
     extends: BaseFileUpload,
     components: {
+        MetadataInput,
         OperationEdit
     },
     data() {
@@ -67,14 +70,14 @@ export default {
                     await this.submitMethod();
             }
             else
-                await this.validate();
+                this.validate();
         },
         async submitMethod() {
             this.isSubmitting = true;
             
             let metadata = [];
-            for (const ID in this.metadata)
-                metadata.push({ID: ID, value: this.metadata[ID]});
+            for (const ID in this.metadataInput.values)
+                metadata.push({ID: ID, value: this.metadataInput.values[ID]});
             
             let form = new FormData();
             form.append('data', 
@@ -94,9 +97,6 @@ export default {
             }
             if (this.status)
                 alert(this.status);
-        },
-        onOperationChanged() {
-            this.operations = this.$refs.operationEdit.stepList;
         }
     }
 }

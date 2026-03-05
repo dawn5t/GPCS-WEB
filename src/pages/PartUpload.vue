@@ -11,7 +11,7 @@
         </select>
     </div>
 
-    <div v-if="metadata && selectedFileType">
+    <div v-if="selectedFileType">
         <form @submit.prevent="validate">
             <div class="form-section">
                 <h3>{{ $t('upload.Select the file(s) to upload') }}: </h3>
@@ -23,7 +23,8 @@
             <div class="form-section">
                 <h3>{{ $t('upload.Fill the metadata for the selected file(s)') }}:</h3>
                 <MetadataInput ref="metadataInput" :specifications="metadataSpecs" 
-                    :enumerations="metadataEnumerations" />
+                    :enumerations="metadataEnumerations" 
+                    @mounted="this.metadataInput = this.$refs.metadataInput" />
             </div>
             <div class="form-section">
                 <button class="form-button-submit" type="submit" :disabled="isSubmitting">{{ $t('upload.Submit' ) }}</button>
@@ -37,9 +38,13 @@
 
 <script>
 import BaseUpload from './BaseFileUpload.vue';
+import MetadataInput from '@/components/MetadataInput.vue';
 
 export default {
     extends: BaseUpload,
+    components: {
+        MetadataInput
+    },
     data() {
         return {
             entityType: 'part',

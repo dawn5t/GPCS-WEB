@@ -2,35 +2,17 @@
 import '/src/assets/OperationEdit.css';
 
 export default {
+    props: {
+        stepList: Array
+    },
     data() {
         return {
             steps: [],
             selectedIndex: null,
         };
     },
-    computed: {
-        stepList: {
-            get() {
-                return this.steps.slice(0, -1);
-            },
-            set(newList) {
-                this.steps.length = 0;
-                if (newList && newList.length > 0)
-                {
-                    for (let step in newList)
-                    {
-                        this.steps.push({
-                            name: step.name,
-                            description: step.description
-                        });
-                    }
-                }
-                this.appendStep();
-            }
-        }
-    },
     emits: [
-        'changed'
+        'update:stepList'
     ],
     mounted() {
         this.appendStep();
@@ -57,7 +39,7 @@ export default {
                 if (this.isEmptyStep(index))
                     this.removeStep(index);
             }
-            this.$emit('changed');
+            this.$emit('update:stepList', this.steps.slice(0, -1));
         },
         onStepDescriptionChanged(index) {
             if (index + 1 == this.steps.length)
@@ -70,7 +52,23 @@ export default {
                 if (this.isEmptyStep(index))
                     this.removeStep(index);
             }
-            this.$emit('changed');
+            this.$emit('update:stepList', this.steps.slice(0, -1));
+        }
+    },
+    watch: {
+        stepList(newList) {
+            this.steps.length = 0;
+            if (newList && newList.length > 0)
+            {
+                for (let step of newList)
+                {
+                    this.steps.push({
+                        name: step.name,
+                        description: step.description
+                    });
+                }
+            }
+            this.appendStep();
         }
     }
 }
