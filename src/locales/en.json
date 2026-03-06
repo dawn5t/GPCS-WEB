@@ -5,6 +5,7 @@
         "Contexts": "Contexts",
         "Experiments": "Experiments",
         "Methods": "Methods",
+        "Edit": "Edit",
         "Back": "Back",
         "Language": "Language"
     },
@@ -118,11 +119,26 @@
         "See detail": "See detail"
     },
     "referenceList": {
+        "Edit": "Edit",
+        "Remove": "Remove",
+        "(No reference yet)": "(No reference yet)",
+        "Add": "Add",
+        "Type": "Type",
         "types": {
             "DOI": "DOI",
             "Web": "Web",
             "Database": "Database"
-        }
+        },
+        "Web link": "Web link",
+        "Namespace": "Namespace",
+        "ID": "ID",
+        "Database name": "Database name",
+        "Confirm": "Confirm",
+        "Cancel": "Cancel",
+        "Invalid link specified": "Invalid link specified",
+        "Namespace is required": "Namespace is required",
+        "ID is required": "ID is required",
+        "Database name is required": "Database name is required"
     },
     "searchBar": {
         "Search": "Search",
@@ -173,6 +189,16 @@
         "Please select at least one file to upload": "Please select at least one file to upload",
         "File _fileName_ not accessible; please reselect the file to upload": 
         "File \"{fileName}\" not accessible; please reselect the file to upload"
+    },
+    "update": {
+        "Update Genetic Context": "Update Genetic Context",
+        "Update Experimental Dataset": "Update Experimental Dataset",
+        "Update Experimental Method": "Update Experimental Method",
+        "Update Genetic Part": "Update Genetic Part",
+        "Submit": "Submit",
+        "Item updated successfully": "Item updated successfully",
+        "Failed to update the item": "Failed to update the item",
+        "Error: _message_": "Error: {message}"
     },
     "editableList": {
         "Enter new item": "Enter new item:",

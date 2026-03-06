@@ -5,6 +5,7 @@
         "Contexts": "遗传背景",
         "Experiments": "实验数据集",
         "Methods": "实验方法",
+        "Edit": "编辑",
         "Back": "返回",
         "Language": "切换语言"
     },
@@ -117,11 +118,26 @@
         "See detail": "查看详情"
     },
     "referenceList": {
+        "Edit": "编辑",
+        "Remove": "移除",
+        "(No reference yet)": "(尚无参考资料)",
+        "Add": "添加",
+        "Type": "类型",
         "types": {
             "DOI": "DOI",
             "Web": "网页",
             "Database": "数据库"
-        }
+        },
+        "Web link": "网页链接",
+        "Namespace": "命名空间",
+        "ID": "编号",
+        "Database name": "数据库名称",
+        "Confirm": "确定",
+        "Cancel": "取消",
+        "Invalid link specified": "链接无效",
+        "Namespace is required": "“命名空间”为必填项",
+        "ID is required": "“编号”为必填项",
+        "Database name is required": "“数据库名称”为必填项"
     },
     "searchBar": {
         "Search": "搜索",
@@ -171,6 +187,16 @@
         "Please select at least one file to upload": "请至少选择一个需要上传的文件",
         "File _fileName_ not accessible; please reselect the file to upload": 
         "无法访问文件“{fileName}”；请重新选择要上传的文件"
+    },
+    "update": {
+        "Update Genetic Context": "更改遗传背景",
+        "Update Experimental Dataset": "更改实验数据集",
+        "Update Experimental Method": "更改实验方法",
+        "Update Genetic Part": "更改基因元件",
+        "Submit": "提交",
+        "Item updated successfully": "更新成功！",
+        "Failed to update the item": "更新失败",
+        "Error: _message_": "错误：{message}"
     },
     "editableList": {
         "Enter new item": "添加一个新条目：",

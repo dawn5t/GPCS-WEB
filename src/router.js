@@ -17,6 +17,11 @@ import ExperimentUpload from './pages/ExperimentUpload.vue'
 import MethodUpload from './pages/MethodUpload.vue'
 import PartUpload from './pages/PartUpload.vue'
 
+import ContextUpdate from './pages/ContextUpdate.vue'
+import ExperimentUpdate from './pages/ExperimentUpdate.vue'
+import MethodUpdate from './pages/MethodUpdate.vue'
+import PartUpdate from './pages/PartUpdate.vue'
+
 const routes = [
   { path: '/', component: HomeView },
   { path: '/context', component: ContextView },
@@ -34,7 +39,15 @@ const routes = [
   { path: '/upload/context', component: ContextUpload, props: true },
   { path: '/upload/experiment', component: ExperimentUpload, props: true },
   { path: '/upload/method', component: MethodUpload, props: true },
-  { path: '/upload/part', component: PartUpload, props: true }
+  { path: '/upload/part', component: PartUpload, props: true },
+  { path: '/update/context/:ID', name: 'contextUpdate', 
+    component: ContextUpdate, props: true },
+  { path: '/update/experiment/:ID', name: 'experimentUpdate', 
+    component: ExperimentUpdate, props: true },
+  { path: '/update/method/:ID', name: 'methodUpdate', 
+    component: MethodUpdate, props: true },
+  { path: '/update/part/:ID', name: 'partUpdate', 
+    component: PartUpdate, props: true }
 ]
 
 export const router = createRouter({

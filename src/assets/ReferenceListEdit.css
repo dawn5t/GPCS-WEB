@@ -1,0 +1,22 @@
+.edit-reference {
+    border: 1px solid #A0A0A0;
+    margin-left: 1em;
+    padding: 0.5em;
+}
+
+.edit-reference-item {
+    margin: 0.5em auto;
+}
+
+.edit-reference-item input {
+    line-height: 1.5em;
+    min-width: 20em;
+}
+
+.edit-reference-item select {
+    height: 2em;
+}
+
+.edit-reference-button {
+    min-width: 5em;
+}

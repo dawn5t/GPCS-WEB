@@ -124,6 +124,19 @@ ul {
     cursor: pointer;
 }
 
+.list-item-button {
+    background-color: #F2F2F2;
+    border: 1px solid #D9D9D9;
+    border-radius: 0.5em;
+    cursor: pointer;
+    margin: auto 0.25em;
+    padding: 0.25em 0.5em;
+}
+
+.list-item-button:hover {
+    background-color: #E0E0E0;
+}
+
 .list-reference li {
     margin: 0.5em auto 0.5em 2em;
 }
@@ -173,20 +186,6 @@ ul {
     word-wrap: break-word;
 }
 
-.button-back {
-    background: #FCFCFC;
-    border: 0;
-    display: block;
-    margin: 1em auto 0 auto;
-    padding: 0.5em 1em;
-    width: 100%;
-}
-
-.button-back:hover {
-    background: #EFF7FD;
-    cursor: pointer;
-}
-
 .button-upload {
     border: 1px solid #ccc;
     border-radius: 4px;
@@ -196,6 +195,25 @@ ul {
 
 .button-upload:hover {
     background-color: #FCFCFC;
+}
+
+.buttonGroup {
+    display: flex;
+}
+
+.buttonGroup button {
+    background: #FCFCFC;
+    border: 0;
+    border-radius: 0.5em;
+    display: inline-block;
+    margin: 1em auto 0 auto;
+    padding: 0.5em 1em;
+    width: 100%;
+}
+
+.buttonGroup button:hover {
+    background: #EFF7FD;
+    cursor: pointer;
 }
 
 .sequence {

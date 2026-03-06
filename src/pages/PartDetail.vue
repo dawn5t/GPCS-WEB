@@ -214,8 +214,14 @@ export default {
             <ReferenceList :references="part.references" />
         </li>
     </ul>
-    <div>
-        <button class="button-back" @click="this.$router.back()"><< Back</button>
+    <div class="buttonGroup">
+        <button @click="this.$router.back()">
+            << {{ $t('navigation.Back') }}
+        </button>
+        <button @click="this.$router.push({name: 'partUpdate', 
+                                           params: { ID: this.ID }})">
+            {{ $t('navigation.Edit') }}
+        </button>
     </div>
 </div>
 </template>

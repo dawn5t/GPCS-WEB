@@ -182,8 +182,14 @@ export default {
             <ReferenceList :references="experiment.references" />
         </li>
     </ul>
-    <div>
-        <button class="button-back" @click="this.$router.back()"><< {{ $t('navigation.Back') }}</button>
+    <div class="buttonGroup">
+        <button @click="this.$router.back()">
+            << {{ $t('navigation.Back') }}
+        </button>
+        <button @click="this.$router.push({name: 'experimentUpdate', 
+                                           params: { ID: this.ID }})">
+            {{ $t('navigation.Edit') }}
+        </button>
     </div>
 </div>
 </template>
