@@ -127,7 +127,14 @@
         "types": {
             "DOI": "DOI",
             "Web": "Web",
+            "Internal": "Internal",
             "Database": "Database"
+        },
+        "namespaces": {
+            "context": "Context",
+            "experiment": "Experiment",
+            "method": "Method",
+            "part": "Part"
         },
         "Web link": "Web link",
         "Namespace": "Namespace",

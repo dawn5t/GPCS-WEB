@@ -126,7 +126,14 @@
         "types": {
             "DOI": "DOI",
             "Web": "网页",
+            "Internal": "内部",
             "Database": "数据库"
+        },
+        "namespaces": {
+            "context": "遗传背景",
+            "experiment": "实验数据集",
+            "method": "实验方法",
+            "part": "基因元件"
         },
         "Web link": "网页链接",
         "Namespace": "命名空间",

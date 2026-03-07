@@ -6,6 +6,7 @@ export default {
             prefixMap: {
                 'DOI': 'DOI', 
                 'link': 'Web', 
+                'internal': 'Internal', 
                 'database': 'Database'
             }
         }

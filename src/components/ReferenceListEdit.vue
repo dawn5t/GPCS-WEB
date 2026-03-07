@@ -8,35 +8,48 @@ export default {
         modelValue: Array
     },
     computed: {
-        idPlaceholder(referenceType) {
+        idPlaceholder() {
             return function(referenceType) {
-                if (referenceType == 'DOI')
-                    return '1754-1611-3-4';
-                if (referenceType == 'link')
-                    return 'BBa_J23100';
-                if (referenceType == 'database')
-                    return '1';
-                return '';
+                switch (referenceType)
+                {
+                    case 'DOI':
+                        return '1754-1611-3-4';
+                    case 'link':
+                        return 'BBa_J23100';
+                    case 'internal':
+                        return '1';
+                    case 'database':
+                        return '1';
+                    default:
+                        return '';
+                }
             }
         },
-        namespacePlaceholder(referenceType) {
+        namespacePlaceholder() {
             return function(referenceType) {
-                if (referenceType == 'DOI')
-                    return '10.1186';
-                if (referenceType == 'link')
-                    return 'https://parts.igem.org/Part:';
-                if (referenceType == 'database')
-                    return 'part';
-                return '';
+                switch (referenceType)
+                {
+                    case 'DOI':
+                        return '10.1186';
+                    case 'link':
+                        return 'https://parts.igem.org/Part:';
+                    case 'internal':
+                    case 'database':
+                        return 'part';
+                    default:
+                        return '';
+                }
             }
         },
         namespaceDelimiter() {
             return function(referenceType) {
-                if (referenceType == 'DOI')
-                    return '/';
-                if (referenceType == 'link')
-                    return '';
-                return ':';
+                switch (referenceType)
+                {
+                    case 'DOI':
+                        return '/';
+                    default:
+                        return ': ';
+                }
             }
         },
     },
@@ -46,7 +59,10 @@ export default {
             currentReference: null,
             showEditPanel: false,
             editingIndex: -1,
-            newReference: false
+            newReference: false,
+            internalNamespaces: [
+                'context', 'experiment', 'method', 'part'
+            ]
         }
     },
     emits: ['update:modelValue'],
@@ -81,7 +97,7 @@ export default {
             const referenceType = reference.type;
             if (!referenceType)
                 return;
-            if (referenceType == 'DOI')
+            if (referenceType == 'DOI' || referenceType == 'internal')
                 reference.link = this.getUrlByReference(reference);
             else if (referenceType == 'link')
             {
@@ -155,14 +171,23 @@ export default {
             return '';
         },
         getUrlByReference(reference) {
-            if (reference.link)
-                return reference.link;
-            if (reference.type == 'DOI')
-                return 'https://dx.doi.org/' + 
-                       reference.namespace + '/' + reference.ID;
-            if (reference.type == 'link')
-                return reference.namespace + reference.ID;
-            return '';
+            let prefix = '', separator = '/';
+            switch (reference.type)
+            {
+                case 'DOI':
+                    prefix = 'https://dx.doi.org/';
+                    break;
+                case 'internal':
+                    prefix = window.location.origin + '/';
+                    break;
+                case 'link':
+                    separator = '';
+                    break;
+                default:
+                    if (reference.link)
+                        return reference.link;
+            }
+            return prefix + reference.namespace + separator + reference.ID;
         }
     },
     watch: {
@@ -181,7 +206,11 @@ export default {
     <li v-for="(reference, index) in items" :key="index">
         <span>{{ prefix(reference.type) }} </span>
         <a target="_blank" :href="getUrlByReference(reference)">
-            <span>{{ reference.namespace }}</span>
+            <span v-if="reference.type == 'internal' && 
+                        reference.namespace in internalNamespaces">
+                {{ $t('referenceList.namespaces.' + reference.namespace) }}
+            </span>
+            <span v-else>{{ reference.namespace }}</span>
             <span>{{ namespaceDelimiter(reference.type) }}</span>
             <span>{{ reference.ID }}</span>
         </a>
@@ -221,13 +250,27 @@ export default {
         <input type="text" id="reference-databaseType" 
             v-model="currentReference.database" placeholder="LabDatabase" />
     </div>
-    <div class="edit-reference-item" v-if="currentReference.type != 'link'">
+    <div class="edit-reference-item" 
+        v-if="currentReference.type != 'link' && 
+              currentReference.type != 'internal'">
         <label for="reference-namespace">
             {{ $t('referenceList.Namespace') }}: 
         </label>
         <input type="text" id="reference-namespace" 
             v-model="currentReference.namespace" 
             :placeholder="namespacePlaceholder(currentReference.type)" />
+    </div>
+    <div class="edit-reference-item" v-if="currentReference.type == 'internal'">
+        <label for="reference-namespace-internal">
+            {{ $t('referenceList.Namespace') }}: 
+        </label>
+        <select id="reference-namespace-internal" 
+            v-model="currentReference.namespace">
+            <option v-for="namespace of internalNamespaces" :key="namespace" 
+                :value="namespace">
+                {{ $t('referenceList.namespaces.' + namespace) }}
+            </option>
+        </select>
     </div>
     <div class="edit-reference-item" v-if="currentReference.type != 'link'">
         <label for="reference-ID">{{ $t('referenceList.ID') }}: </label>
