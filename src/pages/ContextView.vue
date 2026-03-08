@@ -3,7 +3,8 @@
     <div class="title-component">
         <SearchBar ref="searchBar" :searchType="'context'" :defaultField="'name'" 
                    :fields="{ID: 'ID', name: 'Name', contextType: 'Type', 
-                             host: 'Host'}" @submit="search" />
+                             host: 'Host', partID: 'Part ID'}" 
+                   @submit="search" />
         <div>
             <RouterLink to="/upload/context">
                 <button class="button-upload" @click="uploadClicked">{{ $t('context.Upload') }}</button>
@@ -61,7 +62,7 @@ export default {
         return {
             entityType: 'context',
             operatorMap: {
-                ID: '=', name: '#', contextType: '#', host: '#'
+                ID: '=', name: '#', contextType: '#', host: '#', partID: '@'
             }
         }
     },

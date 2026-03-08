@@ -1,14 +1,10 @@
 <template>
 <div>
     <AdvancedSearchBar ref="advancedSearch" 
-        @entityChanged="onEntityChanged" @submit="handleSearch"/>
+        @entityChanged="onEntityChanged" @submit="search"/>
     
-    <div class="navigation-page">
-        <VueAwesomePaginate v-if="pagination.itemCount > pageSize" 
-            :total-items="pagination.itemCount" :items-per-page="pageSize" 
-            v-model="pagination.pageIndex" 
-            @click="fetchList" />
-    </div>
+    <PaginationBar :itemCount="pagination.itemCount" :pageIndex="pageIndex" 
+        :pageSize="pageSize" @changed="fetchList" />
     
     <table class="table-view" v-if="items">
         <thead>
@@ -31,25 +27,22 @@
         </tbody>
     </table>
     
-    <div class="navigation-page">
-        <VueAwesomePaginate v-if="pagination.itemCount > pageSize" 
-            :total-items="pagination.itemCount" :items-per-page="pageSize" 
-            v-model="pagination.pageIndex" 
-            @click="fetchList" />
-    </div>
+    <PaginationBar :itemCount="pagination.itemCount" :pageIndex="pageIndex" 
+        :pageSize="pageSize" @changed="fetchList" />
 </div>
 </template>
 
 <script>
 import axios from 'axios';
 import AdvancedSearchBar from '@/components/AdvancedSearchBar.vue';
+import PaginationBar from '@/components/PaginationBar.vue';
 
 export default {
     data() {
         return {
             items: null,
             fieldMapping: {
-                context: ['ID', 'name', 'type', 'host'],
+                context: ['ID', 'name', 'type', 'host', 'partID'],
                 part: ['ID', 'name', 'functionality', 'sequence'],
                 experiment: ['ID', 'name', 'date', 'author'],
                 method: ['ID', 'name', 'date', 'author']
@@ -61,7 +54,8 @@ export default {
         };
     },
     components: {
-        AdvancedSearchBar
+        AdvancedSearchBar,
+        PaginationBar
     },
     computed: {
         displayedValue() {
@@ -91,9 +85,9 @@ export default {
                 console.error('Error fetching items:', error);
             }
         },
-        async handleSearch() {
+        async search() {
             this.filter = this.$refs.advancedSearch.buildFilter();
-            await this.fetchList(1);
+            await this.fetchList();
         },
         getVisibleFields() {
             if (this.entityType in this.fieldMapping)

@@ -5,19 +5,10 @@ export default {
     data() {
         return {
             entities: ['context', 'part', 'experiment', 'method'],
-            selectedEntity: 'context',
-            searchCriteria: [{name: '', operator: '=', value: ''}]
-        };
-    },
-    emits: [
-        'entityChanged', 
-        'submit'
-    ],
-    methods: {
-        getFieldsByEntity(entityType) {
-            const fieldMapping = {
+            fieldMapping: {
                 context: {
-                    ID: 'ID', name: 'Name', type: 'Type', host: 'Host'
+                    ID: 'ID', name: 'Name', type: 'Type', host: 'Host', 
+                    partID: 'Part ID'
                 },
                 part: {
                     ID: 'ID', name: 'Name', functionality: 'Type', 
@@ -30,9 +21,16 @@ export default {
                 method: {
                     ID: 'ID', name: 'Name', date: 'Date', author: 'Author'
                 }
-            };
-            return fieldMapping[entityType] || {};
-        },
+            },
+            selectedEntity: 'context',
+            searchCriteria: [{name: '', operator: '=', value: ''}]
+        };
+    },
+    emits: [
+        'entityChanged', 
+        'submit'
+    ],
+    methods: {
         addCriteria(index = -1) {
             const newCriteria = {name: '', operator: '=', value: ''};
             this.searchCriteria.splice(index + 1, 0, newCriteria);
@@ -79,7 +77,7 @@ export default {
             :key="index">
             <select v-model="criterion.name" class="criteria-field">
                 <option value="">{{ $t('searchBar.Select a field') }}</option>
-                <option v-for="(field, fieldName) in getFieldsByEntity(selectedEntity)" 
+                <option v-for="(field, fieldName) in fieldMapping[selectedEntity]" 
                         :value="fieldName">
                     {{ $t('searchBar.fields.' + field) }}
                 </option>
