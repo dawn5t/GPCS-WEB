@@ -1,6 +1,5 @@
 <script>
 import axios from 'axios';
-import SearchBar from '/src/components/SearchBar.vue';
 
 export default {
     data() {
@@ -10,11 +9,9 @@ export default {
             items: [], 
             pagination: {itemCount: 0, pageIndex: 1}, 
             pageIndex: 1,
-            pageSize: 100
+            pageSize: 100,
+            searchBar: null
         };
-    },
-    components: {
-        SearchBar
     },
     created() {
         this.fetchList();
@@ -34,7 +31,10 @@ export default {
         }
         },
         async search() {
-            const searchBar = this.$refs.searchBar;
+            const searchBar = this.searchBar;
+            if (!searchBar)
+                return;
+            
             let operator = '=';
             if (searchBar.selectedField in this.operatorMap)
                 operator = this.operatorMap[searchBar.selectedField];

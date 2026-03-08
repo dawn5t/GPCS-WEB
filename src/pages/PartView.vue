@@ -19,12 +19,8 @@
         </ul>
     </div>
     
-    <div class="navigation-page">
-        <VueAwesomePaginate v-if="pagination.itemCount > pageSize" 
-            :total-items="pagination.itemCount" :items-per-page="pageSize" 
-            v-model="pagination.pageIndex" 
-            @click="fetchList" />
-    </div>
+    <PaginationBar :itemCount="pagination.itemCount" :pageIndex="pageIndex" 
+        :pageSize="pageSize" @changed="fetchList" />
     
     <table class="table-view">
     <thead>
@@ -60,20 +56,22 @@
     </tbody>
     </table>
     
-    <div class="navigation-page">
-        <VueAwesomePaginate v-if="pagination.itemCount > pageSize" 
-            :total-items="pagination.itemCount" :items-per-page="pageSize" 
-            v-model="pagination.pageIndex" 
-            @click="fetchList" />
-    </div>
+    <PaginationBar :itemCount="pagination.itemCount" :pageIndex="pageIndex" 
+        :pageSize="pageSize" @changed="fetchList" />
 </div>
 </template>
 
 <script>
 import BaseView from './BaseView.vue';
+import PaginationBar from '@/components/PaginationBar.vue';
+import SearchBar from '/src/components/SearchBar.vue';
 
 export default {
     extends: BaseView,
+    components: {
+        PaginationBar,
+        SearchBar
+    },
     data() {
         return {
             entityType: 'part',
@@ -119,6 +117,9 @@ export default {
             searchBar.searchText = filter.value;
             this.search();
         }
+    },
+    mounted() {
+        this.searchBar = this.$refs.searchBar;
     }
 }
 </script>
