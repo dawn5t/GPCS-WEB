@@ -22,6 +22,8 @@ import ExperimentUpdate from './pages/ExperimentUpdate.vue'
 import MethodUpdate from './pages/MethodUpdate.vue'
 import PartUpdate from './pages/PartUpdate.vue'
 
+import PartCalibration from './pages/PartCalibration.vue'
+
 const routes = [
   { path: '/', component: HomeView },
   { path: '/context', component: ContextView },
@@ -29,6 +31,7 @@ const routes = [
   { path: '/method', component: MethodView },
   { path: '/part', component: PartView },
   { path: '/search', component: AdvancedSearchView },
+
   { path: '/context/:ID', name: 'context', 
     component: ContextDetail, props: true },
   { path: '/experiment/:ID', name: 'experiment', 
@@ -36,10 +39,12 @@ const routes = [
   { path: '/method/:ID', name: 'method', 
     component: MethodDetail, props: true },
   { path: '/part/:ID', name: 'part', component: PartDetail, props: true },
+
   { path: '/upload/context', component: ContextUpload, props: true },
   { path: '/upload/experiment', component: ExperimentUpload, props: true },
   { path: '/upload/method', component: MethodUpload, props: true },
   { path: '/upload/part', component: PartUpload, props: true },
+
   { path: '/update/context/:ID', name: 'contextUpdate', 
     component: ContextUpdate, props: true },
   { path: '/update/experiment/:ID', name: 'experimentUpdate', 
@@ -47,7 +52,11 @@ const routes = [
   { path: '/update/method/:ID', name: 'methodUpdate', 
     component: MethodUpdate, props: true },
   { path: '/update/part/:ID', name: 'partUpdate', 
-    component: PartUpdate, props: true }
+    component: PartUpdate, props: true },
+
+  { path: '/calibrate/part/', component: PartCalibration},
+  { path: '/calibrate/part/:partID', name: 'calibrate', 
+    component: PartCalibration, props: true }
 ]
 
 export const router = createRouter({

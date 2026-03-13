@@ -5,8 +5,9 @@
         "Contexts": "遗传背景",
         "Experiments": "实验数据集",
         "Methods": "实验方法",
-        "Edit": "编辑",
         "Back": "返回",
+        "Edit": "编辑",
+        "Calibrate": "校准",
         "Language": "切换语言"
     },
     "home": {
@@ -51,7 +52,22 @@
         "Author": "作者",
         "Target parts": "目标元件",
         "Associated contexts": "关联遗传背景",
-        "Experiments": "实验数据集"
+        "Experiments": "实验数据集",
+        "Calibrating Part Properties": "校准元件属性",
+        "Target part": "目标元件",
+        "Reference part": "参考元件",
+        "Search part by name": "按名称搜索元件...",
+        "Search experiment by name": "按名称搜索实验数据集...",
+        "Remove": "移除",
+        "Source experiments": "选择实验数据集",
+        "Source measures": "选择测量值",
+        "(No measures available)": "(没有可用的测量值)",
+        "Target properties": "目标属性",
+        "Customized property": "自定义属性",
+        "Start calibration": "开始校准",
+        "Error: _message_": "错误：{message}",
+        "Part calibrated successfully": "元件校准成功!",
+        "Failed to launch calibration": "无法执行校准任务"
     },
     "context": {
         "Context": "遗传背景",
@@ -204,6 +220,10 @@
         "Item updated successfully": "更新成功！",
         "Failed to update the item": "更新失败",
         "Error: _message_": "错误：{message}"
+    },
+    "comboSearch": {
+        "Loading": "加载中...",
+        "No result found for _searchText_": "找不到“{searchText}”相关的结果"
     },
     "editableList": {
         "Enter new item": "添加一个新条目：",

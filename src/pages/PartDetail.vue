@@ -222,6 +222,10 @@ export default {
                                            params: { ID: this.ID }})">
             {{ $t('navigation.Edit') }}
         </button>
+        <button @click="this.$router.push({name: 'calibrate', 
+                                           params: { partID: this.ID }})">
+            {{ $t('navigation.Calibrate') }}
+        </button>
     </div>
 </div>
 </template>

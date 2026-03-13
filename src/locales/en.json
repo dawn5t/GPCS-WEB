@@ -5,8 +5,9 @@
         "Contexts": "Contexts",
         "Experiments": "Experiments",
         "Methods": "Methods",
-        "Edit": "Edit",
         "Back": "Back",
+        "Edit": "Edit",
+        "Calibrate": "Calibrate",
         "Language": "Language"
     },
     "home": {
@@ -52,7 +53,22 @@
         "Author": "Author",
         "Target parts": "Target parts",
         "Associated contexts": "Associated contexts",
-        "Experiments": "Experiments"
+        "Experiments": "Experiments",
+        "Calibrating Part Properties": "Calibrating Part Properties",
+        "Target part": "Target part",
+        "Reference part": "Reference part",
+        "Search part by name": "Search part by name...",
+        "Search experiment by name": "Search experiment by name...",
+        "Remove": "Remove",
+        "Source experiments": "Source experiments",
+        "Source measures": "Source measures",
+        "(No measures available)": "(No measures available)",
+        "Target properties": "Target properties",
+        "Customized property": "Customized property",
+        "Start calibration": "Start calibration",
+        "Error: _message_": "Error: {message}",
+        "Part calibrated successfully": "Part calibrated successfully!",
+        "Failed to launch calibration": "Failed to launch calibration"
     },
     "context": {
         "Context": "Context",
@@ -206,6 +222,11 @@
         "Item updated successfully": "Item updated successfully",
         "Failed to update the item": "Failed to update the item",
         "Error: _message_": "Error: {message}"
+    },
+    "comboSearch": {
+        "Loading...": "Loading...",
+        "No result found for _searchText_": 
+        "No result found for \"{searchText}\""
     },
     "editableList": {
         "Enter new item": "Enter new item:",

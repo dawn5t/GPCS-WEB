@@ -133,6 +133,10 @@ ul {
     padding: 0.25em 0.5em;
 }
 
+.list-item-spacer {
+    flex-grow: 10;
+}
+
 .list-item-button:hover {
     background-color: #E0E0E0;
 }
@@ -141,6 +145,17 @@ ul {
     margin: 0.5em auto 0.5em 2em;
 }
 
+.list-selected {
+    border: 1px solid #AAAAAA;
+    margin-top: 0.25em;
+    padding: auto 0.25em;
+}
+
+.list-selected li {
+    display: flex;
+    flex-grow: 1;
+    margin: 0.5em;
+}
 .list-separator-inline {
     margin-right: 0.25em;
 }
