@@ -25,8 +25,13 @@
                 <MetadataInput ref="metadataInput" :specifications="metadataSpecs" 
                     @mounted="this.metadataInput = this.$refs.metadataInput" />
             </div>
-            <div class="form-section">
-                <button class="form-button-submit" type="submit" :disabled="isSubmitting">{{ $t('upload.Submit' ) }}</button>
+            <div class="buttonGroup">
+                <button type="button" @click="this.$router.back()">
+                    << {{ $t('navigation.Back') }}
+                </button>
+                <button type="submit" :disabled="isSubmitting">
+                    {{ $t('upload.Submit') }}
+                </button>
             </div>
         </form>
     </div>

@@ -31,10 +31,12 @@
                 <h3>{{ $t('method.Operating steps') }}:</h3>
                 <OperationEdit v-model:stepList="operations" />
             </div>
-            <div class="form-section">
-                <button class="form-button-submit" type="submit" 
-                    :disabled="isSubmitting">
-                    {{ $t('upload.Submit' ) }}
+            <div class="buttonGroup">
+                <button type="button" @click="this.$router.back()">
+                    << {{ $t('navigation.Back') }}
+                </button>
+                <button type="submit" :disabled="isSubmitting">
+                    {{ $t('upload.Submit') }}
                 </button>
             </div>
         </form>

@@ -214,11 +214,12 @@ ul {
 
 .buttonGroup {
     display: flex;
+    gap: 0.5em;
 }
 
 .buttonGroup button {
     background: #FCFCFC;
-    border: 0;
+    border: 1px solid #F2F2F2;
     border-radius: 0.5em;
     display: inline-block;
     margin: 1em auto 0 auto;
@@ -227,7 +228,7 @@ ul {
 }
 
 .buttonGroup button:hover {
-    background: #EFF7FD;
+    background: #CCF2E5;
     cursor: pointer;
 }
 
@@ -292,19 +293,4 @@ ul {
 
 .form-section {
     margin: 1em auto;
-}
-
-.form-button-submit {
-    background-color: hsla(160, 100%, 37%, 1);
-    border: hsla(160, 100%, 37%, 1);
-    border-radius: 0.5em;
-    cursor: pointer;
-    margin: 0 1em;
-    padding: 0.5em 1em;
-    text-align: center;
-    width: 100%;
-}
-
-.form-button-submit:hover {
-    background-color: hsla(160, 100%, 37%, 0.6);
 }

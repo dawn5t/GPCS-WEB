@@ -99,8 +99,11 @@
             </div>
         </div>
 
-        <div class="form-section">
-            <button class="form-button-submit" type="submit">
+        <div class="buttonGroup">
+            <button type="button" @click="this.$router.back()">
+                << {{ $t('navigation.Back') }}
+            </button>
+            <button type="submit" :disabled="isSubmitting">
                 {{ $t('calibration.Start calibration') }}
             </button>
         </div>
@@ -136,6 +139,7 @@ export default {
             propertySelected: {},
             customizingProperty: false,
             customizedPropertyName: '',
+            isSubmitting: false,
             status: ''
         };
     },
