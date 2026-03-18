@@ -7,13 +7,15 @@
     <div class="form-section" v-if="fileTypes.length > 0 && !selectedFileType">
         <label for="file-type">{{ $t('upload.Select a file type') }}: </label>
         <select id="file-type" v-model="selectedFileType">
-            <option v-for="type in fileTypes" :key="type.name" :value="type.name">{{ type.name }}</option>
+            <option v-for="type in fileTypes" :key="type.name" :value="type.name">
+                {{ type.name == 'INPUT' ? $t('upload.(From input)') : type.name }}
+            </option>
         </select>
     </div>
 
     <div v-if="selectedFileType">
-        <form @submit.prevent="validate">
-            <div class="form-section">
+        <form @submit.prevent="validatePart">
+            <div class="form-section" v-if="selectedFileType != 'INPUT'">
                 <h3>{{ $t('upload.Select the file(s) to upload') }}: </h3>
                 <FileUploader ref="fileUploader" 
                               :fileSuffixes="defaultSuffixes" 
@@ -73,6 +75,17 @@ export default {
                     }
                 ]
             }
+        }
+    },
+    methods: {
+        async validatePart() {
+            if (this.selectedFileType == 'INPUT')
+            {
+                if (this.validateMetadata())
+                    await this.submit();
+            }
+            else
+                this.validate();
         }
     }
 }
