@@ -3,18 +3,22 @@ import VChart from 'vue-echarts';
 import { use as echartsUse } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { TreeChart } from 'echarts/charts';
+import ReferenceList from './ReferenceList.vue';
+import '../assets/UnitTree.css'
 
 echartsUse([CanvasRenderer, TreeChart]);
 
 export default {
     components: {
-        VChart
+        VChart,
+        ReferenceList
     },
     props: {
         root: {
             type: Object,
             required: true
-        }
+        }, 
+        referenceUrlPrefix: String
     },
     data() {
         return {
@@ -34,17 +38,19 @@ export default {
                     data: []
                 }
             },
-            containerHeight: 300
+            containerHeight: 300,
+            hoveredNode: null,
+            hoveredPosition: { x: 0, y: 0 },
+            unitTypeNameMap: {
+                'replication': this.$t('unitTree.unitTypes.Replication Unit'),
+                'transcription': this.$t('unitTree.unitTypes.Transcription Unit'),
+                'translation': this.$t('unitTree.unitTypes.Translation Unit')
+            }
         };
     },
     methods: {
         loadChartData(unit) {
-            const specificUnitTypes = [
-                'replication', 'transcription', 'translation'
-            ];
-            let unitName = unit.name;
-            if (specificUnitTypes.includes(unit.type))
-                unitName = unit.type[0].toUpperCase() + unit.type.slice(1); 
+            let unitName = this.unitTypeNameMap[unit.type] || unit.name;
             
             let children = [];
             if (unit.subunits) {
@@ -52,7 +58,11 @@ export default {
                     children.push(this.loadChartData(unit.subunits[i]));
             }
             
-            return { name: unitName, children };
+            let references = null;
+            if (unit.references)
+                references = unit.references;
+
+            return { name: unitName, children, references: references};
         },
         initChart() {
             this.chartOption.series.data = [this.loadChartData(this.root)];
@@ -71,6 +81,19 @@ export default {
         resizeTree() {
             const tree = this.chartOption.series.data[0];
             this.containerHeight = this.countLeaf(tree) * 50;
+        },
+        onTreeHovered(params) {
+            const data = params.data;
+            if (data.references && data.references.length > 0) {
+                this.hoveredNode = data;
+                const position = params.event;
+                this.hoveredPosition = {
+                    x: position.offsetX,
+                    y: position.offsetY
+                };
+            } else {
+                this.hoveredNode = null;
+            }
         }
     },
     created() {
@@ -80,7 +103,18 @@ export default {
 </script>
 
 <template>
-    <div class="chart-container" :style="{ height: containerHeight + 'px' }">
-        <v-chart class="chart" :option="chartOption" autoresize />
+<div class="chart-container" :style="{ height: containerHeight + 'px' }">
+    <v-chart class="chart" :option="chartOption" autoresize 
+        @mouseover="onTreeHovered"/>
+    <div v-if="hoveredNode" class="chart-popover" 
+        :style="{ left: hoveredPosition.x+'px', top: hoveredPosition.y+'px' }"
+        @mouseleave="hoveredNode = null">
+        <div>
+            <div class="chart-popover-title">
+                {{ $t('unitTree.References') }}
+            </div>
+            <ReferenceList :references="hoveredNode.references" />
+        </div>
     </div>
+</div>
 </template>

@@ -241,5 +241,13 @@
         "Upload _suffix_ files": "Upload {suffix} files",
         "Add files": "Add files",
         "Available template files": "Available template files"
+    },
+    "unitTree": {
+        "unitTypes": {
+            "Replication Unit": "Replication Unit",
+            "Transcription Unit": "Transcription Unit",
+            "Translation Unit": "Translation Unit"
+        },
+        "References": "References"
     }
 }

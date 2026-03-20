@@ -238,5 +238,13 @@
         "Upload _suffix_ files": "上传一个或多个 {suffix} 文件",
         "Add files": "添加文件",
         "Available template files": "可用模板文件"
+    },
+    "unitTree": {
+        "unitTypes": {
+            "Replication Unit": "复制单元",
+            "Transcription Unit": "转录单元",
+            "Translation Unit": "翻译单元"
+        },
+        "References": "参考资料"
     }
 }
