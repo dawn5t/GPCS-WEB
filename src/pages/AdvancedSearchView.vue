@@ -42,7 +42,7 @@ export default {
         return {
             items: null,
             fieldMapping: {
-                context: ['ID', 'name', 'type', 'host', 'partID'],
+                context: ['ID', 'name', 'type', 'host'],
                 part: ['ID', 'name', 'functionality', 'sequence'],
                 experiment: ['ID', 'name', 'date', 'author'],
                 method: ['ID', 'name', 'date', 'author']
