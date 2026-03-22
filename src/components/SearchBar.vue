@@ -11,6 +11,7 @@ export default {
     },
     emits: ['submit'],
     props: {
+        allowEmpty: false,
         searchType: '',
         defaultField: '',
         fields: {}
@@ -24,7 +25,7 @@ export default {
     },
     methods: {
         validateInput() {
-            if (this.selectedField && this.searchText.trim())
+            if (this.allowEmpty || this.selectedField && this.searchText.trim())
                 this.searchIsValid = true;
             else
                 this.searchIsValid = false;
@@ -36,6 +37,7 @@ export default {
     },
     created() {
         this.selectedField = this.$props['defaultField'];
+        this.validateInput();
     }
 };
 </script>
@@ -49,9 +51,11 @@ export default {
             </option>
         </select>
 
-        <input class="searchBar-input" type="text" :placeholder="searchPlaceholder" 
-               v-model="searchText" @input="validateInput" @keydown.enter="performSearch" />
-        <button class="searchBar-button" :disabled="!this.searchIsValid" @click="performSearch">
+        <input class="searchBar-input" type="text" v-model="searchText" 
+            :placeholder="searchPlaceholder" @input="validateInput" 
+            @keydown.enter="performSearch" />
+        <button class="searchBar-button" :disabled="!this.searchIsValid" 
+            @click="performSearch">
             {{ $t('searchBar.Search') }}
         </button>
     </div>

@@ -64,7 +64,7 @@ ul {
 }
 
 .title-component div {
-    display: inline;
+    display: inline-block;
     margin: auto 0.25em;
 }
 
@@ -108,7 +108,7 @@ ul {
 }
 
 .list-filter {
-    margin: 0.5em auto;
+    margin: 0.25em auto;
 }
 
 .list-filter-item {
@@ -122,6 +122,14 @@ ul {
 .list-filter-item:hover {
     background-color: hsla(160, 100%, 37%, 0.2);
     cursor: pointer;
+}
+
+.list-filter-selectedItem {
+    background-color: #00BD7E;
+}
+
+.list-filter-selectedItem:hover {
+    background-color: #00BD7E;
 }
 
 .list-item-button {

@@ -1,7 +1,7 @@
-.advancedSearch {
-    width: 100%;
-    padding: 20px;
-    border-radius: 8px;
+.advancedSearch div {
+    display: block;
+    margin: 0.25em auto;
+    text-align: center;
 }
 
 .search-action {
@@ -31,6 +31,11 @@
     border-radius: 4px;
     margin-right: 0.5em;
     flex: 1;
+}
+
+.criteria-junction {
+    display: inline-block;
+    width: 3em;
 }
 
 .button-search {

@@ -2,11 +2,14 @@
 <div>
     <div class="title-component">
         <SearchBar ref="searchBar" :searchType="'part'" :defaultField="'name'" 
-                   :fields="{ID: 'ID', name: 'Name', functionality: 'Type', 
-                             sequence: 'Sequence'}" @submit="search" />
+            :fields="{ID: 'ID', name: 'Name', functionality: 'Type', 
+                      sequence: 'Sequence'}" 
+            :allowEmpty="true" @submit="search" />
         <div>
             <RouterLink to="/upload/part">
-                <button class="button-upload" @click="uploadClicked">{{ $t('part.Upload') }}</button>
+                <button class="button-upload" @click="uploadClicked">
+                    {{ $t('part.Upload') }}
+                </button>
             </RouterLink>
         </div>
     </div>
@@ -16,7 +19,14 @@
                 @click="setFilterAndSearch(filter)">
                 {{ displayedPartType(filter.name) }}
             </li>
+            <li class="list-filter-item" 
+                :class="propertFilterEnabled ? 'list-filter-selectedItem' : ''"
+                @click="togglePropertyFilter">
+                {{ $t('part.Property') }}
+            </li>
         </ul>
+        <PropertySearchBar v-show="propertFilterEnabled" ref="propertySearchBar"
+            :properties="propertyFields" @submit="search"/>
     </div>
     
     <PaginationBar :itemCount="pagination.itemCount" :pageIndex="pageIndex" 
@@ -62,14 +72,17 @@
 </template>
 
 <script>
+import axios from 'axios';
 import BaseView from './BaseView.vue';
 import PaginationBar from '@/components/PaginationBar.vue';
-import SearchBar from '/src/components/SearchBar.vue';
+import PropertySearchBar from '@/components/PropertySearchBar.vue';
+import SearchBar from '@/components/SearchBar.vue';
 
 export default {
     extends: BaseView,
     components: {
         PaginationBar,
+        PropertySearchBar,
         SearchBar
     },
     data() {
@@ -78,6 +91,9 @@ export default {
             operatorMap: {
                 ID: '=', name: '#', functionality: '#', sequence: '#'
             },
+            propertyFields: {strength: 'Strength'},
+            propertyFilter: '',
+            propertFilterEnabled: false,
             presetFilters: [
                 {
                     name: 'Promoter',
@@ -108,13 +124,48 @@ export default {
             return function(typeName) {
                 return _this.$t('part.functionalities.' + typeName);
             }
+        },
+        selectedField() {
+            if (this.searchBar)
+                return this.searchBar.selectedField;
+            return '';
         }
     },
     methods: {
+        async fetchList(pageIndex = 1) {
+            try {
+                const response = await axios.get(
+                    '/api/' + this.entityType + '/view', 
+                    {params: {filter: this.filter, 
+                              propertyFilter: this.propertyFilter, 
+                              pageIndex: pageIndex, pageSize: this.pageSize}});
+                this.items = response.data.items;
+                this.pagination = response.data.pagination;
+                this.pageIndex = pageIndex;
+            } catch (error) {
+                console.error('Error fetching items:', error);
+            }
+        },
         setFilterAndSearch(filter) {
             const searchBar = this.$refs.searchBar;
             searchBar.selectedField = filter.field;
             searchBar.searchText = filter.value;
+            this.search();
+        },
+        async search() {
+            let filter = this.getFilterString();
+            let propertyFilter = '';
+            if (this.propertFilterEnabled)
+                propertyFilter = this.$refs.propertySearchBar.buildFilter();
+            if (this.filter == filter && this.propertyFilter == propertyFilter)
+                return;
+            
+            this.filter = filter;
+            this.propertyFilter = propertyFilter;
+            await this.fetchList(this.pageIndex);
+        },
+        togglePropertyFilter() {
+            this.propertFilterEnabled = !this.propertFilterEnabled;
             this.search();
         }
     },

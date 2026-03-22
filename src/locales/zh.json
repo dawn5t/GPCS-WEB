@@ -181,14 +181,21 @@
             "Type": "按类别",
             "Sequence": "按序列",
             "Context ID": "按背景编号",
-            "Part ID": "按元件编号"
+            "Part ID": "按元件编号",
+            "Property": "按属性"
         }, 
         "operator": {
             "equals to": "等于",
+            "less than": "小于",
+            "greater than": "大于",
+            "less than or equals to": "小于等于",
+            "greater than or equals to": "大于等于",
             "contains": "包含",
             "contains (case insensitive)": "包含（不分大小写）"
         },
+        "and": "且",
         "Select a field": "（选择一个字段）",
+        "Select a property": "（选择一个属性）",
         "Value": "值"
     },
     "upload": {

@@ -30,16 +30,22 @@ export default {
             console.error('Error fetching items:', error);
         }
         },
-        async search() {
+        getFilterString() {
             const searchBar = this.searchBar;
-            if (!searchBar)
-                return;
+            if (!searchBar || !searchBar.searchText)
+                return '';
             
             let operator = '=';
             if (searchBar.selectedField in this.operatorMap)
                 operator = this.operatorMap[searchBar.selectedField];
-            this.filter = searchBar.selectedField + operator + 
-                          searchBar.searchText;
+            return searchBar.selectedField + operator + searchBar.searchText;
+        },
+        async search() {
+            let filter = this.getFilterString();
+            if (this.filter == filter)
+                return;
+            
+            this.filter = filter;
             await this.fetchList(this.pageIndex);
         },
         uploadClicked() {

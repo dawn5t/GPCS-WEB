@@ -183,14 +183,21 @@
             "Type": "Type",
             "Sequence": "Sequence",
             "Context ID": "Context ID",
-            "Part ID": "Part ID"
+            "Part ID": "Part ID",
+            "Property": "Property"
         }, 
         "operator": {
             "equals to": "equals to",
+            "less than": "less than",
+            "greater than": "greater than",
+            "less than or equals to": "less than or equals to",
+            "greater than or equals to": "greater than or equals to",
             "contains": "contains",
             "contains (case insensitive)": "contains (case insensitive)"
         },
+        "and": "and",
         "Select a field": "(Select a field)",
+        "Select a property": "(Select a property)",
         "Value": "Value"
     },
     "upload": {
