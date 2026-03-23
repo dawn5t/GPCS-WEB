@@ -43,6 +43,7 @@
             "Operation for the selected properties:": "Operation for the selected properties:"
         },
         "Reference": "Reference",
+        "(Select a property)": "(Select a property)",
         "Upload": "Upload"
     },
     "calibration": {
@@ -107,6 +108,7 @@
         },
         "Method": "Method",
         "Reference": "Reference",
+        "Enter a condition name": "Enter a condition name",
         "Upload": "Upload"
     },
     "export": {
@@ -197,7 +199,6 @@
         },
         "and": "and",
         "Select a field": "(Select a field)",
-        "Select a property": "(Select a property)",
         "Value": "Value"
     },
     "upload": {

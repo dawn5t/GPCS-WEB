@@ -209,6 +209,23 @@ ul {
     word-wrap: break-word;
 }
 
+.button-filter {
+    border-radius: 0.5em;
+    color: #AAAAAA;
+    cursor: pointer;
+    padding: 0 0.25em;
+}
+
+.button-filter:hover, 
+.button-filter-enabled {
+    border: 1px solid #C0C0C0;
+    color: #666666;
+}
+
+.button-filter svg {
+    vertical-align: middle;
+}
+
 .button-upload {
     border: 1px solid #ccc;
     border-radius: 4px;

@@ -42,6 +42,7 @@
             "Operation for the selected properties:": "选中的属性："
         },
         "Reference": "参考资料",
+        "(Select a property)": "（选择一个属性）",
         "Upload": "上传"
     },
     "calibration": {
@@ -106,6 +107,7 @@
         },
         "Method": "实验方法",
         "Reference": "参考资料",
+        "Enter a condition name": "输入要筛选的环境条件名",
         "Upload": "上传"
     },
     "export": {
@@ -195,7 +197,6 @@
         },
         "and": "且",
         "Select a field": "（选择一个字段）",
-        "Select a property": "（选择一个属性）",
         "Value": "值"
     },
     "upload": {

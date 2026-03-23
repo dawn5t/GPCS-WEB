@@ -1,6 +1,11 @@
 <template>
 <div>
     <div class="title-component">
+        <div class="button-filter" 
+            :class="propertFilterEnabled ? 'button-filter-enabled' : ''"
+            @click="togglePropertyFilter">
+            <IconFilter />
+        </div>
         <SearchBar ref="searchBar" :searchType="'part'" :defaultField="'name'" 
             :fields="{ID: 'ID', name: 'Name', functionality: 'Type', 
                       sequence: 'Sequence'}" 
@@ -19,14 +24,11 @@
                 @click="setFilterAndSearch(filter)">
                 {{ displayedPartType(filter.name) }}
             </li>
-            <li class="list-filter-item" 
-                :class="propertFilterEnabled ? 'list-filter-selectedItem' : ''"
-                @click="togglePropertyFilter">
-                {{ $t('part.Property') }}
-            </li>
         </ul>
-        <PropertySearchBar v-show="propertFilterEnabled" ref="propertySearchBar"
-            :properties="propertyFields" @submit="search"/>
+        <AdvancedFilter v-show="propertFilterEnabled" ref="advancedFilter"
+            :fields="propertyFields" 
+            :fieldNamePlaceholder="$t('part.(Select a property)')" 
+            @submit="search" />
     </div>
     
     <PaginationBar :itemCount="pagination.itemCount" :pageIndex="pageIndex" 
@@ -72,17 +74,18 @@
 </template>
 
 <script>
-import axios from 'axios';
+import AdvancedFilter from '@/components/AdvancedFilter.vue';
 import BaseView from './BaseView.vue';
+import IconFilter from '@/components/icons/IconFilter.vue';
 import PaginationBar from '@/components/PaginationBar.vue';
-import PropertySearchBar from '@/components/PropertySearchBar.vue';
 import SearchBar from '@/components/SearchBar.vue';
 
 export default {
     extends: BaseView,
     components: {
+        AdvancedFilter,
+        IconFilter,
         PaginationBar,
-        PropertySearchBar,
         SearchBar
     },
     data() {
@@ -132,20 +135,6 @@ export default {
         }
     },
     methods: {
-        async fetchList(pageIndex = 1) {
-            try {
-                const response = await axios.get(
-                    '/api/' + this.entityType + '/view', 
-                    {params: {filter: this.filter, 
-                              propertyFilter: this.propertyFilter, 
-                              pageIndex: pageIndex, pageSize: this.pageSize}});
-                this.items = response.data.items;
-                this.pagination = response.data.pagination;
-                this.pageIndex = pageIndex;
-            } catch (error) {
-                console.error('Error fetching items:', error);
-            }
-        },
         setFilterAndSearch(filter) {
             const searchBar = this.$refs.searchBar;
             searchBar.selectedField = filter.field;
@@ -156,13 +145,14 @@ export default {
             let filter = this.getFilterString();
             let propertyFilter = '';
             if (this.propertFilterEnabled)
-                propertyFilter = this.$refs.propertySearchBar.buildFilter();
+                propertyFilter = this.$refs.advancedFilter.buildFilter();
             if (this.filter == filter && this.propertyFilter == propertyFilter)
                 return;
             
             this.filter = filter;
             this.propertyFilter = propertyFilter;
-            await this.fetchList(this.pageIndex);
+            await this.fetchList(this.pageIndex, 
+                                 {propertyFilter: this.propertyFilter});
         },
         togglePropertyFilter() {
             this.propertFilterEnabled = !this.propertFilterEnabled;

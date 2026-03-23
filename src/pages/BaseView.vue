@@ -17,18 +17,24 @@ export default {
         this.fetchList();
     },
     methods: {
-        async fetchList(pageIndex = 1) {
-        try {
-            const response = await axios.get('/api/' + this.entityType + '/view', 
-                                            {params: {filter: this.filter, 
-                                                    pageIndex: pageIndex, 
-                                                    pageSize: this.pageSize}});
-            this.items = response.data.items;
-            this.pagination = response.data.pagination;
-            this.pageIndex = pageIndex;
-        } catch (error) {
-            console.error('Error fetching items:', error);
-        }
+        async fetchList(pageIndex = 1, extraParameters = null) {
+            let params = {
+                filter: this.filter, 
+                pageIndex: pageIndex, 
+                pageSize: this.pageSize
+            };
+            if (extraParameters)
+                params = {...params, ...extraParameters};
+
+            const url = '/api/' + this.entityType + '/view';
+            try {
+                const response = await axios.get(url, {params: params});
+                this.items = response.data.items;
+                this.pagination = response.data.pagination;
+                this.pageIndex = pageIndex;
+            } catch (error) {
+                console.error('Error fetching items:', error);
+            }
         },
         getFilterString() {
             const searchBar = this.searchBar;

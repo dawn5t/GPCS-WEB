@@ -2,13 +2,15 @@
 import '../assets/AdvancedSearchBar.css';
 
 export default {
+    props: {
+        fieldCustomizable: false,
+        fieldNamePlaceholder: '',
+        fields: {}
+    },
     data() {
         return {
             searchCriteria: [{name: '', operator: '=', value: ''}]
         };
-    },
-    props: {
-        properties: {}
     },
     emits: [
         'submit'
@@ -40,11 +42,13 @@ export default {
         <span v-if="searchCriteria.length > 1" class="criteria-junction">
             <span v-if="index > 0">{{ $t('searchBar.and') }}</span>
         </span>
-        <select v-model="criterion.name" class="criteria-field">
-            <option value="">{{ $t('searchBar.Select a property') }}</option>
-            <option v-for="(displayName, propName) in properties" 
-                    :value="propName">
-                {{ displayName }}
+        <input v-if="fieldCustomizable" type="text" v-model="criterion.name" 
+            class="criteria-field criteria-field-input" 
+            :placeholder="fieldNamePlaceholder" />
+        <select v-else v-model="criterion.name" class="criteria-field">
+            <option value="">{{ fieldNamePlaceholder }}</option>
+            <option v-for="(displayedName, name) in fields" :value="name">
+                {{ displayedName }}
             </option>
         </select>
         
