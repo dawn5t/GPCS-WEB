@@ -234,8 +234,10 @@
         "No result found for _searchText_": "找不到“{searchText}”相关的结果"
     },
     "editableList": {
-        "Enter new item": "添加一个新条目：",
-        "Item _item_ already exists": "项目“{item}”已存在于列表中。"
+        "Enter new items (multiple values shall be separately quoted)": 
+        "添加新条目（如需输入多个值，请用双引号分别包裹每个值）",
+        "Edit an item": "编辑一个条目:",
+        "Item _item_ already exists": "项目 ”{item}” 已存在于列表中。"
     },
     "fileSelector": {
         "No file selected": "(尚未选择文件)",

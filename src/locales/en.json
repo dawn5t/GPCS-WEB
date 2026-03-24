@@ -237,7 +237,9 @@
         "No result found for \"{searchText}\""
     },
     "editableList": {
-        "Enter new item": "Enter new item:",
+        "Enter new items (multiple values shall be separately quoted)": 
+        "Enter new items (multiple values shall be separately quoted)",
+        "Edit an item": "Edit an item:",
         "Item _item_ already exists": "Item {item} already exists."
     },
     "fileSelector": {
