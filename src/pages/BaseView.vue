@@ -52,6 +52,7 @@ export default {
                 return;
             
             this.filter = filter;
+            this.pageIndex = 1;
             await this.fetchList(this.pageIndex);
         },
         uploadClicked() {
