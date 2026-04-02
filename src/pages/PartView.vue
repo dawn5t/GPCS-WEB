@@ -95,7 +95,6 @@ export default {
                 ID: '=', name: '#', functionality: '#', sequence: '#'
             },
             propertyFields: {strength: 'Strength'},
-            propertyFilter: '',
             propertFilterEnabled: false,
             presetFilters: [
                 {
@@ -146,13 +145,13 @@ export default {
             let propertyFilter = '';
             if (this.propertFilterEnabled)
                 propertyFilter = this.$refs.advancedFilter.buildFilter();
-            if (this.filter == filter && this.propertyFilter == propertyFilter)
+            if (this.filter == filter && 
+                this.extraParameters['propertyFilter'] == propertyFilter)
                 return;
             
             this.filter = filter;
-            this.propertyFilter = propertyFilter;
-            await this.fetchList(this.pageIndex, 
-                                 {propertyFilter: this.propertyFilter});
+            this.extraParameters['propertyFilter'] = propertyFilter;
+            await this.fetchList(this.pageIndex);
         },
         togglePropertyFilter() {
             this.propertFilterEnabled = !this.propertFilterEnabled;

@@ -81,7 +81,6 @@ export default {
     data() {
         return {
             entityType: 'experiment',
-            environmentFilter: '',
             environmentFilterEnabled: false,
             operatorMap: {
                 ID: '=', name: '#', date: '@', author: '#', 
@@ -96,11 +95,11 @@ export default {
             if (this.environmentFilterEnabled)
                 environmentFilter = this.$refs.advancedFilter.buildFilter();
             if (this.filter == filter && 
-                this.environmentFilter == environmentFilter)
+                this.extraParameters['environmentFilter'] == environmentFilter)
                 return;
             
             this.filter = filter;
-            this.environmentFilter = environmentFilter;
+            this.extraParameters['environmentFilter'] = environmentFilter;
             await this.fetchList(this.pageIndex, 
                                  {environmentFilter: environmentFilter});
         },

@@ -5,6 +5,7 @@ export default {
     data() {
         return {
             entityType: '',
+            extraParameters: {},
             filter: '',
             items: [], 
             pagination: {itemCount: 0, pageIndex: 1}, 
@@ -17,14 +18,14 @@ export default {
         this.fetchList();
     },
     methods: {
-        async fetchList(pageIndex = 1, extraParameters = null) {
+        async fetchList(pageIndex = 1) {
             let params = {
                 filter: this.filter, 
                 pageIndex: pageIndex, 
                 pageSize: this.pageSize
             };
-            if (extraParameters)
-                params = {...params, ...extraParameters};
+            if (this.extraParameters)
+                params = {...params, ...this.extraParameters};
 
             const url = '/api/' + this.entityType + '/view';
             try {
