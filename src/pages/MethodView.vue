@@ -1,48 +1,64 @@
 <template>
-<div>
-    <div class="title-component">
-        <SearchBar ref="searchBar" :searchType="'method'" :defaultField="'name'" 
-                   :fields="{ID: 'ID', name: 'Name', date: 'Date', author: 'Author'}" 
-                   @submit="search" />
-        <div>
-            <RouterLink to="/upload/method">
-                <button class="button-upload" @click="uploadClicked">{{ $t('method.Upload') }}</button>
-            </RouterLink>
+<div class="list-page">
+    <section class="list-headerCard">
+        <div class="list-headerIntro">
+            <p class="list-eyebrow">{{ $t('navigation.Methods') }}</p>
+            <h2>{{ $t('method.Method') }}</h2>
+            <p class="list-summary">
+                {{ $t('searchBar.List summary', { count: pagination.itemCount, shown: currentItemCount }) }}
+            </p>
         </div>
-    </div>
-    
+        <div class="list-toolbar">
+            <SearchBar ref="searchBar" :searchType="'method'" :defaultField="'name'" 
+                       :fields="{ID: 'ID', name: 'Name', date: 'Date', author: 'Author'}" 
+                       @submit="search" />
+            <div class="list-toolbarAction">
+                <RouterLink to="/upload/method">
+                    <button class="button-upload" @click="uploadClicked">{{ $t('method.Upload') }}</button>
+                </RouterLink>
+            </div>
+        </div>
+    </section>
+
     <PaginationBar :itemCount="pagination.itemCount" :pageIndex="pageIndex" 
         :pageSize="pageSize" @changed="fetchList" />
-    
-    <table class="table-view">
-    <thead>
-        <tr>
-            <th>{{ $t('method.ID') }}</th>
-            <th>{{ $t('method.Name') }}</th>
-            <th>{{ $t('method.Date') }}</th>
-            <th>{{ $t('method.Author') }}</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr v-for="method in items" :key="method.ID">
-            <td>
-                <RouterLink :to="{name: 'method', params: {ID: method.ID}}">
-                {{ method.ID }}
-                </RouterLink>
-            </td>
-            <td>
-                <div class="text-wrap-30em">
-                    <RouterLink :to="{name: 'method', params: {ID: method.ID}}">
-                    {{ method.name }}
-                    </RouterLink>
-                </div>
-            </td>
-            <td>{{ method.date }}</td>
-            <td>{{ method.author }}</td>
-        </tr>
-    </tbody>
-    </table>
-    
+
+    <section class="list-tableSection">
+        <div v-if="hasItems" class="table-scroll">
+            <table class="table-view">
+            <thead>
+                <tr>
+                    <th>{{ $t('method.ID') }}</th>
+                    <th>{{ $t('method.Name') }}</th>
+                    <th>{{ $t('method.Date') }}</th>
+                    <th>{{ $t('method.Author') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr v-for="method in items" :key="method.ID">
+                    <td>
+                        <RouterLink :to="{name: 'method', params: {ID: method.ID}}">
+                        {{ method.ID }}
+                        </RouterLink>
+                    </td>
+                    <td>
+                        <div class="text-wrap-30em">
+                            <RouterLink :to="{name: 'method', params: {ID: method.ID}}">
+                            {{ method.name }}
+                            </RouterLink>
+                        </div>
+                    </td>
+                    <td>{{ method.date }}</td>
+                    <td>{{ method.author }}</td>
+                </tr>
+            </tbody>
+            </table>
+        </div>
+        <div v-else class="list-emptyState">
+            {{ $t('searchBar.No items found') }}
+        </div>
+    </section>
+
     <PaginationBar :itemCount="pagination.itemCount" :pageIndex="pageIndex" 
         :pageSize="pageSize" @changed="fetchList" />
 </div>
@@ -62,6 +78,7 @@ export default {
     data() {
         return {
             entityType: 'method',
+            entityLabelKey: 'navigation.Methods',
             operatorMap: {
                 ID: '=', name: '#', date: '@', author: '#'
             }

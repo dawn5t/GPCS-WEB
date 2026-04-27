@@ -1,5 +1,8 @@
 <template>
 <div class="navigation-page">
+    <div class="pagination-summary">
+        {{ $t('searchBar.Pagination summary', { page: displayedPageIndex, pages: totalPages, count: itemCount }) }}
+    </div>
     <VueAwesomePaginate v-if="visible" 
         :total-items="displayedItemCount" :items-per-page="pageSize" 
         v-model="displayedPageIndex" />
@@ -37,6 +40,11 @@ export default {
         },
         visible() {
             return this.itemCount > this.pageSize || this.itemCount == 0;
+        },
+        totalPages() {
+            if (!this.pageSize || this.pageSize < 1)
+                return 1;
+            return Math.max(1, Math.ceil(this.itemCount / this.pageSize));
         }
     }
 }

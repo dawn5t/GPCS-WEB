@@ -1,28 +1,66 @@
 .searchBar {
-    text-align: center;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    width: min(100%, 48rem);
+}
+
+.searchBar-control {
+    display: flex;
+    flex: 1 1 30rem;
+    min-width: 0;
 }
 
 .searchBar-dropdown {
-    border: 1px solid #ccc;
-    border-radius: 4px 0 0 4px;
-    padding: 0.5em;
+    flex: 0 0 10rem;
+    border-radius: var(--radius-sm) 0 0 var(--radius-sm);
 }
 
 .searchBar-input {
-    border: 1px solid #ccc;
-    min-width: 15em;
-    padding: 0.5em;
+    min-width: 0;
+    border-left: 0;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
 
 .searchBar-button {
-    background-color: hsla(160, 100%, 37%, 1);
-    border: 1px solid #ccc;
-    border-radius: 0 4px 4px 0;
-    color: white;
-    cursor: pointer;
-    padding: 0.5em 1em;
+    min-width: 7rem;
+    padding: 0.75rem 1.1rem;
+    background: var(--color-brand-default);
+    border-color: var(--color-brand-default);
+    color: var(--color-text-inverse);
+    font-weight: 700;
 }
 
 .searchBar-button:hover {
-    background-color: hsla(160, 100%, 37%, 0.5);
+    background: var(--color-brand-hover);
+    color: var(--color-text-inverse);
+}
+
+.searchBar-button:disabled {
+    cursor: not-allowed;
+    background: var(--color-bg-subtle);
+    border-color: var(--color-border-soft);
+    color: var(--color-text-muted);
+}
+
+@media (max-width: 720px) {
+    .searchBar {
+        width: 100%;
+    }
+
+    .searchBar-control {
+        flex-direction: column;
+        flex-basis: 100%;
+    }
+
+    .searchBar-dropdown {
+        flex-basis: auto;
+        border-radius: var(--radius-sm);
+    }
+
+    .searchBar-input {
+        border-left: 1px solid var(--color-border-default);
+        border-radius: var(--radius-sm);
+    }
 }

@@ -176,6 +176,9 @@
         "Search": "搜索",
         "Search items that satisfy all following criteria in": "搜索同时满足以下条件的",
         "Search _entity_": "搜索{entity}...",
+        "List summary": "当前显示 {shown} 条，共 {count} 条",
+        "No items found": "未找到匹配的数据。",
+        "Pagination summary": "第 {page} / {pages} 页，共 {count} 条",
         "entityType": {
             "context": "遗传背景",
             "experiment": "实验数据集",

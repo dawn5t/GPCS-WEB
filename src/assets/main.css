@@ -512,6 +512,96 @@ a:focus-visible {
   word-wrap: break-word;
 }
 
+.list-page {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.list-headerCard {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid rgba(191, 208, 195, 0.9);
+  border-radius: calc(var(--radius-lg) + 0.1rem);
+  background:
+    radial-gradient(circle at top right, rgba(229, 241, 248, 0.78), transparent 28%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(243, 248, 244, 0.98) 100%);
+  box-shadow: var(--shadow-card);
+}
+
+.list-headerIntro {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.list-eyebrow {
+  color: var(--color-brand-default);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.list-headerIntro h2 {
+  font-size: clamp(1.7rem, 4vw, 2.45rem);
+  font-weight: 800;
+  line-height: 1.08;
+}
+
+.list-summary {
+  color: var(--color-text-secondary);
+}
+
+.list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.list-toolbarPrimary {
+  display: flex;
+  flex: 1 1 38rem;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.list-toolbarAction {
+  flex: 0 0 auto;
+}
+
+.list-toolbarAction a {
+  display: inline-flex;
+}
+
+.list-filtersPanel {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.list-tableSection {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.table-scroll {
+  overflow-x: auto;
+  padding-bottom: var(--space-1);
+}
+
+.list-emptyState {
+  padding: var(--space-6);
+  border: 1px dashed var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
 .button-filter {
   display: inline-flex;
   align-items: center;
@@ -594,6 +684,12 @@ a:focus-visible {
   text-align: center;
 }
 
+.pagination-summary {
+  margin-bottom: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: 0.92rem;
+}
+
 .paginate-buttons {
   height: 2.2rem;
   width: 2.2rem;
@@ -648,6 +744,21 @@ a:focus-visible {
 
   .navigation-locale {
     margin-left: 0;
+  }
+
+  .list-headerCard {
+    padding: var(--space-4);
+  }
+
+  .list-toolbarPrimary {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+  }
+
+  .list-toolbarAction,
+  .list-toolbarAction a,
+  .list-toolbarAction .button-upload {
+    width: 100%;
   }
 
   .title h1 {

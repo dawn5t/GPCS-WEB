@@ -5,6 +5,7 @@ export default {
     data() {
         return {
             entityType: '',
+            entityLabelKey: '',
             extraParameters: {},
             filter: '',
             items: [], 
@@ -62,6 +63,14 @@ export default {
                 alert('Please log in before uploading.');
                 this.$redirectToLogin();
             }
+        }
+    },
+    computed: {
+        hasItems() {
+            return this.items.length > 0;
+        },
+        currentItemCount() {
+            return this.items.length;
         }
     }
 };

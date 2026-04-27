@@ -178,6 +178,9 @@
         "Search items that satisfy all following criteria in": 
         "Search items that satisfy all following criteria in",
         "Search _entity_": "Search {entity}...",
+        "List summary": "Showing {shown} of {count} items",
+        "No items found": "No matching items found.",
+        "Pagination summary": "Page {page} of {pages} · {count} total items",
         "entityType": {
             "context": "Context",
             "experiment": "Experiment",
