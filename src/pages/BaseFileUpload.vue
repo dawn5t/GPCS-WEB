@@ -74,11 +74,14 @@ export default {
         },
         validateFiles(files, onSuccess, onError) {
             if (files.length == 0)
+            {
                 onSuccess();
+                return;
+            }
             const file = files[0];
             file.slice(0, 1).arrayBuffer().then(
                 () => { 
-                    this.validateFiles(files.slice(1, -1), onSuccess, onError);
+                    this.validateFiles(files.slice(1), onSuccess, onError);
             }).catch(
                 (e) => {
                     if (e instanceof DOMException)
