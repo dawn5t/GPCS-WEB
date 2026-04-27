@@ -1,53 +1,56 @@
-/* color palette from <https://github.com/vuejs/theme> */
 :root {
-  --vt-c-white: #ffffff;
-  --vt-c-white-soft: #f8f8f8;
-  --vt-c-white-mute: #f2f2f2;
+  color-scheme: light;
 
-  --vt-c-black: #181818;
-  --vt-c-black-soft: #222222;
-  --vt-c-black-mute: #282828;
+  --font-family-sans: "Source Sans 3", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-family-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 
-  --vt-c-indigo: #2c3e50;
+  --color-bg-canvas: #f4f7f4;
+  --color-bg-subtle: #edf3ee;
+  --color-bg-surface: #ffffff;
+  --color-bg-elevated: #fbfdfb;
+  --color-bg-accent-soft: #e2f0e8;
 
-  --vt-c-divider-light-1: rgba(60, 60, 60, 0.29);
-  --vt-c-divider-light-2: rgba(60, 60, 60, 0.12);
-  --vt-c-divider-dark-1: rgba(84, 84, 84, 0.65);
-  --vt-c-divider-dark-2: rgba(84, 84, 84, 0.48);
+  --color-text-primary: #183628;
+  --color-text-secondary: #4c6658;
+  --color-text-muted: #728679;
+  --color-text-inverse: #f8fcf9;
 
-  --vt-c-text-light-1: var(--vt-c-indigo);
-  --vt-c-text-light-2: rgba(60, 60, 60, 0.66);
-  --vt-c-text-dark-1: var(--vt-c-white);
-  --vt-c-text-dark-2: rgba(235, 235, 235, 0.64);
-}
+  --color-border-soft: #dbe6dd;
+  --color-border-default: #bfd0c3;
+  --color-border-strong: #8da695;
 
-/* semantic color variables for this project */
-:root {
-  --color-background: var(--vt-c-white);
-  --color-background-soft: var(--vt-c-white-soft);
-  --color-background-mute: var(--vt-c-white-mute);
+  --color-brand-strong: #1f6a4a;
+  --color-brand-default: #2f8f62;
+  --color-brand-hover: #266f4d;
+  --color-brand-soft: #d9efe1;
 
-  --color-border: var(--vt-c-divider-light-2);
-  --color-border-hover: var(--vt-c-divider-light-1);
+  --color-info-soft: #e5f1f8;
+  --color-warning-soft: #fff1da;
+  --color-danger-soft: #fde7e4;
 
-  --color-heading: var(--vt-c-text-light-1);
-  --color-text: var(--vt-c-text-light-1);
+  --shadow-soft: 0 10px 30px rgba(26, 55, 40, 0.08);
+  --shadow-card: 0 14px 36px rgba(31, 64, 47, 0.1);
+  --shadow-focus: 0 0 0 3px rgba(47, 143, 98, 0.16);
 
-  --section-gap: 160px;
-}
+  --radius-xs: 0.375rem;
+  --radius-sm: 0.625rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.25rem;
+  --radius-pill: 999px;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-background: var(--vt-c-black);
-    --color-background-soft: var(--vt-c-black-soft);
-    --color-background-mute: var(--vt-c-black-mute);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
 
-    --color-border: var(--vt-c-divider-dark-2);
-    --color-border-hover: var(--vt-c-divider-dark-1);
+  --content-max-width: 1180px;
+  --content-narrow-width: 880px;
 
-    --color-heading: var(--vt-c-text-dark-1);
-    --color-text: var(--vt-c-text-dark-2);
-  }
+  --transition-fast: 160ms ease;
+  --transition-base: 220ms ease;
 }
 
 *,
@@ -55,32 +58,35 @@
 *::after {
   box-sizing: border-box;
   margin: 0;
-  font-weight: normal;
+}
+
+html {
+  font-size: 16px;
 }
 
 body {
   min-height: 100vh;
-  color: var(--color-text);
-  background: var(--color-background);
-  transition:
-    color 0.5s,
-    background-color 0.5s;
+  background:
+    radial-gradient(circle at top, rgba(217, 239, 225, 0.75), transparent 30%),
+    linear-gradient(180deg, #f7faf7 0%, var(--color-bg-canvas) 100%);
+  color: var(--color-text-primary);
   line-height: 1.6;
-  font-family:
-    Inter,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    Oxygen,
-    Ubuntu,
-    Cantarell,
-    'Fira Sans',
-    'Droid Sans',
-    'Helvetica Neue',
-    sans-serif;
-  font-size: 15px;
+  font-family: var(--font-family-sans);
+  font-size: 0.95rem;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: 0;
+  background: none;
 }
