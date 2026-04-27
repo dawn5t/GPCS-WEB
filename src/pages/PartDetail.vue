@@ -105,12 +105,11 @@ export default {
             }
         }
     },
-    mounted() {
-        this.$router.beforeEach((to, from) => {
-            if (this.part && to.name == 'part' && 
-                to.params['ID'] != this.part.ID)
-                this.fetchItem(to.params['ID']);
-        })
+    watch: {
+        ID(newVal, oldVal) {
+            if (newVal && newVal !== oldVal)
+                this.fetchItem(newVal);
+        }
     }
 };
 </script>

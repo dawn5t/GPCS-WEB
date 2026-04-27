@@ -3,6 +3,15 @@
 import { marked } from 'marked';
 import '/src/assets/OperationView.css';
 
+function escapeHtml(text) {
+    return text
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+}
+
 export default {
     props: {
         operations: Object
@@ -10,7 +19,8 @@ export default {
     computed: {
         markdown() {
             return function(text) {
-                return marked.parse(text);
+                // Escape raw HTML before markdown parsing to prevent unsafe HTML injection.
+                return marked.parse(escapeHtml(text || ''));
             }
         }
     }
