@@ -11,11 +11,19 @@
         "Language": "Language"
     },
     "home": {
+        "Hero title": "A unified workspace for genetic parts, contexts, experiments, and methods.",
+        "Hero subtitle": "Explore reusable biological building blocks and their experimental evidence.",
+        "Hero description": "Use the core collections below to review curated entities, compare experimental records, and jump into advanced search when you need cross-entity filtering.",
         "Genetic Parts": "Genetic Parts",
+        "Genetic Parts description": "Browse reusable parts, inspect sequences, and review measured properties.",
         "Genetic Contexts": "Genetic Contexts",
+        "Genetic Contexts description": "Review host contexts, functional features, and linked references.",
         "Experimental Datasets": "Experimental Datasets",
+        "Experimental Datasets description": "Inspect source experiments, records, environments, and associated parts.",
         "Experimental Methods": "Experimental Methods",
-        "Advanced Search": "Advanced Search"
+        "Experimental Methods description": "Read protocols, operating steps, and related methodological references.",
+        "Advanced Search": "Advanced Search",
+        "Advanced Search description": "Search across entity types with richer filters and more targeted retrieval."
     },
     "part": {
         "Part": "Part",

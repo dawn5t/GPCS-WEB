@@ -4,32 +4,51 @@
 
 .dropdown:hover .dropdown-menu {
     visibility: visible;
+    opacity: 1;
+    transform: translate(-50%, 0);
 }
 
 .dropdown-menu {
     left: 50%;
     margin-top: 0.5em;
     position: absolute;
-    transform: translate(-50%, 0);
+    transform: translate(-50%, 0.4rem);
     visibility: hidden;
+    opacity: 0;
+    transition:
+        opacity var(--transition-fast),
+        transform var(--transition-fast);
+    z-index: 20;
 }
 
 .dropdown-menu li {
     display: block;
 }
 
-.dropdown-menu a {
+.dropdown-trigger,
+.dropdown-menu button {
     background: #FFFFFF;
-    border: 1px solid #EEEEEE;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-pill);
     display: block;
-    margin-bottom: 0.1em;
     min-width: 5em;
+    padding: 0.6rem 0.9rem;
+    width: 100%;
 }
 
-.dropdown-menu a:hover {
-    background-color: #CCF2E5;
+.dropdown-trigger {
+    font-weight: 600;
 }
 
-.dropdown-menu li a {
-    padding: 0.25em 0;
+.dropdown-menu button {
+    border-radius: var(--radius-sm);
+    margin-bottom: 0.25rem;
+}
+
+.dropdown-menu button:hover {
+    background-color: var(--color-brand-soft);
+}
+
+.dropdown-menu li:last-child button {
+    margin-bottom: 0;
 }

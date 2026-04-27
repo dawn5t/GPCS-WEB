@@ -1,9 +1,11 @@
 <template>
 <div class="dropdown">
-    <span><a href="#">{{ $t('navigation.Language') }}</a></span>
+    <button type="button" class="dropdown-trigger">
+        {{ $t('navigation.Language') }}
+    </button>
     <ul class="dropdown-menu">
-        <li @click="changeLocale('zh')"><a href="#">中文</a></li>
-        <li @click="changeLocale('en')"><a href="#">English</a></li>
+        <li><button type="button" @click="changeLocale('zh')">中文</button></li>
+        <li><button type="button" @click="changeLocale('en')">English</button></li>
     </ul>
 </div>
 </template>

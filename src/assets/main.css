@@ -11,6 +11,73 @@ main {
   margin: 0 auto;
 }
 
+.app-shell {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.app-header {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.app-brandPanel {
+  padding: var(--space-5);
+  border: 1px solid rgba(191, 208, 195, 0.85);
+  border-radius: calc(var(--radius-lg) + 0.25rem);
+  background:
+    radial-gradient(circle at top right, rgba(229, 241, 248, 0.95), transparent 38%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(236, 244, 238, 0.98) 100%);
+  box-shadow: var(--shadow-card);
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.app-brand:hover {
+  background: transparent;
+}
+
+.app-brandMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.5rem;
+  min-height: 4.5rem;
+  padding: var(--space-3);
+  border-radius: 1.4rem;
+  background: linear-gradient(135deg, var(--color-brand-default) 0%, var(--color-brand-hover) 100%);
+  color: var(--color-text-inverse);
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  box-shadow: 0 16px 28px rgba(47, 143, 98, 0.24);
+}
+
+.app-brandText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.app-brandName {
+  font-size: clamp(1.2rem, 3vw, 1.8rem);
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.app-brandTagline {
+  color: var(--color-text-secondary);
+}
+
+.app-main {
+  display: grid;
+  gap: var(--space-5);
+}
+
 a,
 .green {
   color: var(--color-brand-strong);
@@ -196,6 +263,10 @@ a:focus-visible {
   align-items: center;
 }
 
+.navigation-locale {
+  margin-left: auto;
+}
+
 .navigation li a {
   display: inline-flex;
   align-items: center;
@@ -224,6 +295,86 @@ a:focus-visible {
 .menu ul {
   display: grid;
   gap: var(--space-3);
+}
+
+.home-hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1.8rem, 4vw, 3.2rem);
+  border: 1px solid rgba(191, 208, 195, 0.9);
+  border-radius: calc(var(--radius-lg) + 0.25rem);
+  background:
+    radial-gradient(circle at 15% 15%, rgba(217, 239, 225, 0.88), transparent 30%),
+    radial-gradient(circle at 90% 20%, rgba(229, 241, 248, 0.95), transparent 28%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(241, 247, 242, 0.98) 100%);
+  box-shadow: var(--shadow-card);
+}
+
+.home-heroContent {
+  max-width: 42rem;
+}
+
+.home-eyebrow {
+  margin-bottom: var(--space-2);
+  color: var(--color-brand-default);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.home-hero h2 {
+  margin-bottom: var(--space-3);
+  color: var(--color-text-primary);
+  font-size: clamp(2rem, 5vw, 3.6rem);
+  line-height: 1.05;
+  font-weight: 800;
+}
+
+.home-intro {
+  max-width: 34rem;
+  color: var(--color-text-secondary);
+  font-size: 1.04rem;
+}
+
+.home-grid ul {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.home-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 11rem;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 248, 244, 0.96) 100%);
+  box-shadow: var(--shadow-soft);
+}
+
+.home-card:hover {
+  border-color: var(--color-brand-default);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(226, 240, 232, 0.95) 100%);
+}
+
+.home-cardLabel {
+  color: var(--color-text-primary);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.home-cardDescription {
+  color: var(--color-text-secondary);
+  line-height: 1.55;
+}
+
+.home-card-accent {
+  border-color: rgba(47, 143, 98, 0.32);
+  background:
+    linear-gradient(180deg, rgba(246, 252, 248, 0.98) 0%, rgba(217, 239, 225, 0.95) 100%);
 }
 
 .menu li {
@@ -476,6 +627,16 @@ a:focus-visible {
     padding-right: var(--space-3);
   }
 
+  .app-brand {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .app-brandMark {
+    min-width: 3.75rem;
+    min-height: 3.75rem;
+  }
+
   .navigation ul {
     justify-content: stretch;
   }
@@ -483,6 +644,10 @@ a:focus-visible {
   .navigation li,
   .navigation li a {
     width: 100%;
+  }
+
+  .navigation-locale {
+    margin-left: 0;
   }
 
   .title h1 {

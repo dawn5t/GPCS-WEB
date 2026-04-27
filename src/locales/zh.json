@@ -11,11 +11,19 @@
         "Language": "切换语言"
     },
     "home": {
+        "Hero title": "统一查看基因元件、遗传背景、实验数据与实验方法。",
+        "Hero subtitle": "围绕可复用生物构件及其实验依据建立一个清晰的工作入口。",
+        "Hero description": "从下方核心模块进入项目主要数据集合；需要跨实体筛选时，可直接跳转到高级搜索。",
         "Genetic Parts": "查看基因元件",
+        "Genetic Parts description": "浏览可复用元件，查看序列信息与已记录的属性数据。",
         "Genetic Contexts": "查看遗传背景",
+        "Genetic Contexts description": "查看宿主背景、功能特征以及关联参考资料。",
         "Experimental Datasets": "查看实验数据集",
+        "Experimental Datasets description": "检查来源实验、记录明细、环境条件与关联元件。",
         "Experimental Methods": "查看实验方法",
-        "Advanced Search": "高级搜索"
+        "Experimental Methods description": "阅读实验流程、操作步骤以及相关方法学参考。",
+        "Advanced Search": "高级搜索",
+        "Advanced Search description": "跨实体组合筛选条件，更快定位目标数据。"
     },
     "part": {
         "Part": "元件",
