@@ -36,6 +36,18 @@ export default {
         },
         urlPrefix() {
             return window.location.origin;
+        },
+        selectedPropertyCount() {
+            return this.selectedProperties().length;
+        },
+        totalPropertyCount() {
+            const properties = this.part.properties;
+            if (!properties)
+                return 0;
+            let count = 0;
+            for (const name in properties)
+                count += properties[name].length;
+            return count;
         }
     },
     methods: {
@@ -115,104 +127,115 @@ export default {
 </script>
 
 <template>
-<div>
-    <div class="title-component">
-        <h3>
-            <span>{{ $t('part.Part') }}: </span>
-            <span class="title-itemName">{{ part.name }}</span>
-        </h3>
-    </div>
-    <ul class="list-detail">
-        <li>
-            <span>{{ $t('part.ID') }}: </span>
-            <span>{{ part.ID }}</span>
-        </li>
-        <li>
-            <span>{{ $t('part.Functionality') }}: </span>
-            <span>{{ displayedPartType(part.functionality) }}</span>
-        </li>
-        <li>
-            <span>{{ $t('part.Sequence') }}: </span>
-            <div>
-                <span class="sequence">
-                <span v-for="(character, index) in part.sequence" 
-                      :class="{'sequence-nonInsert': 
-                               index < part.insertStart || 
-                               index >= part.insertStop}">{{ character }}</span>
-                </span>
+<div class="detail-page">
+    <section class="detail-hero">
+        <div class="detail-heroMain">
+            <p class="detail-eyebrow">{{ $t('navigation.Parts') }}</p>
+            <h2>{{ part.name }}</h2>
+            <div class="detail-meta">
+                <span class="detail-chip">{{ $t('part.ID') }}: {{ part.ID }}</span>
+                <span class="detail-chip">{{ $t('part.Functionality') }}: {{ displayedPartType(part.functionality) }}</span>
+                <span class="detail-chip">{{ $t('part.Property') }}: {{ selectedPropertyCount }}/{{ totalPropertyCount }}</span>
             </div>
-        </li>
-        <li>
+        </div>
+    </section>
+
+    <section class="detail-section">
+        <h3>{{ $t('part.Sequence') }}</h3>
+        <div class="detail-sectionBody detail-sequenceCard">
+            <span class="sequence">
+            <span v-for="(character, index) in part.sequence" 
+                  :class="{'sequence-nonInsert': 
+                           index < part.insertStart || 
+                           index >= part.insertStop}">{{ character }}</span>
+            </span>
+        </div>
+    </section>
+
+    <section class="detail-section">
+        <div class="detail-sectionHeader">
+            <h3>{{ $t('part.Property') }}</h3>
+            <div class="detail-sideSummary">
+                <span class="detail-sideLabel">{{ $t('part.properties.Operation for the selected properties:') }}</span>
+                <div class="detail-exportAction">
+                    <PropertyExport :ID="part.ID" :properties="selectedProperties()" 
+                        :urlPrefix="urlPrefix" />
+                </div>
+            </div>
+        </div>
+        <div class="detail-sectionBody">
             <ul class="list-property">
                 <li v-for="(propertyCollection, propertyName) in part.properties" :key="propertyName">
-                <div v-if="propertyCollection.length > 0">
-                    <h4>
-                        <span>{{ $t('part.Property') }}&nbsp;</span>
-                        <span class="title-itemName">{{ propertyName }}</span>
-                        <span> :</span>
-                    </h4>
-                    <table class="table-measure">
-                    <thead>
-                        <tr>
-                            <th>{{ $t('part.properties.Quantity') }}</th>
-                            <th>{{ $t('part.properties.Value') }}</th>
-                            <th>{{ $t('part.properties.Unit') }}</th>
-                            <th>{{ $t('part.properties.Ref part') }}</th>
-                            <th>{{ $t('part.properties.Calibration') }}</th>
-                            <th>{{ $t('part.properties.Condition') }}</th>
-                            <th>
-                                <input type="checkbox" class="input-checkbox" 
-                                    @change="onPropertySelectionChanged($event, propertyName)" />
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="property in propertyCollection">
-                            <td>{{ property.measure.name }}</td>
-                            <td>{{ property.measure.value }}</td>
-                            <td>{{ property.measure.unit }}</td>
-                            <td>
-                                <RouterLink v-if="property.referenceID" 
-                                    :to="{name: 'part', params: {ID: property.referenceID}}" 
-                                    @mouseover="showPartPreview($event, property.referenceID)"
-                                    @mouseleave="this.$refs.partPreview.blur()">
-                                    {{ property.referenceID }}
-                                </RouterLink>
-                            </td>
-                            <td>
-                                <a v-if="property.calibrationID" href="#" 
-                                    @mouseover="showCalibrationPreview($event, property.calibrationID)"
-                                    @mouseleave="this.$refs.calibrationPreview.blur()">
-                                    {{ property.calibrationID }}
-                                </a>
-                            </td>
-                            <td>
-                                <MeasureCollectionTooltip :conditions="property.environment" />
-                            </td>
-                            <td>
-                                <input type="checkbox" class="input-checkbox" v-model="property.selected" />
-                            </td>
-                        </tr>
-                    </tbody>
-                    </table>
-                </div>
+                <section v-if="propertyCollection.length > 0" class="detail-propertyGroup">
+                    <div class="detail-propertyHeader">
+                        <h4>
+                            <span>{{ $t('part.Property') }}&nbsp;</span>
+                            <span class="title-itemName">{{ propertyName }}</span>
+                        </h4>
+                        <label class="detail-propertyToggle">
+                            <input type="checkbox" class="input-checkbox" 
+                                @change="onPropertySelectionChanged($event, propertyName)" />
+                            <span>{{ $t('referenceList.Select all') }}</span>
+                        </label>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="table-measure">
+                        <thead>
+                            <tr>
+                                <th>{{ $t('part.properties.Quantity') }}</th>
+                                <th>{{ $t('part.properties.Value') }}</th>
+                                <th>{{ $t('part.properties.Unit') }}</th>
+                                <th>{{ $t('part.properties.Ref part') }}</th>
+                                <th>{{ $t('part.properties.Calibration') }}</th>
+                                <th>{{ $t('part.properties.Condition') }}</th>
+                                <th>{{ $t('referenceList.Edit') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="property in propertyCollection">
+                                <td>{{ property.measure.name }}</td>
+                                <td>{{ property.measure.value }}</td>
+                                <td>{{ property.measure.unit }}</td>
+                                <td>
+                                    <RouterLink v-if="property.referenceID" 
+                                        :to="{name: 'part', params: {ID: property.referenceID}}" 
+                                        @mouseover="showPartPreview($event, property.referenceID)"
+                                        @mouseleave="this.$refs.partPreview.blur()">
+                                        {{ property.referenceID }}
+                                    </RouterLink>
+                                </td>
+                                <td>
+                                    <a v-if="property.calibrationID" href="#" 
+                                        @mouseover="showCalibrationPreview($event, property.calibrationID)"
+                                        @mouseleave="this.$refs.calibrationPreview.blur()">
+                                        {{ property.calibrationID }}
+                                    </a>
+                                </td>
+                                <td>
+                                    <MeasureCollectionTooltip :conditions="property.environment" />
+                                </td>
+                                <td>
+                                    <input type="checkbox" class="input-checkbox" v-model="property.selected" />
+                                </td>
+                            </tr>
+                        </tbody>
+                        </table>
+                    </div>
+                </section>
                 </li>
             </ul>
             <CalibrationPreview ref="calibrationPreview" />
             <PartPreview ref="partPreview" />
-            <div>
-                <span>{{ $t('part.properties.Operation for the selected properties:') }}</span>
-                <span>
-                    <PropertyExport :ID="part.ID" :properties="selectedProperties()" 
-                        :urlPrefix="urlPrefix" />
-                </span>
-            </div>
-        </li>
-        <li>
-            <span>{{ $t('part.Reference') }}: </span>
+        </div>
+    </section>
+
+    <section class="detail-section">
+        <h3>{{ $t('part.Reference') }}</h3>
+        <div class="detail-sectionBody">
             <ReferenceList :references="part.references" />
-        </li>
-    </ul>
+        </div>
+    </section>
+
     <div class="buttonGroup">
         <button @click="this.$router.back()">
             << {{ $t('navigation.Back') }}
