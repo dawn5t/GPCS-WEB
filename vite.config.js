@@ -22,10 +22,14 @@ export default defineConfig(async ({ command }) => {
     },
     server: {
       host: '0.0.0.0',
-      port: 5173,
+      port: 5181,
       open: false,
       proxy: {
         '/api': {
+          target: 'http://localhost:8000',
+          changeOrigin: true
+        },
+        '/user': {
           target: 'http://localhost:8000',
           changeOrigin: true
         }

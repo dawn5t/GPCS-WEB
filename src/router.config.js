@@ -1,4 +1,4 @@
-const defaultLoginEndpoint = 'http://127.0.0.1/user/login';
+const defaultLoginEndpoint = '/user/login';
 
 const routerConfig = {
   endpoints: {
