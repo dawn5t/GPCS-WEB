@@ -800,6 +800,100 @@ a:focus-visible {
   margin-bottom: 0.85rem;
 }
 
+.detail-page {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.detail-hero {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid rgba(191, 208, 195, 0.9);
+  border-radius: calc(var(--radius-lg) + 0.1rem);
+  background:
+    radial-gradient(circle at top right, rgba(229, 241, 248, 0.78), transparent 28%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(243, 248, 244, 0.98) 100%);
+  box-shadow: var(--shadow-card);
+}
+
+.detail-heroMain {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.detail-eyebrow {
+  color: var(--color-brand-default);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.detail-hero h2 {
+  font-size: clamp(1.7rem, 4vw, 2.5rem);
+  font-weight: 800;
+}
+
+.detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.detail-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.8rem;
+  border-radius: var(--radius-pill);
+  background: rgba(217, 239, 225, 0.96);
+  color: var(--color-brand-hover);
+  font-weight: 600;
+}
+
+.detail-sideSummary {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 14rem;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.detail-sideLabel {
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.detail-section {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--shadow-card);
+}
+
+.detail-section h3 {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.detail-sectionBody {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.detail-emptyState {
+  color: var(--color-text-secondary);
+}
+
 @media (max-width: 720px) {
   #app {
     padding-left: var(--space-3);
@@ -834,7 +928,9 @@ a:focus-visible {
   }
 
   .form-headerCard,
-  .form-section {
+  .form-section,
+  .detail-hero,
+  .detail-section {
     padding: var(--space-4);
   }
 

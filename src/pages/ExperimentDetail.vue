@@ -80,37 +80,31 @@ export default {
 </script>
 
 <template>
-<div>
-    <div class="title-component">
-        <h3>
-            <span>{{ $t('experiment.Experiment') }}: </span>
-            <span class="title-itemName">{{ experiment.name }}</span>
-        </h3>
-    </div>
-    <ul class="list-detail">
-        <li>
-            <span>{{ $t('experiment.ID') }}: </span>
-            <span>{{ experiment.ID }}</span>
-        </li>
-        <li>
-            <span>{{ $t('experiment.Date') }}: </span>
-            <span>{{ experiment.date }}</span>
-        </li>
-        <li>
-            <span>{{ $t('experiment.Author') }}: </span>
-            <span>{{ experiment.author }}</span>
-        </li>
-        <li>
-            <span>{{ $t('experiment.Method') }}: </span>
+<div class="detail-page">
+    <section class="detail-hero">
+        <div class="detail-heroMain">
+            <p class="detail-eyebrow">{{ $t('navigation.Experiments') }}</p>
+            <h2>{{ experiment.name }}</h2>
+            <div class="detail-meta">
+                <span class="detail-chip">{{ $t('experiment.ID') }}: {{ experiment.ID }}</span>
+                <span class="detail-chip">{{ $t('experiment.Date') }}: {{ experiment.date }}</span>
+                <span class="detail-chip">{{ $t('experiment.Author') }}: {{ experiment.author }}</span>
+            </div>
+        </div>
+        <div class="detail-sideSummary">
+            <span class="detail-sideLabel">{{ $t('experiment.Method') }}</span>
             <RouterLink v-if="experiment.methodID && method" 
                 :to="{name: 'method', params: {ID: experiment.methodID}}">
                 {{ method.name }}
             </RouterLink>
             <span v-else>{{ $t('experiment.None') }}</span>
-        </li>
-        <li>
-            <div>{{ $t('experiment.Global setup') }}:</div>
-            <div v-if="experiment.globalEnvironment && experiment.globalEnvironment.length > 0">
+        </div>
+    </section>
+
+    <section class="detail-section">
+        <h3>{{ $t('experiment.Global setup') }}</h3>
+        <div class="detail-sectionBody">
+            <div v-if="experiment.globalEnvironment && experiment.globalEnvironment.length > 0" class="table-scroll">
                 <table class="table-measure table-measure-autoWidth">
                 <thead>
                     <tr>
@@ -128,10 +122,13 @@ export default {
                 </tbody>
                 </table>
             </div>
-            <div v-else>{{ $t('experiment.None') }}</div>
-        </li>
-        <li>
-            <div>{{ $t('experiment.Records') }}:</div>
+            <p v-else class="detail-emptyState">{{ $t('experiment.None') }}</p>
+        </div>
+    </section>
+
+    <section class="detail-section">
+        <h3>{{ $t('experiment.Records') }}</h3>
+        <div class="detail-sectionBody table-scroll">
             <table class="table-measure" ref="recordTable">
             <thead>
                 <tr>
@@ -176,12 +173,16 @@ export default {
             <ContextPreview ref="contextPreview" />
             <PartPreview ref="partPreview" />
             </table>
-        </li>
-        <li>
-            <div>{{ $t('experiment.Reference') }}: </div>
+        </div>
+    </section>
+
+    <section class="detail-section">
+        <h3>{{ $t('experiment.Reference') }}</h3>
+        <div class="detail-sectionBody">
             <ReferenceList :references="experiment.references" />
-        </li>
-    </ul>
+        </div>
+    </section>
+
     <div class="buttonGroup">
         <button @click="this.$router.back()">
             << {{ $t('navigation.Back') }}

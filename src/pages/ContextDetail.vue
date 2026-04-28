@@ -33,35 +33,34 @@ export default {
 </script>
 
 <template>
-<div>
-    <div class="title-component">
-        <h3>
-            <span>{{ $t('context.Context') }}: </span>
-            <span class="title-itemName">{{ context.name }}</span>
-        </h3>
-    </div>
-    <ul class="list-detail">
-        <li>
-            <span>{{ $t('context.ID') }}: </span>
-            <span>{{ context.ID }}</span>
-        </li>
-        <li>
-            <span>{{ $t('context.Type') }}: </span>
-            <span>{{ context.type }}</span>
-        </li>
-        <li>
-            <span>{{ $t('context.Host') }}: </span>
-            <span>{{ context.host }}</span>
-        </li>
-        <li>
-            <span>{{ $t('context.Features') }}:</span>
+<div class="detail-page">
+    <section class="detail-hero">
+        <div class="detail-heroMain">
+            <p class="detail-eyebrow">{{ $t('navigation.Contexts') }}</p>
+            <h2>{{ context.name }}</h2>
+            <div class="detail-meta">
+                <span class="detail-chip">{{ $t('context.ID') }}: {{ context.ID }}</span>
+                <span class="detail-chip">{{ $t('context.Type') }}: {{ context.type }}</span>
+                <span class="detail-chip">{{ $t('context.Host') }}: {{ context.host }}</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="detail-section">
+        <h3>{{ $t('context.Features') }}</h3>
+        <div class="detail-sectionBody">
             <UnitTree v-if="context.unit" :root="context.unit" />
-        </li>
-        <li>
-            <span>{{ $t('context.Reference') }}: </span>
+            <p v-else class="detail-emptyState">{{ $t('experiment.None') }}</p>
+        </div>
+    </section>
+
+    <section class="detail-section">
+        <h3>{{ $t('context.Reference') }}</h3>
+        <div class="detail-sectionBody">
             <ReferenceList :references="context.references" />
-        </li>
-    </ul>
+        </div>
+    </section>
+
     <div class="buttonGroup">
         <button @click="this.$router.back()">
             << {{ $t('navigation.Back') }}

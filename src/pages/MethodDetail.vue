@@ -34,35 +34,33 @@ export default {
 </script>
 
 <template>
-<div>
-    <div class="title-component">
-        <h3>
-            <span>{{ $t('method.Method') }}: </span>
-            <span class="title-itemName">{{ method.name }}</span>
-        </h3>
-    </div>
-    <ul class="list-detail">
-        <li>
-            <span>{{ $t('method.ID') }}: </span>
-            <span>{{ method.ID }}</span>
-        </li>
-        <li>
-            <span>{{ $t('method.Date') }}: </span>
-            <span>{{ method.date }}</span>
-        </li>
-        <li>
-            <span>{{ $t('method.Author') }}: </span>
-            <span>{{ method.author }}</span>
-        </li>
-        <li>
-            <div>{{ $t('method.Operating steps') }}: </div>
+<div class="detail-page">
+    <section class="detail-hero">
+        <div class="detail-heroMain">
+            <p class="detail-eyebrow">{{ $t('navigation.Methods') }}</p>
+            <h2>{{ method.name }}</h2>
+            <div class="detail-meta">
+                <span class="detail-chip">{{ $t('method.ID') }}: {{ method.ID }}</span>
+                <span class="detail-chip">{{ $t('method.Date') }}: {{ method.date }}</span>
+                <span class="detail-chip">{{ $t('method.Author') }}: {{ method.author }}</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="detail-section">
+        <h3>{{ $t('method.Operating steps') }}</h3>
+        <div class="detail-sectionBody">
             <OperationView :operations="method.operations" />
-        </li>
-        <li>
-            <span>{{ $t('context.Reference') }}: </span>
+        </div>
+    </section>
+
+    <section class="detail-section">
+        <h3>{{ $t('context.Reference') }}</h3>
+        <div class="detail-sectionBody">
             <ReferenceList :references="method.references" />
-        </li>
-    </ul>
+        </div>
+    </section>
+
     <div class="buttonGroup">
         <button @click="this.$router.back()">
             << {{ $t('navigation.Back') }}
