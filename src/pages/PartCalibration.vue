@@ -1,47 +1,69 @@
 <template>
-<div>
-    <div class="title-component">
-        <h3>{{ $t('calibration.Calibrating Part Properties') }}</h3>
-    </div>
-    
-    <form @submit.prevent="submit">
-        <div class="form-section">
-            <label for="name">{{ $t('calibration.Name') }}: </label>
-            <input type="text" id="name" v-model="name" required />
+<div class="form-page">
+    <section class="form-headerCard">
+        <div>
+            <p class="form-eyebrow">{{ $t('calibration.Calibration') }}</p>
+            <h2>{{ $t('calibration.Calibrating Part Properties') }}</h2>
         </div>
+        <p class="form-summary">{{ $t('calibration.Form summary') }}</p>
+    </section>
 
-        <div class="form-section">
-            <label for="author">{{ $t('calibration.Author') }}: </label>
-            <input type="text" id="author" v-model="author" required />
-        </div>
+    <form class="form-layout" @submit.prevent="submit">
+        <section class="form-section calibration-stepSection">
+            <div class="calibration-stepHeader">
+                <span class="detail-chip">01</span>
+                <h3>{{ $t('calibration.Basic information') }}</h3>
+            </div>
+            <div class="calibration-grid">
+                <div>
+                    <label class="form-field-label" for="name">{{ $t('calibration.Name') }}</label>
+                    <input type="text" id="name" v-model="name" required />
+                </div>
+                <div>
+                    <label class="form-field-label" for="author">{{ $t('calibration.Author') }}</label>
+                    <input type="text" id="author" v-model="author" required />
+                </div>
+            </div>
+        </section>
 
-        <div class="form-section">
-            <label for="partID">{{ $t('calibration.Target part') }}: </label>
-            <ComboSearch inputId="partID" v-model="currentPartID" required 
-                :placeholder="$t('calibration.Search part by name')" 
-                :searchPrefix="'/api/part/view'" 
-                @selected="onPartSelected" />
-        </div>
+        <section class="form-section calibration-stepSection">
+            <div class="calibration-stepHeader">
+                <span class="detail-chip">02</span>
+                <h3>{{ $t('calibration.Select parts') }}</h3>
+            </div>
+            <div class="calibration-grid">
+                <div>
+                    <label class="form-field-label" for="partID">{{ $t('calibration.Target part') }}</label>
+                    <ComboSearch inputId="partID" v-model="currentPartID" required 
+                        :placeholder="$t('calibration.Search part by name')" 
+                        :searchPrefix="'/api/part/view'" 
+                        @selected="onPartSelected" />
+                </div>
+                <div>
+                    <label class="form-field-label" for="referencePartID">
+                        {{ $t('calibration.Reference part') }}
+                    </label>
+                    <ComboSearch inputId="referencePartID" v-model="referencePartID"
+                        :placeholder="$t('calibration.Search part by name')" 
+                        :searchPrefix="'/api/part/view'"
+                        @selected="onReferencePartSelected" />
+                </div>
+            </div>
+        </section>
 
-        <div class="form-section">
-            <label for="referencePartID">
-                {{ $t('calibration.Reference part') }}: 
-            </label>
-            <ComboSearch inputId="referencePartID" v-model="referencePartID"
-                :placeholder="$t('calibration.Search part by name')" 
-                :searchPrefix="'/api/part/view'"
-                @selected="onReferencePartSelected" />
-        </div>
-
-        <div class="form-section">
-            <label for="experimentID">
-                {{ $t('calibration.Source experiments') }}: 
+        <section class="form-section calibration-stepSection">
+            <div class="calibration-stepHeader">
+                <span class="detail-chip">03</span>
+                <h3>{{ $t('calibration.Source experiments') }}</h3>
+            </div>
+            <label class="form-field-label" for="experimentID">
+                {{ $t('calibration.Source experiments') }}
             </label>
             <ComboSearch inputId="experimentID" 
                 :placeholder="$t('calibration.Search experiment by name')" 
                 :searchPrefix="'/api/experiment/view'" required 
                 @selected="onExperimentSelected" />
-            <ul v-if="experiments.length > 0" class="list-selected">
+            <ul v-if="experiments.length > 0" class="list-selected calibration-selectionList">
                 <li v-for="experiment in experiments" :key="experiment.ID">
                     <RouterLink target="_blank"
                         :to="{name: 'experiment', params: {ID: experiment.ID}}">
@@ -54,27 +76,31 @@
                     </button>
                 </li>
             </ul>
-        </div>
+        </section>
 
-        <div class="form-section" v-show="experimentIDs.length > 0">
-            <div>{{ $t('calibration.Source measures') }}: </div>
-            <ul v-if="sourceMeasures.length > 0" class="list-selected" >
+        <section class="form-section calibration-stepSection" v-show="experimentIDs.length > 0">
+            <div class="calibration-stepHeader">
+                <span class="detail-chip">04</span>
+                <h3>{{ $t('calibration.Source measures') }}</h3>
+            </div>
+            <ul v-if="sourceMeasures.length > 0" class="list-selected calibration-optionGrid">
                 <li v-for="(name, index) in sourceMeasures" :key="index">
                     <input type="checkbox" v-model="measureSelected[name]" 
                         :id="'measure-' + index"/>
                     <label :for="'measure-' + index">{{ name }}</label>
                 </li>
             </ul>
-            <div v-else class="no-measures">
+            <div v-else class="detail-emptyState">
                 {{ $t('calibration.(No measures available)') }}
             </div>
-        </div>
+        </section>
         
-        <div class="form-section" v-if="currentPartID">
-            <div for="experimentID">
-                {{ $t('calibration.Target properties') }}: 
+        <section class="form-section calibration-stepSection" v-if="currentPartID">
+            <div class="calibration-stepHeader">
+                <span class="detail-chip">05</span>
+                <h3>{{ $t('calibration.Target properties') }}</h3>
             </div>
-            <div class="list-selected">
+            <div class="list-selected calibration-optionGrid">
                 <ul>
                     <li v-for="(name, index) in partProperties" :key="index">
                         <input type="radio" name="propertySelection" 
@@ -83,12 +109,12 @@
                             :required="!customizingProperty" />
                         <label :for="'partProperty-' + index">{{ name }}</label>
                     </li>
-                    <li>
+                    <li class="calibration-customProperty">
                         <input type="radio" name="propertySelection" 
                             @change="customizingProperty=$event.target.checked" 
                             id="partProperty-customized" />
                         <label for="partProperty-customized">
-                            {{ $t('calibration.Customized property') }}: 
+                            {{ $t('calibration.Customized property') }}
                         </label>
                         <input type="text" v-model="customizedPropertyName" 
                             id="customizedPropertyName" 
@@ -97,6 +123,10 @@
                     </li>
                 </ul>
             </div>
+        </section>
+
+        <div v-if="status" class="form-status" :class="'form-status-' + statusKind">
+            {{ status }}
         </div>
 
         <div class="buttonGroup">
@@ -108,8 +138,6 @@
             </button>
         </div>
     </form>
-
-    <div v-if="status">{{ status }}</div>
 </div>
 </template>
 
@@ -140,10 +168,15 @@ export default {
             customizingProperty: false,
             customizedPropertyName: '',
             isSubmitting: false,
-            status: ''
+            status: '',
+            statusKind: 'info'
         };
     },
     methods: {
+        setStatus(message = '', kind = 'info') {
+            this.status = message;
+            this.statusKind = kind;
+        },
         async fetchExperimentMeasures(ID) {
             try {
                 const response = 
@@ -152,6 +185,8 @@ export default {
                 this.updateExperimentMeasures();
             } catch (error) {
                 console.error('Error fetching experiment measures:', error);
+                this.setStatus(this.$t('calibration.Failed to load experiment measures'),
+                               'error');
             }
         },
         async fetchPartProperties(ID) {
@@ -161,6 +196,8 @@ export default {
                 this.partProperties = response.data.names;
             } catch (error) {
                 console.error('Error fetching experiment measures:', error);
+                this.setStatus(this.$t('calibration.Failed to load part properties'),
+                               'error');
             }
         },
         removeExperiment(ID) {
@@ -273,23 +310,24 @@ export default {
                 propertyName: propertyName
             };
             
+            this.setStatus('');
             this.isSubmitting = true;
             try {
                 const response = 
                     await axios.post('/api/calibration/calibrate', data);
                 if (response.data.message.length > 0)
-                    this.status = this.$t('calibration.Error: _message_',
-                                          {message: response.data.message});
+                    this.setStatus(this.$t('calibration.Error: _message_',
+                                           {message: response.data.message}),
+                                   'error');
                 else
-                    this.status = this.$t('calibration.Part calibrated successfully');
+                    this.setStatus(this.$t('calibration.Part calibrated successfully'),
+                                   'success');
             } catch (error) {
                 console.error('Error submitting data:', error);
-                this.status = this.$t('calibration.Failed to launch calibration');
+                this.setStatus(this.$t('calibration.Failed to launch calibration'),
+                               'error');
             }
             this.isSubmitting = false;
-
-            if (this.status)
-                alert(this.status);
         }
     },
     mounted() {

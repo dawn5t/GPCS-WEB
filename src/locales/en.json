@@ -63,7 +63,10 @@
         "Target parts": "Target parts",
         "Associated contexts": "Associated contexts",
         "Experiments": "Experiments",
+        "Basic information": "Basic information",
+        "Select parts": "Select parts",
         "Calibrating Part Properties": "Calibrating Part Properties",
+        "Form summary": "Configure the target part, source experiments, measures, and destination property before launching calibration.",
         "Target part": "Target part",
         "Reference part": "Reference part",
         "Search part by name": "Search part by name...",
@@ -77,7 +80,9 @@
         "Start calibration": "Start calibration",
         "Error: _message_": "Error: {message}",
         "Part calibrated successfully": "Part calibrated successfully!",
-        "Failed to launch calibration": "Failed to launch calibration"
+        "Failed to launch calibration": "Failed to launch calibration",
+        "Failed to load experiment measures": "Failed to load experiment measures",
+        "Failed to load part properties": "Failed to load part properties"
     },
     "context": {
         "Context": "Context",

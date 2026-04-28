@@ -947,6 +947,49 @@ a:focus-visible {
   align-items: center;
 }
 
+.calibration-stepSection {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.calibration-stepHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.calibration-stepHeader h3 {
+  margin: 0;
+}
+
+.calibration-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.calibration-selectionList,
+.calibration-optionGrid {
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.calibration-optionGrid ul {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.calibration-optionGrid li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.calibration-customProperty input[type="text"] {
+  min-width: min(100%, 16rem);
+}
+
 @media (max-width: 720px) {
   #app {
     padding-left: var(--space-3);
