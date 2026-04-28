@@ -5,9 +5,10 @@ import vue from '@vitejs/plugin-vue'
 
 // https://vite.dev/config/
 export default defineConfig(async ({ command }) => {
-  const plugins = [vue()];
+  const plugins = [vue()]
+  const enableVueDevtools = process.env.ENABLE_VUE_DEVTOOLS === 'true'
 
-  if (command === 'serve') {
+  if (command === 'serve' && enableVueDevtools) {
     const { default: vueDevTools } = await import('vite-plugin-vue-devtools')
     plugins.push(vueDevTools())
   }
@@ -20,7 +21,9 @@ export default defineConfig(async ({ command }) => {
       },
     },
     server: {
-      open: true,
+      host: '0.0.0.0',
+      port: 5173,
+      open: false,
       proxy: {
         '/api': {
           target: 'http://localhost:8000',
