@@ -990,6 +990,29 @@ a:focus-visible {
   min-width: min(100%, 16rem);
 }
 
+.advanced-page {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.advanced-pageHero,
+.advanced-pagePanel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--shadow-card);
+}
+
+.advanced-pageHero {
+  border-color: rgba(191, 208, 195, 0.9);
+  background:
+    radial-gradient(circle at top right, rgba(229, 241, 248, 0.78), transparent 28%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(243, 248, 244, 0.98) 100%);
+}
+
 @media (max-width: 720px) {
   #app {
     padding-left: var(--space-3);
@@ -1026,7 +1049,9 @@ a:focus-visible {
   .form-headerCard,
   .form-section,
   .detail-hero,
-  .detail-section {
+  .detail-section,
+  .advanced-pageHero,
+  .advanced-pagePanel {
     padding: var(--space-4);
   }
 

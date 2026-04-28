@@ -55,24 +55,22 @@ export default {
 
 <template>
 <div class="advancedSearch">
-    <div class="search-action">
-        <span>{{ $t('searchBar.Search items that satisfy all following criteria in') }}</span>
-        <span>
+    <div class="search-action advancedSearch-header">
+        <div class="advancedSearch-entityBlock">
+            <p class="form-field-label">{{ $t('searchBar.Search items that satisfy all following criteria in') }}</p>
             <select class="search-entity-select" v-model="selectedEntity"
                 @change="$emit('entityChanged')">
                 <option v-for="entity in entities" :value="entity">
                     {{ $t('searchBar.entityType.' + entity) }}
                 </option>
             </select>
-        </span>
-        <span>
-            <button class="button-search" @click="$emit('submit')">
-                {{ $t('searchBar.Search') }}
-            </button>
-        </span>
+        </div>
+        <button class="button-search" @click="$emit('submit')">
+            {{ $t('searchBar.Search') }}
+        </button>
     </div>
     
-    <div>
+    <div class="advancedSearch-criteria">
         <div class="criteria-row" v-for="(criterion, index) in searchCriteria" 
             :key="index">
             <select v-model="criterion.name" class="criteria-field">

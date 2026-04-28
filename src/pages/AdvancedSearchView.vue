@@ -1,32 +1,56 @@
 <template>
-<div>
-    <AdvancedSearchBar ref="advancedSearch" 
-        @entityChanged="onEntityChanged" @submit="search"/>
-    
+<div class="advanced-page">
+    <section class="advanced-pageHero">
+        <div>
+            <p class="detail-eyebrow">{{ $t('home.Advanced Search') }}</p>
+            <h2>{{ $t('searchBar.Advanced title') }}</h2>
+            <p class="form-summary">{{ $t('searchBar.Advanced summary') }}</p>
+        </div>
+    </section>
+
+    <section class="advanced-pagePanel">
+        <AdvancedSearchBar ref="advancedSearch" 
+            @entityChanged="onEntityChanged" @submit="search"/>
+    </section>
+
     <PaginationBar :itemCount="pagination.itemCount" :pageIndex="pageIndex" 
         :pageSize="pageSize" @changed="fetchList" />
-    
-    <table class="table-view" v-if="items">
-        <thead>
-            <tr>
-                <th v-for="field in getVisibleFields()" :key="field">
-                    {{ $t(entityType + '.' + field[0].toUpperCase() + field.slice(1)) }}
-                </th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr v-for="item in items" :key="item.ID">
-                <td class="table-column" v-for="field in getVisibleFields()" :key="field">
-                    <RouterLink v-if="field == 'ID' || field == 'name'" 
-                        :to="{name: entityType, params: {ID: item.ID}}">
-                        {{ displayedValue(item[field]) }}
-                    </RouterLink>
-                    <span v-else>{{ displayedValue(item[field]) }}</span>
-                </td>
-            </tr>
-        </tbody>
-    </table>
-    
+
+    <section class="advanced-pagePanel">
+        <div class="list-headerIntro">
+            <p class="list-eyebrow">{{ $t('searchBar.entityType.' + entityType) }}</p>
+            <h3>{{ $t('searchBar.Advanced results') }}</h3>
+            <p class="list-summary">
+                {{ $t('searchBar.List summary', { count: pagination.itemCount, shown: items ? items.length : 0 }) }}
+            </p>
+        </div>
+        <div v-if="items && items.length > 0" class="table-scroll">
+            <table class="table-view">
+                <thead>
+                    <tr>
+                        <th v-for="field in getVisibleFields()" :key="field">
+                            {{ $t(entityType + '.' + field[0].toUpperCase() + field.slice(1)) }}
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="item in items" :key="item.ID">
+                        <td class="table-column" v-for="field in getVisibleFields()" :key="field">
+                            <RouterLink v-if="field == 'ID' || field == 'name'" 
+                                :to="{name: entityType, params: {ID: item.ID}}">
+                                {{ displayedValue(item[field]) }}
+                            </RouterLink>
+                            <span v-else>{{ displayedValue(item[field]) }}</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div v-else class="list-emptyState">
+            {{ $t('searchBar.No items found') }}
+        </div>
+    </section>
+
     <PaginationBar :itemCount="pagination.itemCount" :pageIndex="pageIndex" 
         :pageSize="pageSize" @changed="fetchList" />
 </div>
@@ -40,7 +64,7 @@ import PaginationBar from '@/components/PaginationBar.vue';
 export default {
     data() {
         return {
-            items: null,
+            items: [],
             fieldMapping: {
                 context: ['ID', 'name', 'type', 'host'],
                 part: ['ID', 'name', 'functionality', 'sequence'],
@@ -50,7 +74,7 @@ export default {
             pagination: {itemCount: 0, pageIndex: 1},
             pageIndex: 1,
             pageSize: 100,
-            entityType: null
+            entityType: 'context'
         };
     },
     components: {
@@ -96,7 +120,7 @@ export default {
         },
         onEntityChanged() {
             this.entityType = this.$refs.advancedSearch.selectedEntity;
-            this.items = null;
+            this.items = [];
         }
     }
 };

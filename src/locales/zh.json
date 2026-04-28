@@ -181,6 +181,9 @@
     "searchBar": {
         "Search": "搜索",
         "Search items that satisfy all following criteria in": "搜索同时满足以下条件的",
+        "Advanced title": "通过结构化条件进行跨实体搜索",
+        "Advanced summary": "先选择实体类型，再组合多个条件，并在同一页面中查看匹配结果。",
+        "Advanced results": "搜索结果",
         "Search _entity_": "搜索{entity}...",
         "List summary": "当前显示 {shown} 条，共 {count} 条",
         "No items found": "未找到匹配的数据。",

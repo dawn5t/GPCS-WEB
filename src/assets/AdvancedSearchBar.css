@@ -3,6 +3,29 @@
     gap: 0.75rem;
 }
 
+.advancedSearch-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.78);
+}
+
+.advancedSearch-entityBlock {
+    display: grid;
+    gap: 0.5rem;
+    min-width: min(100%, 18rem);
+}
+
+.advancedSearch-criteria {
+    display: grid;
+    gap: 0.75rem;
+}
+
 .search-action {
     margin-bottom: 0.5em;
 }
@@ -12,9 +35,6 @@
 }
 
 .search-entity-select {
-    padding: 0.5em;
-    border-radius: 4px;
-    border: 1px solid #ddd;
     max-width: 100%;
 }
 
@@ -40,16 +60,17 @@
 }
 
 .button-search {
-    background-color: hsla(160, 100%, 37%, 1);
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    color: white;
-    cursor: pointer;
-    padding: 0.5em 1em;
+    min-width: 7rem;
+    padding: 0.75rem 1rem;
+    background: var(--color-brand-default);
+    border-color: var(--color-brand-default);
+    color: var(--color-text-inverse);
+    font-weight: 700;
 }
 
 .button-search:hover {
-    background-color: hsla(160, 100%, 37%, 0.5);
+    background: var(--color-brand-hover);
+    color: var(--color-text-inverse);
 }
 
 .button-criteria {
@@ -73,6 +94,10 @@
 }
 
 @media (max-width: 900px) {
+    .advancedSearch-header {
+        align-items: stretch;
+    }
+
     .criteria-row {
         flex-wrap: wrap;
     }

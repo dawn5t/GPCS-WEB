@@ -183,6 +183,9 @@
         "Search": "Search",
         "Search items that satisfy all following criteria in": 
         "Search items that satisfy all following criteria in",
+        "Advanced title": "Cross-entity search with structured filters",
+        "Advanced summary": "Choose an entity type, combine multiple criteria, and inspect matching records in a single search workspace.",
+        "Advanced results": "Search results",
         "Search _entity_": "Search {entity}...",
         "List summary": "Showing {shown} of {count} items",
         "No items found": "No matching items found.",
