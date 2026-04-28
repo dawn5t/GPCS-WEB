@@ -60,6 +60,7 @@ export default {
             showEditPanel: false,
             editingIndex: -1,
             newReference: false,
+            errorMessage: '',
             internalNamespaces: [
                 'context', 'experiment', 'method', 'part'
             ]
@@ -68,6 +69,7 @@ export default {
     emits: ['update:modelValue'],
     methods: {
         add(index = -1) {
+            this.errorMessage = '';
             this.currentReference = { 
                 type: 'DOI', namespace: '', ID: '', database: ''
             };
@@ -76,6 +78,7 @@ export default {
             this.showEditPanel = true;
         },
         edit(index) {
+            this.errorMessage = '';
             const reference = this.items[index];
             this.currentReference = {
                 type: reference.type,
@@ -107,22 +110,22 @@ export default {
             }
             if (reference.type == 'link' && !this.validateUrl(reference.link))
             {
-                alert(this.$t('referenceList.Invalid link specified'));
+                this.errorMessage = this.$t('referenceList.Invalid link specified');
                 return;
             }
             if (!(reference.namespace))
             {
-                alert(this.$t('referenceList.Namespace is required'));
+                this.errorMessage = this.$t('referenceList.Namespace is required');
                 return;
             }
             if (!(reference.ID))
             {
-                alert(this.$t('referenceList.ID is required'));
+                this.errorMessage = this.$t('referenceList.ID is required');
                 return;
             }
             if (reference.type == 'database' && !reference.database)
             {
-                alert(this.$t('referenceList.Database name is required'));
+                this.errorMessage = this.$t('referenceList.Database name is required');
                 return;
             }
 
@@ -139,6 +142,7 @@ export default {
 
             this.$emit('update:modelValue', this.items);
             this.showEditPanel = false;
+            this.errorMessage = '';
         },
         validateUrl(url) {
             try {
@@ -235,6 +239,9 @@ export default {
 </div>
 
 <form class="edit-reference" v-if="showEditPanel" @submit.prevent>
+    <div v-if="errorMessage" class="form-inlineAlert form-inlineAlert-error">
+        {{ errorMessage }}
+    </div>
     <div class="edit-reference-item">
         <label for="reference-type">{{ $t('referenceList.Type') }}: </label>
         <select id="reference-type" v-model="currentReference.type">

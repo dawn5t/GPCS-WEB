@@ -23,6 +23,8 @@ export default {
                 this.fileTypes = response.data.fileFormats;
             } catch (error) {
                 console.error('Error fetching file types:', error);
+                this.setStatus(this.$t('upload.Failed to load file type specifications'),
+                               'error');
             }
         },
         async fetchFileTemplates(fileType) {
@@ -34,6 +36,8 @@ export default {
                 this.fetchMetadataSpecs(fileType);
             } catch (error) {
                 console.error('Error fetching file templates:', error);
+                this.setStatus(this.$t('upload.Failed to load template files'),
+                               'error');
             }
         },
         async fetchMetadataSpecs(fileType) {
@@ -51,6 +55,8 @@ export default {
                     this.metadataInput.values[entry.ID] = entry.default;
             } catch (error) {
                 console.error('Error fetching metadata for ' + fileType, error);
+                this.setStatus(this.$t('upload.Failed to load metadata specifications'),
+                               'error');
             }
         },
         validate() {
@@ -60,15 +66,20 @@ export default {
             this.selectedFiles = this.$refs.fileUploader.files;
             if (this.selectedFiles.length == 0)
             {
-                alert(this.$t('upload.Please select at least one file to upload'));
+                this.setStatus(this.$t('upload.Please select at least one file to upload'),
+                               'error');
                 return;
             }
+            this.setStatus('');
             this.validateFiles(
                 this.selectedFiles,
                 this.submit,
                 (fileName) => {
-                    alert(this.$t('upload.File _fileName_ not accessible; please reselect the file to upload',
-                                  {fileName: fileName}));
+                    this.setStatus(
+                        this.$t('upload.File _fileName_ not accessible; please reselect the file to upload',
+                                {fileName: fileName}),
+                        'error'
+                    );
                 }
             );
         },
@@ -107,18 +118,19 @@ export default {
                 const response = await axios.post('/api/' + this.entityType + 
                                                   '/register', form);
                 if (response.data.message.length > 0)
-                    this.status = this.$t('upload.Error: _message_',
-                                          {message: response.data.message});
+                    this.setStatus(this.$t('upload.Error: _message_',
+                                           {message: response.data.message}),
+                                   'error');
                 else
-                    this.status = this.$t('upload.Files uploaded successfully');
+                    this.setStatus(this.$t('upload.Files uploaded successfully'),
+                                   'success');
             } catch (error) {
                 console.error('Error submitting data:', error);
-                this.status = this.$t('upload.Failed to upload files');
+                this.setStatus(this.$t('upload.Failed to upload files'),
+                               'error');
             } finally {
                 this.isSubmitting = false;
             }
-            if (this.status)
-                alert(this.status);
         }
     },
     computed: {

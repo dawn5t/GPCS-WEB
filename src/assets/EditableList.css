@@ -1,16 +1,21 @@
 .list-editable {
     display: flex;
+    align-items: flex-start;
 }
 
 .list-sidebar {
     margin-left: 0.5em;
+    display: grid;
+    gap: 0.4rem;
 }
 
 .list-editable .list-container {
-    max-height: 5em;
+    max-height: 7.5em;
     min-width: 10em;
     overflow-y: auto;
-    border: 1px solid #ccc;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.82);
 }
 
 .list-editable ul {
@@ -23,11 +28,22 @@
 }
 
 .list-editable li.selected {
-    background-color: #e0f7fa;
+    background-color: var(--color-brand-soft);
 }
 
 .list-sidebar button {
     display: block;
     line-height: 1.5em;
     min-width: 2em;
+}
+
+.list-editableDraft {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.list-editableDraft input {
+    flex: 1 1 14rem;
 }

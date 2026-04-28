@@ -54,28 +54,32 @@ export default {
 </script>
 
 <template>
-    <div class="form-file-item" v-for="(suffix, index) in fileSuffixes" :key="index">
-        <div v-if="multipleFiles">
-            <div>
-                <span>{{ $t('fileUploader.Upload _suffix_ files', {suffix: suffix}) }}:</span>
-                <span>
+    <div class="form-fileGroup">
+        <div class="form-file-item" v-for="(suffix, index) in fileSuffixes" :key="index">
+            <div v-if="multipleFiles" class="form-fileCard">
+                <div class="form-fileCardHeader">
+                    <div>
+                        <p class="form-field-label">{{ $t('fileUploader.Upload _suffix_ files', {suffix: suffix}) }}</p>
+                    </div>
                     <button class="form-file-add" @click.prevent="selectFile(index)">
                         {{ $t('fileUploader.Add files') }}
                     </button>
-                </span>
+                </div>
+                <FileSelector ref="fileSelector" :suffix="suffix" 
+                    @changed="onFileSelectorChange(index)"/>
             </div>
-            <FileSelector ref="fileSelector" :suffix="suffix" 
-                @changed="onFileSelectorChange(index)"/>
+            <div v-else class="form-fileCard">
+                <label class="form-field-label" :for="'type-' + suffix">
+                    {{ $t('fileUploader.Upload a _suffix_ file', {suffix: suffix}) }}
+                </label>
+                <input :id="'type-' + suffix" type="file" :accept="suffix" 
+                    @change="onFileChange" />
+            </div>
         </div>
-        <div v-else>
-            <label :for="'type-' + suffix">{{ $t('fileUploader.Upload a _suffix_ file', {suffix: suffix}) }}: </label>
-            <input :id="'type-' + suffix" type="file" :accept="suffix" 
-                @change="onFileChange" />
-        </div>
-        <div v-if="templates">
-            <span>{{ $t('fileUploader.Available template files') }}:</span>
-            <ul>
-                <li v-for="template in templates">
+        <div v-if="templates && templates.length > 0" class="form-templatePanel">
+            <p class="form-field-label">{{ $t('fileUploader.Available template files') }}</p>
+            <ul class="form-templateList">
+                <li v-for="template in templates" :key="template.fileName">
                     <a :href="templateUrl(template.fileName)" target="_blank">{{ template.fileName }}</a>
                     <span>: </span>
                     <span>{{ template.description }}</span>

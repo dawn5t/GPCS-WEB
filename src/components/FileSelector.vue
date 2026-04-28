@@ -2,10 +2,12 @@
 <div class="fileSelector">
     <input type="file" ref="fileInput" multiple style="display: none;"
         :accept="suffix" @change="inputFileChanged" />
-    <div v-if="files.length==0">{{ $t('fileSelector.No file selected') }}</div>
+    <div v-if="files.length==0" class="fileSelector-empty">
+        {{ $t('fileSelector.No file selected') }}
+    </div>
     <ol v-if="files.length > 0" class="fileSelector-list">
         <li v-for="(file, index) in files" :key="index" class="file-entry">
-            <span>{{ file.name }}</span>
+            <span class="fileSelector-name">{{ file.name }}</span>
             <button class="fileSelector-button-remove" 
                 @click.prevent="removeFile(index)">
                 {{ $t('fileSelector.Remove') }}

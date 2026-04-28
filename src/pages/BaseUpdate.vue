@@ -12,10 +12,21 @@ export default {
             metadataSpecs: [],
             isSubmitting: false,
             status: '',
+            statusKind: 'info',
+            validationErrors: {},
+            validationMessage: '',
             item: {}
         };
     },
     methods: {
+        resetValidationState() {
+            this.validationErrors = {};
+            this.validationMessage = '';
+        },
+        setStatus(message = '', kind = 'info') {
+            this.status = message;
+            this.statusKind = kind;
+        },
         async fetchItem() {
             try {
                 const response = await axios.get('/api/' + this.entityType + 
@@ -23,6 +34,8 @@ export default {
                 this.item = response.data;
             } catch (error) {
                 console.error('Error fetching item:', error);
+                this.setStatus(this.$t('update.Failed to load item details'),
+                               'error');
                 return;
             }
             await this.fetchMetadataSpecs();
@@ -35,6 +48,8 @@ export default {
                 this.metadataSpecs = response.data;
             } catch (error) {
                 console.error('Error fetching metadata', error);
+                this.setStatus(this.$t('update.Failed to load metadata specifications'),
+                               'error');
                 return;
             }
             if (this.metadataInput)
@@ -42,20 +57,28 @@ export default {
                     this.metadataInput.values[entry.ID] = entry.default;
         },
         validateMetadata() {
+            this.resetValidationState();
             if (!(this.metadataInput && this.metadataInput.values))
                 return false;
 
             const metadata = this.metadataInput.values;
+            let missingEntry = null;
             for (const entry of this.metadataSpecs)
             {
                 if (entry.mandatory && !metadata[entry.ID])
                 {
-                    alert(this.$t('upload.Missing mandatory field: _entryName_', 
-                                  {entryName: entry.name}));
-                    return false;
+                    this.validationErrors[entry.ID] = true;
+                    if (!missingEntry)
+                        missingEntry = entry;
                 }
             }
-            return true;
+            if (!missingEntry)
+                return true;
+
+            this.validationMessage = this.$t('upload.Missing mandatory field: _entryName_', 
+                                             {entryName: missingEntry.name});
+            this.setStatus(this.validationMessage, 'error');
+            return false;
         },
         async submit() {
             if (!this.validateMetadata())
@@ -75,18 +98,19 @@ export default {
                 const response = await axios.post('/api/' + this.entityType + 
                                                   '/update', data);
                 if (response.data.message.length > 0)
-                    this.status = this.$t('update.Error: _message_', 
-                                          {message: response.data.message});
+                    this.setStatus(this.$t('update.Error: _message_', 
+                                           {message: response.data.message}),
+                                   'error');
                 else
-                    this.status = this.$t('update.Item updated successfully');
+                    this.setStatus(this.$t('update.Item updated successfully'),
+                                   'success');
             } catch (error) {
                 console.error('Error submitting data:', error);
-                this.status = this.$t('update.Failed to update the item');
+                this.setStatus(this.$t('update.Failed to update the item'),
+                               'error');
             } finally {
                 this.isSubmitting = false;
             }
-            if (this.status)
-                alert(this.status);
         }
     },
     mounted() {

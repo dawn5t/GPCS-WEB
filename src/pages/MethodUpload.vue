@@ -1,11 +1,15 @@
 <template>
-<div>
-    <div class="title-component">
-        <h2>{{ $t('upload.Upload Experimental Method') }}</h2>
-    </div>
+<div class="form-page">
+    <section class="form-headerCard">
+        <div>
+            <p class="form-eyebrow">{{ $t('navigation.Methods') }}</p>
+            <h2>{{ $t('upload.Upload Experimental Method') }}</h2>
+        </div>
+        <p class="form-summary">{{ $t('upload.Form summary') }}</p>
+    </section>
 
     <div class="form-section" v-if="fileTypes.length > 0 && !selectedFileType">
-        <label for="file-type">{{ $t('upload.Select a file type') }}: </label>
+        <label class="form-field-label" for="file-type">{{ $t('upload.Select a file type') }}</label>
         <select id="file-type" v-model="selectedFileType">
             <option v-for="type in fileTypes" :key="type.name" :value="type.name">
                 {{ type.name == 'INPUT' ? $t('upload.(From input)') : type.name }}
@@ -13,37 +17,37 @@
         </select>
     </div>
 
-    <div v-if="selectedFileType != null">
-        <form @submit.prevent="validateMethod">
-            <div class="form-section" v-if="selectedFileType != 'INPUT'">
-                <h3>{{ $t('upload.Select the file(s) to upload') }}: </h3>
-                <FileUploader ref="fileUploader" 
-                              :fileSuffixes="defaultSuffixes" 
-                              :templates="fileTemplates" 
-                              :templateUrlPrefix="templateUrlPrefix" />
-            </div>
-            <div class="form-section">
-                <h3>{{ $t('upload.Fill the metadata for the selected file(s)') }}:</h3>
-                <MetadataInput ref="metadataInput" :specifications="metadataSpecs" 
-                    @mounted="this.metadataInput = this.$refs.metadataInput"/>
-            </div>
-            <div class="form-section" v-if="selectedFileType == 'INPUT'">
-                <h3>{{ $t('method.Operating steps') }}:</h3>
-                <OperationEdit v-model:stepList="operations" />
-            </div>
-            <div class="buttonGroup">
-                <button type="button" @click="this.$router.back()">
-                    << {{ $t('navigation.Back') }}
-                </button>
-                <button type="submit" :disabled="isSubmitting">
-                    {{ $t('upload.Submit') }}
-                </button>
-            </div>
-        </form>
-    </div>
-
-    <div v-if="status">{{ status }}</div>
-  </div>
+    <form v-if="selectedFileType != null" class="form-layout" @submit.prevent="validateMethod">
+        <div class="form-section" v-if="selectedFileType != 'INPUT'">
+            <h3>{{ $t('upload.Select the file(s) to upload') }}</h3>
+            <FileUploader ref="fileUploader" 
+                          :fileSuffixes="defaultSuffixes" 
+                          :templates="fileTemplates" 
+                          :templateUrlPrefix="templateUrlPrefix" />
+        </div>
+        <div class="form-section">
+            <h3>{{ $t('upload.Fill the metadata for the selected file(s)') }}</h3>
+            <MetadataInput ref="metadataInput" :specifications="metadataSpecs"
+                :validationErrors="validationErrors"
+                @mounted="this.metadataInput = this.$refs.metadataInput"/>
+        </div>
+        <div class="form-section" v-if="selectedFileType == 'INPUT'">
+            <h3>{{ $t('method.Operating steps') }}</h3>
+            <OperationEdit v-model:stepList="operations" />
+        </div>
+        <div v-if="status" class="form-status" :class="'form-status-' + statusKind">
+            {{ status }}
+        </div>
+        <div class="buttonGroup">
+            <button type="button" @click="this.$router.back()">
+                << {{ $t('navigation.Back') }}
+            </button>
+            <button type="submit" :disabled="isSubmitting">
+                {{ $t('upload.Submit') }}
+            </button>
+        </div>
+    </form>
+</div>
 </template>
 
 <script>
@@ -75,6 +79,8 @@ export default {
                 this.validate();
         },
         async submitMethod() {
+            if (!this.validateMetadata())
+                return;
             this.isSubmitting = true;
             
             let metadata = [];
@@ -89,16 +95,16 @@ export default {
                             operations: this.operations
             }));
             try {
-                const response = await axios.post('/api/method/register', form);
-                this.status = this.$t('upload.Item uploaded successfully');
+                await axios.post('/api/method/register', form);
+                this.setStatus(this.$t('upload.Item uploaded successfully'),
+                               'success');
             } catch (error) {
                 console.error('Error submitting data:', error);
-                this.status = this.$t('upload.Failed to upload the item');
+                this.setStatus(this.$t('upload.Failed to upload the item'),
+                               'error');
             } finally {
                 this.isSubmitting = false;
             }
-            if (this.status)
-                alert(this.status);
         }
     }
 }

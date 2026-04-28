@@ -8,10 +8,21 @@ export default {
             metadataInput: null,
             metadataSpecs: [],
             isSubmitting: false,
-            status: ''
+            status: '',
+            statusKind: 'info',
+            validationErrors: {},
+            validationMessage: ''
         };
     },
     methods: {
+        resetValidationState() {
+            this.validationErrors = {};
+            this.validationMessage = '';
+        },
+        setStatus(message = '', kind = 'info') {
+            this.status = message;
+            this.statusKind = kind;
+        },
         async fetchMetadataSpecs() {
             const config = {headers: {'Accept-Language': this.$i18n.locale}};
             const url = '/api/' + this.entityType + '/specs/metadata/';
@@ -20,6 +31,8 @@ export default {
                 this.metadataSpecs = response.data;
             } catch (error) {
                 console.error('Error fetching metadata', error);
+                this.setStatus(this.$t('upload.Failed to load metadata specifications'),
+                               'error');
                 return;
             }
             if (this.metadataInput)
@@ -27,20 +40,28 @@ export default {
                     this.metadataInput.values[entry.ID] = entry.default;
         },
         validateMetadata() {
+            this.resetValidationState();
             if (!(this.metadataInput && this.metadataInput.values))
                 return false;
             
             const metadata = this.metadataInput.values;
+            let missingEntry = null;
             for (const entry of this.metadataSpecs)
             {
                 if (entry.mandatory && !metadata[entry.ID])
                 {
-                    alert(this.$t('upload.Missing mandatory field: _entryName_', 
-                                  {entryName: entry.name}));
-                    return false;
+                    this.validationErrors[entry.ID] = true;
+                    if (!missingEntry)
+                        missingEntry = entry;
                 }
             }
-            return true;
+            if (!missingEntry)
+                return true;
+
+            this.validationMessage = this.$t('upload.Missing mandatory field: _entryName_', 
+                                             {entryName: missingEntry.name});
+            this.setStatus(this.validationMessage, 'error');
+            return false;
         },
         async submit() {}
     }

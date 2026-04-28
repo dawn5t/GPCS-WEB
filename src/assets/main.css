@@ -717,6 +717,89 @@ a:focus-visible {
   box-shadow: var(--shadow-card);
 }
 
+.form-page {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.form-headerCard {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid rgba(191, 208, 195, 0.9);
+  border-radius: calc(var(--radius-lg) + 0.1rem);
+  background:
+    radial-gradient(circle at top right, rgba(229, 241, 248, 0.78), transparent 28%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(243, 248, 244, 0.98) 100%);
+  box-shadow: var(--shadow-card);
+}
+
+.form-eyebrow {
+  color: var(--color-brand-default);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.form-headerCard h2 {
+  font-size: clamp(1.6rem, 4vw, 2.35rem);
+  font-weight: 800;
+}
+
+.form-summary {
+  color: var(--color-text-secondary);
+}
+
+.form-layout {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.form-summaryCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.form-idBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-hover);
+  font-weight: 700;
+}
+
+.form-status {
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+}
+
+.form-status-success {
+  border-color: rgba(47, 143, 98, 0.26);
+  background: rgba(217, 239, 225, 0.92);
+  color: var(--color-brand-hover);
+}
+
+.form-status-error,
+.form-inlineAlert-error {
+  border-color: rgba(203, 78, 61, 0.25);
+  background: rgba(253, 231, 228, 0.96);
+  color: #97382b;
+}
+
+.form-inlineAlert {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  margin-bottom: 0.85rem;
+}
+
 @media (max-width: 720px) {
   #app {
     padding-left: var(--space-3);
@@ -747,6 +830,11 @@ a:focus-visible {
   }
 
   .list-headerCard {
+    padding: var(--space-4);
+  }
+
+  .form-headerCard,
+  .form-section {
     padding: var(--space-4);
   }
 

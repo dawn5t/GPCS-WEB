@@ -1,13 +1,25 @@
 .fileSelector {
-    border: 1px solid #AAAAAA;
+    border: 1px dashed var(--color-border-default);
+    border-radius: var(--radius-md);
     margin: 0.25em auto;
-    padding: 0.25em 0.5em;
+    padding: 0.75rem 0.9rem;
+    background: rgba(255, 255, 255, 0.86);
 }
 
 .fileSelector-list {
     margin-left: 1em;
+    display: grid;
+    gap: 0.5rem;
 }
 
 .fileSelector-button-remove {
     margin-left: 1em;
+}
+
+.fileSelector-empty {
+    color: var(--color-text-secondary);
+}
+
+.fileSelector-name {
+    word-break: break-word;
 }

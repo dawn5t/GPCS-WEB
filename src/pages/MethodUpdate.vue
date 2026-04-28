@@ -1,23 +1,34 @@
 <template>
-<div>
-    <div class="title-component">
-        <h2>{{ $t('update.Update Experimental Method') }}</h2>
-    </div>
-
-    <form @submit.prevent="submit">
+<div class="form-page">
+    <section class="form-headerCard">
         <div>
-            <span>{{ $t('method.ID') }}: </span>
-            <span>{{ this.ID }}</span>
+            <p class="form-eyebrow">{{ $t('navigation.Methods') }}</p>
+            <h2>{{ $t('update.Update Experimental Method') }}</h2>
         </div>
-        <MetadataInput ref="metadataInput" :specifications="metadataSpecs" 
-            @mounted="metadataInput = this.$refs.metadataInput"/>
-        <div>
-            <div>{{ $t('method.Operating steps') }}:</div>
+        <p class="form-summary">{{ $t('update.Form summary') }}</p>
+    </section>
+
+    <form class="form-layout" @submit.prevent="submit">
+        <div class="form-section form-summaryCard">
+            <span class="form-field-label">{{ $t('method.ID') }}</span>
+            <span class="form-idBadge">{{ this.ID }}</span>
+        </div>
+        <div class="form-section">
+            <h3>{{ $t('upload.Fill the metadata for the selected file(s)') }}</h3>
+            <MetadataInput ref="metadataInput" :specifications="metadataSpecs"
+                :validationErrors="validationErrors"
+                @mounted="metadataInput = this.$refs.metadataInput"/>
+        </div>
+        <div class="form-section">
+            <h3>{{ $t('method.Operating steps') }}</h3>
             <OperationEdit v-model:stepList="this.item.operations" />
         </div>
-        <div>
-            <div>{{ $t('method.Reference') }}: </div>
+        <div class="form-section">
+            <h3>{{ $t('method.Reference') }}</h3>
             <ReferenceListEdit v-model="this.item.references" />
+        </div>
+        <div v-if="status" class="form-status" :class="'form-status-' + statusKind">
+            {{ status }}
         </div>
         <div class="buttonGroup">
             <button type="button" @click="this.$router.back()">
@@ -28,9 +39,7 @@
             </button>
         </div>
     </form>
-
-    <div v-if="status">{{ status }}</div>
-  </div>
+</div>
 </template>
 
 <script>
@@ -54,6 +63,8 @@ export default {
     },
     methods: {
         async submit() {
+            if (!this.validateMetadata())
+                return;
             this.isSubmitting = true;
             
             let metadata = [];
@@ -70,18 +81,19 @@ export default {
                 const response = await axios.post('/api/' + this.entityType + 
                                                   '/update', data);
                 if (response.data.message.length > 0)
-                    this.status = this.$t('update.Error: _message_', 
-                                          {message: response.data.message});
+                    this.setStatus(this.$t('update.Error: _message_', 
+                                           {message: response.data.message}),
+                                   'error');
                 else
-                    this.status = this.$t('update.Item updated successfully');
+                    this.setStatus(this.$t('update.Item updated successfully'),
+                                   'success');
             } catch (error) {
                 console.error('Error submitting data:', error);
-                this.status = this.$t('update.Failed to update the item');
+                this.setStatus(this.$t('update.Failed to update the item'),
+                               'error');
             } finally {
                 this.isSubmitting = false;
             }
-            if (this.status)
-                alert(this.status);
         }
     }
 };

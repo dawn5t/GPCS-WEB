@@ -1,43 +1,47 @@
 <template>
-<div>
-    <div class="title-component">
-        <h2>{{ $t('upload.Upload Experimental Dataset') }}</h2>
-    </div>
+<div class="form-page">
+    <section class="form-headerCard">
+        <div>
+            <p class="form-eyebrow">{{ $t('navigation.Experiments') }}</p>
+            <h2>{{ $t('upload.Upload Experimental Dataset') }}</h2>
+        </div>
+        <p class="form-summary">{{ $t('upload.Form summary') }}</p>
+    </section>
 
     <div class="form-section" v-if="fileTypes.length > 0 && !selectedFileType">
-        <label for="file-type">{{ $t('upload.Select a file type') }}: </label>
+        <label class="form-field-label" for="file-type">{{ $t('upload.Select a file type') }}</label>
         <select id="file-type" v-model="selectedFileType">
             <option v-for="type in fileTypes" :key="type.name" :value="type.name">{{ type.name }}</option>
         </select>
     </div>
 
-    <div v-if="selectedFileType">
-        <form @submit.prevent="validate">
-            <div class="form-section">
-                <h3>{{ $t('upload.Select the file(s) to upload') }}: </h3>
-                <FileUploader ref="fileUploader" 
-                              :fileSuffixes="defaultSuffixes" 
-                              :templates="fileTemplates" 
-                              :templateUrlPrefix="templateUrlPrefix" />
-            </div>
-            <div class="form-section">
-                <h3>{{ $t('upload.Fill the metadata for the selected file(s)') }}:</h3>
-                <MetadataInput ref="metadataInput" :specifications="metadataSpecs" 
-                    @mounted="this.metadataInput = this.$refs.metadataInput" />
-            </div>
-            <div class="buttonGroup">
-                <button type="button" @click="this.$router.back()">
-                    << {{ $t('navigation.Back') }}
-                </button>
-                <button type="submit" :disabled="isSubmitting">
-                    {{ $t('upload.Submit') }}
-                </button>
-            </div>
-        </form>
-    </div>
-
-    <div v-if="status">{{ status }}</div>
-  </div>
+    <form v-if="selectedFileType" class="form-layout" @submit.prevent="validate">
+        <div class="form-section">
+            <h3>{{ $t('upload.Select the file(s) to upload') }}</h3>
+            <FileUploader ref="fileUploader" 
+                          :fileSuffixes="defaultSuffixes" 
+                          :templates="fileTemplates" 
+                          :templateUrlPrefix="templateUrlPrefix" />
+        </div>
+        <div class="form-section">
+            <h3>{{ $t('upload.Fill the metadata for the selected file(s)') }}</h3>
+            <MetadataInput ref="metadataInput" :specifications="metadataSpecs"
+                :validationErrors="validationErrors"
+                @mounted="this.metadataInput = this.$refs.metadataInput" />
+        </div>
+        <div v-if="status" class="form-status" :class="'form-status-' + statusKind">
+            {{ status }}
+        </div>
+        <div class="buttonGroup">
+            <button type="button" @click="this.$router.back()">
+                << {{ $t('navigation.Back') }}
+            </button>
+            <button type="submit" :disabled="isSubmitting">
+                {{ $t('upload.Submit') }}
+            </button>
+        </div>
+    </form>
+</div>
 </template>
 
 <script>

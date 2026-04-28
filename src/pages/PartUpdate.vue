@@ -1,20 +1,31 @@
 <template>
-<div>
-    <div class="title-component">
-        <h2>{{ $t('update.Update Genetic Part') }}</h2>
-    </div>
-
-    <form @submit.prevent="submit">
+<div class="form-page">
+    <section class="form-headerCard">
         <div>
-            <span>{{ $t('part.ID') }}: </span>
-            <span>{{ this.ID }}</span>
+            <p class="form-eyebrow">{{ $t('navigation.Parts') }}</p>
+            <h2>{{ $t('update.Update Genetic Part') }}</h2>
         </div>
-        <MetadataInput ref="metadataInput" :specifications="metadataSpecs" 
-            :enumerations="metadataEnumerations" 
-            @mounted="metadataInput = this.$refs.metadataInput"/>
-        <div>
-            <div>{{ $t('part.Reference') }}: </div>
+        <p class="form-summary">{{ $t('update.Form summary') }}</p>
+    </section>
+
+    <form class="form-layout" @submit.prevent="submit">
+        <div class="form-section form-summaryCard">
+            <span class="form-field-label">{{ $t('part.ID') }}</span>
+            <span class="form-idBadge">{{ this.ID }}</span>
+        </div>
+        <div class="form-section">
+            <h3>{{ $t('upload.Fill the metadata for the selected file(s)') }}</h3>
+            <MetadataInput ref="metadataInput" :specifications="metadataSpecs" 
+                :enumerations="metadataEnumerations"
+                :validationErrors="validationErrors"
+                @mounted="metadataInput = this.$refs.metadataInput"/>
+        </div>
+        <div class="form-section">
+            <h3>{{ $t('part.Reference') }}</h3>
             <ReferenceListEdit v-model="this.item.references" />
+        </div>
+        <div v-if="status" class="form-status" :class="'form-status-' + statusKind">
+            {{ status }}
         </div>
         <div class="buttonGroup">
             <button type="button" @click="this.$router.back()">
@@ -25,9 +36,7 @@
             </button>
         </div>
     </form>
-
-    <div v-if="status">{{ status }}</div>
-  </div>
+</div>
 </template>
 
 <script>

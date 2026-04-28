@@ -1,7 +1,44 @@
-.form-metadata-item {
-    margin: 0.5em auto;
+.metadata-grid {
+    display: grid;
+    gap: 1rem;
 }
 
-.form-metadata-item input {
-    line-height: 1.5em;
+.form-metadata-item {
+    padding: 1rem;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.72);
+}
+
+.form-metadata-item-invalid {
+    border-color: #cb4e3d;
+    box-shadow: 0 0 0 2px rgba(203, 78, 61, 0.12);
+}
+
+.form-field-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-bottom: 0.35rem;
+    font-weight: 700;
+}
+
+.form-field-description {
+    margin-bottom: 0.6rem;
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+}
+
+.form-requiredMark {
+    color: #cb4e3d;
+}
+
+.form-checkboxField {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.form-checkboxField input {
+    width: auto;
 }

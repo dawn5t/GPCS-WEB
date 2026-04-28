@@ -6,18 +6,21 @@ export default {
         return {
             items: [],
             selectedIndex: null,
-    };
+            draftValue: '',
+            draftMode: 'add',
+            errorMessage: ''
+        };
     },
     props: {
         modelValue: Array
     },
     emits: ['update:modelValue'], 
     methods: {
-        addItems() {
-            let input = prompt(this.$t("editableList.Enter new items (multiple values shall be separately quoted)"));
-            input = input.trim();
+        commitDraft() {
+            let input = this.draftValue.trim();
             if (!input)
                 return;
+            this.errorMessage = '';
 
             if (input[0] == '"' && input[input.length - 1] == '"')
             {
@@ -27,30 +30,29 @@ export default {
                 for (const item of items)
                 {
                     if (this.items.includes(item))
-                        alert(this.$t('editableList.Item _item_ already exists',
-                                      {item: item}));
+                        this.errorMessage = this.$t('editableList.Item _item_ already exists',
+                                                    {item: item});
                     else
                         this.items.push(item);
                 }
+            }
+            else if (this.draftMode === 'edit' && this.selectedIndex !== null)
+            {
+                if (this.items.includes(input) && this.items[this.selectedIndex] !== input)
+                {
+                    this.errorMessage = this.$t('editableList.Item _item_ already exists', 
+                                                {item: input});
+                    return;
+                }
+                this.items[this.selectedIndex] = input;
             }
             else
                 this.items.push(input);
             
             this.selectedIndex = this.items.length - 1;
-            this.$emit('update:modelValue', this.items);
-        },
-        editItem(index) {
-            const newItem = prompt(this.$t("editableList.Edit an item"), 
-                                   this.items[index]);
-            if (!(newItem && newItem.trim()))
-                return;
-            if (this.items.includes(newItem) && this.items[index] !== newItem)
-            {
-                alert(this.$t('editableList.Item _item_ already exists', 
-                              {item: newItem}));
-                return;
-            }
-            this.items[index] = newItem;
+            this.draftValue = '';
+            this.draftMode = 'add';
+            this.errorMessage = '';
             this.$emit('update:modelValue', this.items);
         },
         parseQuotedValues(valueString) {
@@ -81,15 +83,32 @@ export default {
             {
                 this.items.splice(this.selectedIndex, 1);
                 this.selectedIndex = null;
+                this.draftValue = '';
+                this.draftMode = 'add';
                 this.$emit('update:modelValue', this.items);
             }
         },
         selectItem(index) {
             this.selectedIndex = index;
+        },
+        prepareEdit(index) {
+            this.selectedIndex = index;
+            this.draftValue = this.items[index];
+            this.draftMode = 'edit';
+        },
+        resetDraft() {
+            this.draftValue = '';
+            this.draftMode = 'add';
+            this.errorMessage = '';
         }
     }, 
     mounted() {
-        this.items = this.$props['modelValue'];
+        this.items = this.$props['modelValue'] || [];
+    },
+    watch: {
+        modelValue(newValue) {
+            this.items = newValue || [];
+        }
     }
 };
 </script>
@@ -100,17 +119,35 @@ export default {
         <ul>
         <li v-for="(item, index) in items" :key="index"
             :class="{ selected: selectedIndex === index }"
-            @click="selectItem(index)" @dblclick="editItem(index)">
+            @click="selectItem(index)" @dblclick="prepareEdit(index)">
             {{ item }}
         </li>
         </ul>
     </div>
     <div class="list-sidebar">
-        <button type="button" @click="addItems">+</button>
+        <button type="button" @click="commitDraft">+</button>
+        <button type="button" :disabled="selectedIndex == null"
+            @click="prepareEdit(selectedIndex)">
+            {{ $t('referenceList.Edit') }}
+        </button>
         <button type="button" :disabled="selectedIndex == null" 
             @click="removeItem">
             &minus;
         </button>
     </div>
+</div>
+<div v-if="errorMessage" class="form-inlineAlert form-inlineAlert-error">
+    {{ errorMessage }}
+</div>
+<div class="list-editableDraft">
+    <input type="text" v-model="draftValue"
+        :placeholder="$t(draftMode === 'edit' ? 'editableList.Edit an item' : 'editableList.Enter new items (multiple values shall be separately quoted)')"
+        @keydown.enter.prevent="commitDraft" />
+    <button type="button" @click="commitDraft">
+        {{ $t(draftMode === 'edit' ? 'referenceList.Confirm' : 'referenceList.Add') }}
+    </button>
+    <button v-if="draftMode === 'edit'" type="button" @click="resetDraft">
+        {{ $t('referenceList.Cancel') }}
+    </button>
 </div>
 </template>
