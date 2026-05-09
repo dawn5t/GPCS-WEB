@@ -3,6 +3,8 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
+const backendTarget = 'http://10.30.76.75:8009'
+
 // https://vite.dev/config/
 export default defineConfig(async ({ command }) => {
   const plugins = [vue()]
@@ -26,11 +28,11 @@ export default defineConfig(async ({ command }) => {
       open: false,
       proxy: {
         '/api': {
-          target: 'http://localhost:8000',
+          target: backendTarget,
           changeOrigin: true
         },
         '/user': {
-          target: 'http://localhost:8000',
+          target: backendTarget,
           changeOrigin: true
         }
       }
