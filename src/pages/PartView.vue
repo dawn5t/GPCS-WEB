@@ -41,9 +41,12 @@
                 :fields="propertyFields" 
                 :fieldNamePlaceholder="$t('part.(Select a property)')" 
                 @submit="search" />
-            <div v-if="hasActiveFilters" class="list-activeFilters">
-                <span>{{ $t('part.Active filters') }}</span>
-                <button type="button" @click="clearFilters">
+            <div class="list-activeFilters" :class="{ 'list-activeFilters-idle': !hasActiveFilters }">
+                <span>{{ hasActiveFilters ? $t('part.Active filters') : $t('part.All filters') }}</span>
+                <button type="button"
+                    :class="{ 'list-activeFilters-placeholderButton': !hasActiveFilters }"
+                    :disabled="!hasActiveFilters"
+                    @click="clearFilters">
                     {{ $t('part.Clear filters') }}
                 </button>
             </div>

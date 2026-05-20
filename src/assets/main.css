@@ -76,6 +76,7 @@ main {
 .app-main {
   display: grid;
   gap: var(--space-5);
+  width: 100%;
 }
 
 a,
@@ -515,6 +516,7 @@ a:focus-visible {
 .list-page {
   display: grid;
   gap: var(--space-4);
+  width: 100%;
 }
 
 .list-headerCard {
@@ -597,12 +599,21 @@ a:focus-visible {
   font-size: 0.95rem;
 }
 
+.list-activeFilters-idle {
+  color: var(--color-text-secondary);
+}
+
 .list-activeFilters button {
   width: auto;
   margin: 0;
   padding: 0.45rem 0.8rem;
   border-radius: var(--radius-pill);
   font-size: 0.9rem;
+}
+
+.list-activeFilters-placeholderButton {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .list-tableSection {
