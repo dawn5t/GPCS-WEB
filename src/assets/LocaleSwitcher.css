@@ -1,8 +1,10 @@
 .dropdown {
+    display: inline-block;
     position: relative;
 }
 
-.dropdown:hover .dropdown-menu {
+.dropdown:hover .dropdown-menu,
+.dropdown:focus-within .dropdown-menu {
     visibility: visible;
     opacity: 1;
     transform: translate(-50%, 0);
@@ -10,8 +12,10 @@
 
 .dropdown-menu {
     left: 50%;
-    margin-top: 0.5em;
+    margin: 0;
+    padding: 0.35rem 0 0;
     position: absolute;
+    top: 100%;
     transform: translate(-50%, 0.4rem);
     visibility: hidden;
     opacity: 0;
