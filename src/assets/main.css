@@ -381,7 +381,7 @@ a:focus-visible {
   margin: 0;
 }
 
-.menu li a {
+.menu li a:not(.home-card) {
   display: block;
   width: 100%;
   padding: 1rem 1.1rem;
@@ -393,7 +393,7 @@ a:focus-visible {
   font-weight: 600;
 }
 
-.menu li a:hover {
+.menu li a:not(.home-card):hover {
   border-color: var(--color-brand-default);
   background: linear-gradient(180deg, var(--color-bg-surface) 0%, var(--color-brand-soft) 100%);
 }
