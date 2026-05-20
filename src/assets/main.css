@@ -647,6 +647,27 @@ a:focus-visible {
   pointer-events: none;
 }
 
+.context-facetPanel {
+  gap: var(--space-4);
+}
+
+.context-filterGroup {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.context-filterLabel {
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.context-facetList {
+  justify-content: flex-start;
+  margin: 0;
+}
+
 .list-tableSection {
   display: grid;
   gap: var(--space-3);

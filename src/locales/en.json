@@ -104,6 +104,11 @@
         "Host": "Host",
         "Features": "Features",
         "Reference": "Reference",
+        "Filter by type": "Filter by type",
+        "Filter by host": "Filter by host",
+        "Active filters": "Active filters applied",
+        "All filters": "Showing all results",
+        "Clear filters": "Clear filters",
         "Upload": "Upload"
     },
     "experiment": {
