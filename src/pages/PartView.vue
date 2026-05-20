@@ -41,6 +41,12 @@
                 :fields="propertyFields" 
                 :fieldNamePlaceholder="$t('part.(Select a property)')" 
                 @submit="search" />
+            <div v-if="hasActiveFilters" class="list-activeFilters">
+                <span>{{ $t('part.Active filters') }}</span>
+                <button type="button" @click="clearFilters">
+                    {{ $t('part.Clear filters') }}
+                </button>
+            </div>
         </div>
     </section>
 
@@ -48,40 +54,28 @@
         :pageSize="pageSize" @changed="fetchList" />
 
     <section class="list-tableSection">
-        <div v-if="hasItems" class="table-scroll">
-            <table class="table-view">
-            <thead>
-                <tr>
-                    <th>{{ $t('part.ID') }}</th>
-                    <th>{{ $t('part.Name') }}</th>
-                    <th>{{ $t('part.Functionality') }}</th>
-                    <th>{{ $t('part.Sequence') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr v-for="part in items" :key="part.ID">
-                    <td>
-                        <RouterLink :to="{name: 'part', params: {ID: part.ID}}">
-                        {{ part.ID }}
+        <div v-if="hasItems" class="catalog-list">
+            <article v-for="part in items" :key="part.ID" class="catalog-card">
+                <div class="catalog-cardMain">
+                    <div class="catalog-cardTitleRow">
+                        <RouterLink class="catalog-cardTitle" :to="{name: 'part', params: {ID: part.ID}}">
+                            {{ part.name }}
                         </RouterLink>
-                    </td>
-                    <td>
-                        <RouterLink :to="{name: 'part', params: {ID: part.ID}}">
-                        {{ part.name }}
-                        </RouterLink>
-                    </td>
-                    <td>{{ part.functionality }}</td>
-                    <td>
-                        <span class="sequence sequence-list">
-                            <span>{{ part.sequence.substring(0, 80) }}</span>
-                            <RouterLink v-if="part.sequence.length > 80" 
-                                        :to="{name: 'part', params: {ID: part.ID}}" 
-                                        title="View more">...</RouterLink>
-                        </span>
-                    </td>
-                </tr>
-            </tbody>
-            </table>
+                        <span class="catalog-id">{{ $t('part.ID') }} {{ part.ID }}</span>
+                    </div>
+                    <div class="catalog-cardMeta">
+                        <span class="catalog-typeBadge">{{ displayedPartType(part.functionality || 'Other') }}</span>
+                        <span>{{ $t('part.Sequence length', { count: sequenceLength(part) }) }}</span>
+                    </div>
+                    <div class="catalog-sequenceBlock">
+                        <span class="catalog-sectionLabel">{{ $t('part.Sequence preview') }}</span>
+                        <span class="sequence sequence-list">{{ sequencePreview(part) }}</span>
+                    </div>
+                </div>
+                <RouterLink class="catalog-cardAction" :to="{name: 'part', params: {ID: part.ID}}">
+                    {{ $t('part.View details') }}
+                </RouterLink>
+            </article>
         </div>
         <div v-else class="list-emptyState">
             {{ $t('searchBar.No items found') }}
@@ -152,6 +146,9 @@ export default {
             if (this.searchBar)
                 return this.searchBar.selectedField;
             return '';
+        },
+        hasActiveFilters() {
+            return Boolean(this.filter || this.extraParameters['propertyFilter']);
         }
     },
     methods: {
@@ -165,6 +162,32 @@ export default {
             searchBar.selectedField = filter.field;
             searchBar.searchText = filter.value;
             this.search();
+        },
+        sequenceLength(part) {
+            if (!(part && part.sequence))
+                return 0;
+            return part.sequence.length;
+        },
+        sequencePreview(part) {
+            if (!(part && part.sequence))
+                return '';
+            if (part.sequence.length <= 120)
+                return part.sequence;
+            return part.sequence.substring(0, 120) + '...';
+        },
+        async clearFilters() {
+            if (this.searchBar)
+            {
+                this.searchBar.selectedField = 'name';
+                this.searchBar.searchText = '';
+                this.searchBar.validateInput();
+            }
+            if (this.$refs.advancedFilter)
+                this.$refs.advancedFilter.searchCriteria = [{name: '', operator: '=', value: ''}];
+            this.filter = '';
+            this.extraParameters['propertyFilter'] = '';
+            this.pageIndex = 1;
+            await this.fetchList(this.pageIndex);
         },
         async search() {
             let filter = this.getFilterString();

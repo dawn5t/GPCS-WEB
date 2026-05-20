@@ -39,6 +39,11 @@
             "Terminator": "终止子"
         },
         "Sequence": "序列",
+        "Sequence length": "{count} bp",
+        "Sequence preview": "序列摘要",
+        "View details": "查看详情",
+        "Active filters": "当前已应用筛选条件",
+        "Clear filters": "清除筛选",
         "Property": "属性",
         "properties": {
             "Quantity": "物理量",

@@ -40,6 +40,11 @@
             "Other": "Other"
         },
         "Sequence": "Sequence",
+        "Sequence length": "{count} bp",
+        "Sequence preview": "Sequence preview",
+        "View details": "View details",
+        "Active filters": "Active filters applied",
+        "Clear filters": "Clear filters",
         "Property": "Property",
         "properties": {
             "Quantity": "Quantity",
