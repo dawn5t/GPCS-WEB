@@ -17,6 +17,7 @@ export default {
     methods: {
         changeLocale(locale) {
             this.$i18n.locale = locale;
+            document.activeElement?.blur?.();
         }
     }
 }
