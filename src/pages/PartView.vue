@@ -111,6 +111,8 @@ export default {
             entityType: 'part',
             entityLabelKey: 'navigation.Parts',
             activePresetFilter: null,
+            partPresetFilterBatchSize: 4,
+            partPresetFilterCache: {},
             partPresetFilterFetchPageLimit: 60,
             pageSize: 20,
             operatorMap: {
@@ -258,23 +260,46 @@ export default {
             }
         },
         async fetchPresetFilterPages() {
+            const cacheKey = [
+                this.filter,
+                this.extraParameters['propertyFilter'] || '',
+                this.pageSize
+            ].join('::');
+            if (this.partPresetFilterCache[cacheKey])
+                return this.partPresetFilterCache[cacheKey];
+
             const collectedItems = [];
-            for (let pageIndex = 1; pageIndex <= this.partPresetFilterFetchPageLimit; pageIndex++)
+            for (let pageStart = 1; pageStart <= this.partPresetFilterFetchPageLimit;
+                 pageStart += this.partPresetFilterBatchSize)
             {
-                const response = await axios.get('/api/part/view', {
-                    params: {
-                        filter: this.filter,
-                        pageIndex: pageIndex,
-                        pageSize: this.pageSize,
-                        propertyFilter: this.extraParameters['propertyFilter'] || ''
-                    }
-                });
-                const items = response.data.items || [];
-                collectedItems.push(...items);
-                if (items.length < this.pageSize)
+                const pageEnd = Math.min(pageStart + this.partPresetFilterBatchSize - 1,
+                                         this.partPresetFilterFetchPageLimit);
+                const requests = [];
+                for (let pageIndex = pageStart; pageIndex <= pageEnd; pageIndex++)
+                    requests.push(this.fetchPresetFilterPage(pageIndex));
+
+                const pageItems = await Promise.all(requests);
+                const lastPageIndex = pageItems.findIndex(items => items.length < this.pageSize);
+                const pagesToAppend = lastPageIndex >= 0 ?
+                                      pageItems.slice(0, lastPageIndex + 1) :
+                                      pageItems;
+                pagesToAppend.forEach(items => collectedItems.push(...items));
+                if (lastPageIndex >= 0)
                     break;
             }
+            this.partPresetFilterCache[cacheKey] = collectedItems;
             return collectedItems;
+        },
+        async fetchPresetFilterPage(pageIndex) {
+            const response = await axios.get('/api/part/view', {
+                params: {
+                    filter: this.filter,
+                    pageIndex: pageIndex,
+                    pageSize: this.pageSize,
+                    propertyFilter: this.extraParameters['propertyFilter'] || ''
+                }
+            });
+            return response.data.items || [];
         },
         searchBarMatchesPresetFilter() {
             if (!this.activePresetFilter || !this.searchBar)
