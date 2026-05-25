@@ -39,6 +39,12 @@ export default {
                 this.pagination = response.data.pagination;
                 this.pageIndex = pageIndex;
             } catch (error) {
+                if (requestSequence == this.fetchSequence)
+                {
+                    this.items = [];
+                    this.pagination = {itemCount: 0, pageIndex: pageIndex};
+                    this.pageIndex = pageIndex;
+                }
                 console.error('Error fetching items:', error);
             }
         },

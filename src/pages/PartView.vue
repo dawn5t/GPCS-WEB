@@ -119,22 +119,26 @@ export default {
                 {
                     name: 'Promoter',
                     field: 'functionality', 
-                    value: 'promoter'
+                    value: 'Promoter',
+                    operator: '='
                 },
                 {
                     name: 'Ribosome binding site',
                     field: 'functionality', 
-                    value: 'RBS'
+                    value: 'RBS',
+                    operator: '='
                 },
                 {
                     name: 'Coding sequence',
                     field: 'functionality', 
-                    value: 'CDS'
+                    value: 'CDS',
+                    operator: '='
                 },
                 {
                     name: 'Terminator',
                     field: 'functionality', 
-                    value: 'terminator'
+                    value: 'Terminator',
+                    operator: '='
                 }
             ]
         }
@@ -157,15 +161,18 @@ export default {
     },
     methods: {
         isPresetFilterActive(filter) {
-            return this.searchBar &&
-                   this.searchBar.selectedField === filter.field &&
-                   this.searchBar.searchText === filter.value;
+            return this.filter === this.getPresetFilterString(filter);
         },
-        setFilterAndSearch(filter) {
+        async setFilterAndSearch(filter) {
             const searchBar = this.$refs.searchBar;
             searchBar.selectedField = filter.field;
             searchBar.searchText = filter.value;
-            this.search();
+            searchBar.validateInput();
+            await this.applySearch(this.getPresetFilterString(filter));
+        },
+        getPresetFilterString(filter) {
+            const operator = filter.operator || this.operatorMap[filter.field] || '=';
+            return filter.field + operator + filter.value;
         },
         sequenceLength(part) {
             if (!(part && part.sequence))
@@ -195,6 +202,9 @@ export default {
         },
         async search() {
             let filter = this.getFilterString();
+            await this.applySearch(filter);
+        },
+        async applySearch(filter) {
             let propertyFilter = '';
             if (this.propertFilterEnabled)
                 propertyFilter = this.$refs.advancedFilter.buildFilter();
