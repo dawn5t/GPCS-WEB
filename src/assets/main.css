@@ -898,6 +898,33 @@ a:focus-visible {
   box-shadow: var(--shadow-card);
 }
 
+.form-stepSection {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.form-stepHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.form-stepHeader h3 {
+  margin: 0;
+}
+
+.form-stepIndex {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-default);
+  color: var(--color-text-inverse);
+  font-weight: 800;
+}
+
 .form-page {
   display: grid;
   gap: var(--space-4);

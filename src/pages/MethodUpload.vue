@@ -8,9 +8,14 @@
         <p class="form-summary">{{ $t('upload.Form summary') }}</p>
     </section>
 
-    <div class="form-section" v-if="fileTypes.length > 0 && !selectedFileType">
+    <div class="form-section form-stepSection" v-if="fileTypes.length > 0">
+        <div class="form-stepHeader">
+            <span class="form-stepIndex">1</span>
+            <h3>{{ $t('upload.Select a file type') }}</h3>
+        </div>
         <label class="form-field-label" for="file-type">{{ $t('upload.Select a file type') }}</label>
         <select id="file-type" v-model="selectedFileType">
+            <option :value="null" disabled>{{ $t('upload.Select a file type') }}</option>
             <option v-for="type in fileTypes" :key="type.name" :value="type.name">
                 {{ type.name == 'INPUT' ? $t('upload.(From input)') : type.name }}
             </option>
@@ -18,21 +23,31 @@
     </div>
 
     <form v-if="selectedFileType != null" class="form-layout" @submit.prevent="validateMethod">
-        <div class="form-section" v-if="selectedFileType != 'INPUT'">
-            <h3>{{ $t('upload.Select the file(s) to upload') }}</h3>
+        <div class="form-section form-stepSection" v-if="selectedFileType != 'INPUT'">
+            <div class="form-stepHeader">
+                <span class="form-stepIndex">2</span>
+                <h3>{{ $t('upload.Select the file(s) to upload') }}</h3>
+            </div>
             <FileUploader ref="fileUploader" 
                           :fileSuffixes="defaultSuffixes" 
                           :templates="fileTemplates" 
                           :templateUrlPrefix="templateUrlPrefix" />
         </div>
-        <div class="form-section">
-            <h3>{{ $t('upload.Fill the metadata for the selected file(s)') }}</h3>
+        <div class="form-section form-stepSection">
+            <div class="form-stepHeader">
+                <span class="form-stepIndex">{{ selectedFileType == 'INPUT' ? 2 : 3 }}</span>
+                <h3>{{ $t('upload.Fill the metadata for the selected file(s)') }}</h3>
+            </div>
             <MetadataInput ref="metadataInput" :specifications="metadataSpecs"
                 :validationErrors="validationErrors"
+                :collapseOptional="true"
                 @mounted="this.metadataInput = this.$refs.metadataInput"/>
         </div>
-        <div class="form-section" v-if="selectedFileType == 'INPUT'">
-            <h3>{{ $t('method.Operating steps') }}</h3>
+        <div class="form-section form-stepSection" v-if="selectedFileType == 'INPUT'">
+            <div class="form-stepHeader">
+                <span class="form-stepIndex">3</span>
+                <h3>{{ $t('method.Operating steps') }}</h3>
+            </div>
             <OperationEdit v-model:stepList="operations" />
         </div>
         <div v-if="status" class="form-status" :class="'form-status-' + statusKind">

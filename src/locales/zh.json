@@ -239,6 +239,8 @@
         "(From input)": "（直接输入）",
         "Select the file(s) to upload": "请选择要上传的文件",
         "Fill the metadata for the selected file(s)": "请填写所需上传文件的附加信息",
+        "Optional metadata": "可选附加信息",
+        "Optional metadata description": "需要时展开填写",
         "Form summary": "按下方步骤完成文件类型选择、metadata 填写与最终提交。",
         "Boolean field enabled": "启用",
         "Submit": "提交",

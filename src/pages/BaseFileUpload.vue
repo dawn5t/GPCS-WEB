@@ -27,20 +27,20 @@ export default {
                                'error');
             }
         },
-        async fetchFileTemplates(fileType) {
+        async fetchFileTemplates(fileType, preserveValues = false) {
             const config = {headers: {'Accept-Language': this.$i18n.locale}};
             const url = '/api/' + this.entityType + '/templates/' + fileType;
             try {
                 const response = await axios.get(url, config);
                 this.fileTemplates = response.data;
-                this.fetchMetadataSpecs(fileType);
+                this.fetchMetadataSpecs(fileType, preserveValues);
             } catch (error) {
                 console.error('Error fetching file templates:', error);
                 this.setStatus(this.$t('upload.Failed to load template files'),
                                'error');
             }
         },
-        async fetchMetadataSpecs(fileType) {
+        async fetchMetadataSpecs(fileType, preserveValues = false) {
             if (fileType == null)
                 return;
             if (!this.metadataInput)
@@ -52,7 +52,11 @@ export default {
                 const response = await axios.get(url, config);
                 this.metadataSpecs = response.data;
                 for (const entry of this.metadataSpecs)
+                {
+                    if (preserveValues && entry.ID in this.metadataInput.values)
+                        continue;
                     this.metadataInput.values[entry.ID] = entry.default;
+                }
             } catch (error) {
                 console.error('Error fetching metadata for ' + fileType, error);
                 this.setStatus(this.$t('upload.Failed to load metadata specifications'),
@@ -165,6 +169,13 @@ export default {
                 this.selectedFiles = [];
                 this.status = '';
             }
+        },
+        '$i18n.locale'(newVal, oldVal) {
+            if (newVal === oldVal || !this.selectedFileType)
+                return;
+            this.resetValidationState();
+            this.setStatus('');
+            this.fetchFileTemplates(this.selectedFileType, true);
         }
     }
 };
