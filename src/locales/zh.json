@@ -39,6 +39,12 @@
             "Terminator": "终止子"
         },
         "Sequence": "序列",
+        "Sequence length": "{count} bp",
+        "Sequence preview": "序列摘要",
+        "View details": "查看详情",
+        "Active filters": "当前已应用筛选条件",
+        "All filters": "当前显示全部结果",
+        "Clear filters": "清除筛选",
         "Property": "属性",
         "properties": {
             "Quantity": "物理量",
@@ -97,6 +103,11 @@
         "Host": "宿主",
         "Features": "特征",
         "Reference": "参考资料",
+        "Filter by type": "按类别筛选",
+        "Filter by host": "按宿主筛选",
+        "Active filters": "当前已应用筛选条件",
+        "All filters": "当前显示全部结果",
+        "Clear filters": "清除筛选",
         "Upload": "上传"
     },
     "experiment": {
@@ -228,6 +239,8 @@
         "(From input)": "（直接输入）",
         "Select the file(s) to upload": "请选择要上传的文件",
         "Fill the metadata for the selected file(s)": "请填写所需上传文件的附加信息",
+        "Optional metadata": "可选附加信息",
+        "Optional metadata description": "需要时展开填写",
         "Form summary": "按下方步骤完成文件类型选择、metadata 填写与最终提交。",
         "Boolean field enabled": "启用",
         "Submit": "提交",

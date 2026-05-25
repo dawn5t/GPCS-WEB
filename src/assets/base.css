@@ -69,6 +69,8 @@ body {
   background:
     radial-gradient(circle at top, rgba(217, 239, 225, 0.75), transparent 30%),
     linear-gradient(180deg, #f7faf7 0%, var(--color-bg-canvas) 100%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
   color: var(--color-text-primary);
   line-height: 1.6;
   font-family: var(--font-family-sans);

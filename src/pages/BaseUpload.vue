@@ -23,7 +23,7 @@ export default {
             this.status = message;
             this.statusKind = kind;
         },
-        async fetchMetadataSpecs() {
+        async fetchMetadataSpecs(preserveValues = false) {
             const config = {headers: {'Accept-Language': this.$i18n.locale}};
             const url = '/api/' + this.entityType + '/specs/metadata/';
             try {
@@ -37,7 +37,11 @@ export default {
             }
             if (this.metadataInput)
                 for (const entry of this.metadataSpecs)
+                {
+                    if (preserveValues && entry.ID in this.metadataInput.values)
+                        continue;
                     this.metadataInput.values[entry.ID] = entry.default;
+                }
         },
         validateMetadata() {
             this.resetValidationState();
@@ -64,6 +68,15 @@ export default {
             return false;
         },
         async submit() {}
+    },
+    watch: {
+        '$i18n.locale'(newVal, oldVal) {
+            if (newVal === oldVal || !this.metadataInput)
+                return;
+            this.resetValidationState();
+            this.setStatus('');
+            this.fetchMetadataSpecs(true);
+        }
     }
 };
 </script>

@@ -3,6 +3,33 @@
     gap: 1rem;
 }
 
+.metadata-optionalGroup {
+    margin-top: 1rem;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    background: rgba(246, 250, 247, 0.78);
+}
+
+.metadata-optionalGroup summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.9rem 1rem;
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.metadata-optionalGroup summary span:last-child {
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.metadata-optionalGroup .metadata-grid {
+    padding: 0 1rem 1rem;
+}
+
 .form-metadata-item {
     padding: 1rem;
     border: 1px solid var(--color-border-soft);

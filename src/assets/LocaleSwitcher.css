@@ -1,6 +1,7 @@
 .dropdown {
     display: inline-block;
     position: relative;
+    z-index: 60;
 }
 
 .dropdown:hover .dropdown-menu,
@@ -22,7 +23,7 @@
     transition:
         opacity var(--transition-fast),
         transform var(--transition-fast);
-    z-index: 20;
+    z-index: 70;
 }
 
 .dropdown-menu li {

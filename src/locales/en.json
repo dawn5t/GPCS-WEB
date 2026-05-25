@@ -40,6 +40,12 @@
             "Other": "Other"
         },
         "Sequence": "Sequence",
+        "Sequence length": "{count} bp",
+        "Sequence preview": "Sequence preview",
+        "View details": "View details",
+        "Active filters": "Active filters applied",
+        "All filters": "Showing all results",
+        "Clear filters": "Clear filters",
         "Property": "Property",
         "properties": {
             "Quantity": "Quantity",
@@ -98,6 +104,11 @@
         "Host": "Host",
         "Features": "Features",
         "Reference": "Reference",
+        "Filter by type": "Filter by type",
+        "Filter by host": "Filter by host",
+        "Active filters": "Active filters applied",
+        "All filters": "Showing all results",
+        "Clear filters": "Clear filters",
         "Upload": "Upload"
     },
     "experiment": {
@@ -230,6 +241,8 @@
         "(From input)": "(From input)",
         "Select the file(s) to upload": "Select the file(s) to upload",
         "Fill the metadata for the selected file(s)": "Fill the metadata for the selected file(s)",
+        "Optional metadata": "Optional metadata",
+        "Optional metadata description": "Expand only when needed",
         "Form summary": "Complete the required steps below, check the metadata, and submit from the final action area.",
         "Boolean field enabled": "Enabled",
         "Submit": "Submit",
