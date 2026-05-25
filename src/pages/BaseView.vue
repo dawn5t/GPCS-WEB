@@ -12,6 +12,7 @@ export default {
             pagination: {itemCount: 0, pageIndex: 1}, 
             pageIndex: 1,
             pageSize: 100,
+            fetchSequence: 0,
             searchBar: null
         };
     },
@@ -20,6 +21,7 @@ export default {
     },
     methods: {
         async fetchList(pageIndex = 1) {
+            const requestSequence = ++this.fetchSequence;
             let params = {
                 filter: this.filter, 
                 pageIndex: pageIndex, 
@@ -31,6 +33,8 @@ export default {
             const url = '/api/' + this.entityType + '/view';
             try {
                 const response = await axios.get(url, {params: params});
+                if (requestSequence != this.fetchSequence)
+                    return;
                 this.items = response.data.items;
                 this.pagination = response.data.pagination;
                 this.pageIndex = pageIndex;

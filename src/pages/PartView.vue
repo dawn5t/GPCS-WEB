@@ -109,6 +109,7 @@ export default {
         return {
             entityType: 'part',
             entityLabelKey: 'navigation.Parts',
+            pageSize: 20,
             operatorMap: {
                 ID: '=', name: '#', functionality: '#', sequence: '#'
             },
