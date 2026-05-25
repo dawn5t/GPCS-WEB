@@ -19,6 +19,8 @@ main {
 .app-header {
   display: grid;
   gap: var(--space-4);
+  position: relative;
+  z-index: 50;
 }
 
 .app-brandPanel {
@@ -249,6 +251,8 @@ a:focus-visible {
 
 .navigation {
   margin-bottom: var(--space-6);
+  position: relative;
+  z-index: 55;
 }
 
 .navigation ul {
