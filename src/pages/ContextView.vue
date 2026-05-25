@@ -51,6 +51,9 @@
                     {{ $t('context.Clear filters') }}
                 </button>
             </div>
+            <p v-if="facetResultsMayBeIncomplete" class="list-filterNotice">
+                {{ $t('context.Filter results may be incomplete') }}
+            </p>
         </div>
     </section>
 
@@ -114,6 +117,7 @@ export default {
             entityLabelKey: 'navigation.Contexts',
             contextFetchSequence: 0,
             contextFilterFetchPageLimit: 50,
+            facetResultsMayBeIncomplete: false,
             contextTypeOptions: ['replication', 'transcription', 'tranlsation', 'other'],
             hostOptions: [],
             lastFilterKey: '',
@@ -163,9 +167,11 @@ export default {
             try {
                 if (usesLocalFacetPagination)
                 {
-                    const responseItems = await this.fetchContextPages(this.filter);
+                    const response = await this.fetchContextPages(this.filter);
                     if (requestSequence != this.contextFetchSequence)
                         return;
+                    const responseItems = response.items;
+                    this.facetResultsMayBeIncomplete = response.truncated;
                     this.mergeFacetOptions(responseItems);
                     const filteredItems = responseItems.filter(item => this.matchesFacetFilters(item));
                     const startIndex = (pageIndex - 1) * this.pageSize;
@@ -181,6 +187,7 @@ export default {
                     if (requestSequence != this.contextFetchSequence)
                         return;
                     const responseItems = response.data.items || [];
+                    this.facetResultsMayBeIncomplete = false;
                     this.mergeFacetOptions(responseItems);
                     this.items = responseItems;
                     this.pagination = response.data.pagination;
@@ -191,6 +198,7 @@ export default {
                 {
                     this.items = [];
                     this.pagination = {itemCount: 0, pageIndex: pageIndex};
+                    this.facetResultsMayBeIncomplete = false;
                     this.pageIndex = pageIndex;
                 }
                 console.error('Error fetching contexts:', error);
@@ -198,14 +206,15 @@ export default {
         },
         async loadFacetOptions() {
             try {
-                const items = await this.fetchContextPages('');
-                this.mergeFacetOptions(items);
+                const response = await this.fetchContextPages('');
+                this.mergeFacetOptions(response.items);
             } catch (error) {
                 console.error('Error loading context filter options:', error);
             }
         },
         async fetchContextPages(filter) {
             const collectedItems = [];
+            let truncated = false;
             for (let pageIndex = 1; pageIndex <= this.contextFilterFetchPageLimit; pageIndex++)
             {
                 const response = await axios.get('/api/context/view', {
@@ -222,8 +231,10 @@ export default {
                     break;
                 if (itemCount && collectedItems.length >= itemCount)
                     break;
+                if (pageIndex == this.contextFilterFetchPageLimit)
+                    truncated = true;
             }
-            return collectedItems;
+            return {items: collectedItems, truncated: truncated};
         },
         mergeFacetOptions(items) {
             const types = new Set(this.contextTypeOptions);
@@ -283,6 +294,7 @@ export default {
             this.selectedHosts = [];
             this.filter = '';
             this.lastFilterKey = '';
+            this.facetResultsMayBeIncomplete = false;
             this.pageIndex = 1;
             await this.fetchList(this.pageIndex);
         },

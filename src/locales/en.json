@@ -108,6 +108,7 @@
         "Filter by host": "Filter by host",
         "Active filters": "Active filters applied",
         "All filters": "Showing all results",
+        "Filter results may be incomplete": "The frontend loading limit was reached, so the current filtered results may be incomplete. Narrow the search or add backend support for combined filters.",
         "Clear filters": "Clear filters",
         "Upload": "Upload"
     },

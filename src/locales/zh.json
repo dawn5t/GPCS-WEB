@@ -107,6 +107,7 @@
         "Filter by host": "按宿主筛选",
         "Active filters": "当前已应用筛选条件",
         "All filters": "当前显示全部结果",
+        "Filter results may be incomplete": "筛选数据已达到前端加载上限，当前结果可能不完整。请缩小搜索条件或联系后端支持组合筛选。",
         "Clear filters": "清除筛选",
         "Upload": "上传"
     },
