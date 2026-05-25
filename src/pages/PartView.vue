@@ -92,6 +92,7 @@
 
 <script>
 import AdvancedFilter from '@/components/AdvancedFilter.vue';
+import axios from 'axios';
 import BaseView from './BaseView.vue';
 import IconFilter from '@/components/icons/IconFilter.vue';
 import PaginationBar from '@/components/PaginationBar.vue';
@@ -109,6 +110,8 @@ export default {
         return {
             entityType: 'part',
             entityLabelKey: 'navigation.Parts',
+            activePresetFilter: null,
+            partPresetFilterFetchPageLimit: 60,
             pageSize: 20,
             operatorMap: {
                 ID: '=', name: '#', functionality: '#', sequence: '#'
@@ -168,6 +171,7 @@ export default {
             searchBar.selectedField = filter.field;
             searchBar.searchText = filter.value;
             searchBar.validateInput();
+            this.activePresetFilter = filter;
             await this.applySearch(this.getPresetFilterString(filter));
         },
         getPresetFilterString(filter) {
@@ -195,13 +199,18 @@ export default {
             }
             if (this.$refs.advancedFilter)
                 this.$refs.advancedFilter.searchCriteria = [{name: '', operator: '=', value: ''}];
+            this.activePresetFilter = null;
             this.filter = '';
             this.extraParameters['propertyFilter'] = '';
             this.pageIndex = 1;
             await this.fetchList(this.pageIndex);
         },
         async search() {
-            let filter = this.getFilterString();
+            if (!this.searchBarMatchesPresetFilter())
+                this.activePresetFilter = null;
+            let filter = this.activePresetFilter ?
+                         this.getPresetFilterString(this.activePresetFilter) :
+                         this.getFilterString();
             await this.applySearch(filter);
         },
         async applySearch(filter) {
@@ -216,6 +225,62 @@ export default {
             this.pageIndex = 1;
             this.extraParameters['propertyFilter'] = propertyFilter;
             await this.fetchList(this.pageIndex);
+        },
+        async fetchList(pageIndex = 1) {
+            if (!this.activePresetFilter ||
+                this.filter !== this.getPresetFilterString(this.activePresetFilter))
+            {
+                await BaseView.methods.fetchList.call(this, pageIndex);
+                return;
+            }
+
+            const requestSequence = ++this.fetchSequence;
+            try {
+                const responseItems = await this.fetchPresetFilterPages();
+                if (requestSequence != this.fetchSequence)
+                    return;
+
+                const startIndex = (pageIndex - 1) * this.pageSize;
+                this.items = responseItems.slice(startIndex, startIndex + this.pageSize);
+                this.pagination = {
+                    itemCount: responseItems.length,
+                    pageIndex: pageIndex
+                };
+                this.pageIndex = pageIndex;
+            } catch (error) {
+                if (requestSequence == this.fetchSequence)
+                {
+                    this.items = [];
+                    this.pagination = {itemCount: 0, pageIndex: pageIndex};
+                    this.pageIndex = pageIndex;
+                }
+                console.error('Error fetching part preset filter items:', error);
+            }
+        },
+        async fetchPresetFilterPages() {
+            const collectedItems = [];
+            for (let pageIndex = 1; pageIndex <= this.partPresetFilterFetchPageLimit; pageIndex++)
+            {
+                const response = await axios.get('/api/part/view', {
+                    params: {
+                        filter: this.filter,
+                        pageIndex: pageIndex,
+                        pageSize: this.pageSize,
+                        propertyFilter: this.extraParameters['propertyFilter'] || ''
+                    }
+                });
+                const items = response.data.items || [];
+                collectedItems.push(...items);
+                if (items.length < this.pageSize)
+                    break;
+            }
+            return collectedItems;
+        },
+        searchBarMatchesPresetFilter() {
+            if (!this.activePresetFilter || !this.searchBar)
+                return false;
+            return this.searchBar.selectedField === this.activePresetFilter.field &&
+                   this.searchBar.searchText === this.activePresetFilter.value;
         },
         togglePropertyFilter() {
             this.propertFilterEnabled = !this.propertFilterEnabled;

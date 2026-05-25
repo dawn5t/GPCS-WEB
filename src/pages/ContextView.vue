@@ -187,6 +187,12 @@ export default {
                 }
                 this.pageIndex = pageIndex;
             } catch (error) {
+                if (requestSequence == this.contextFetchSequence)
+                {
+                    this.items = [];
+                    this.pagination = {itemCount: 0, pageIndex: pageIndex};
+                    this.pageIndex = pageIndex;
+                }
                 console.error('Error fetching contexts:', error);
             }
         },

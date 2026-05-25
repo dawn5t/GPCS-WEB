@@ -74,6 +74,7 @@ export default {
             pagination: {itemCount: 0, pageIndex: 1},
             pageIndex: 1,
             pageSize: 100,
+            fetchSequence: 0,
             entityType: 'context'
         };
     },
@@ -98,14 +99,23 @@ export default {
     },
     methods: {
         async fetchList(pageIndex = 1) {
+            const requestSequence = ++this.fetchSequence;
             try {
                 const response = await axios.get('/api/' + this.entityType + '/view',
                     {params: {filter: this.filter, 
                               pageIndex: pageIndex, pageSize: this.pageSize}});
+                if (requestSequence != this.fetchSequence)
+                    return;
                 this.items = response.data.items;
                 this.pagination = response.data.pagination;
                 this.pageIndex = pageIndex;
             } catch (error) {
+                if (requestSequence == this.fetchSequence)
+                {
+                    this.items = [];
+                    this.pagination = {itemCount: 0, pageIndex: pageIndex};
+                    this.pageIndex = pageIndex;
+                }
                 console.error('Error fetching items:', error);
             }
         },
@@ -119,8 +129,11 @@ export default {
             return [];
         },
         onEntityChanged() {
+            this.fetchSequence++;
             this.entityType = this.$refs.advancedSearch.selectedEntity;
             this.items = [];
+            this.pagination = {itemCount: 0, pageIndex: 1};
+            this.pageIndex = 1;
         }
     }
 };
