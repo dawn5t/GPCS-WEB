@@ -5,7 +5,7 @@
                 <RouterLink to="/" class="app-brand">
                     <span class="app-brandMark">GPCS</span>
                     <span class="app-brandText">
-                        <span class="app-brandName">Genetic Part Context System</span>
+                        <span class="app-brandName">Genetic Part Calibration System</span>
                         <span class="app-brandTagline">{{ $t('home.Hero subtitle') }}</span>
                     </span>
                 </RouterLink>
