@@ -1,13 +1,64 @@
 import { fileURLToPath, URL } from 'node:url'
+import http from 'node:http'
 
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
 const backendTarget = 'http://10.30.76.75:8009'
+const backendUrl = new URL(backendTarget)
+const backendPrefixes = ['/api', '/user']
+
+function shouldProxyBackend(path) {
+  return backendPrefixes.some(prefix =>
+    path == prefix ||
+    path.startsWith(prefix + '/') ||
+    path.startsWith(prefix + '?')
+  )
+}
+
+function devBackendProxy() {
+  return {
+    name: 'dev-backend-streaming-proxy',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (!req.url || !shouldProxyBackend(req.url)) {
+          next()
+          return
+        }
+
+        const upstream = http.request(new URL(req.url, backendUrl), {
+          method: req.method,
+          headers: {
+            ...req.headers,
+            host: backendUrl.host
+          }
+        }, upstreamResponse => {
+          res.writeHead(upstreamResponse.statusCode || 502,
+                        upstreamResponse.headers)
+          upstreamResponse.on('error', error => res.destroy(error))
+          upstreamResponse.pipe(res)
+        })
+
+        upstream.on('error', error => {
+          if (!res.headersSent)
+            res.writeHead(502, {'Content-Type': 'text/plain; charset=utf-8'})
+          if (!res.writableEnded)
+            res.end('Backend proxy error: ' + error.message)
+        })
+        req.on('aborted', () => upstream.destroy())
+        res.on('close', () => {
+          if (!res.writableEnded)
+            upstream.destroy()
+        })
+        req.pipe(upstream)
+      })
+    }
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig(async ({ command }) => {
-  const plugins = [vue()]
+  const plugins = [vue(), devBackendProxy()]
   const enableVueDevtools = process.env.ENABLE_VUE_DEVTOOLS === 'true'
 
   if (command === 'serve' && enableVueDevtools) {
@@ -25,17 +76,7 @@ export default defineConfig(async ({ command }) => {
     server: {
       host: '0.0.0.0',
       port: 5181,
-      open: false,
-      proxy: {
-        '/api': {
-          target: backendTarget,
-          changeOrigin: true
-        },
-        '/user': {
-          target: backendTarget,
-          changeOrigin: true
-        }
-      }
+      open: false
     }
   }
 })
