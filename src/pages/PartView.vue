@@ -250,26 +250,20 @@ export default {
                 const shouldFilterLocally = shouldFilterPartsLocally(this.filter);
                 const response = shouldFilterLocally ?
                                  await searchPartItems(this.filter, {
-                                     propertyFilter: propertyFilter
+                                     propertyFilter: propertyFilter,
+                                     onProgress: response =>
+                                         this.applyPartResponse(response, pageIndex,
+                                                                requestSequence)
                                  }) :
                                  await collectPartPages({
                                      filter: this.filter,
                                      propertyFilter: propertyFilter,
-                                     pageSize: this.pageSize
+                                     pageSize: this.pageSize,
+                                     onProgress: response =>
+                                         this.applyPartResponse(response, pageIndex,
+                                                                requestSequence)
                                  });
-                if (requestSequence != this.fetchSequence)
-                    return;
-
-                const responseItems = response.items;
-                const startIndex = (pageIndex - 1) * this.pageSize;
-                this.items = responseItems.slice(startIndex, startIndex + this.pageSize);
-                this.pagination = {
-                    itemCount: responseItems.length,
-                    pageIndex: pageIndex
-                };
-                this.resultsMayBeIncomplete = response.truncated;
-                this.loadError = false;
-                this.pageIndex = pageIndex;
+                this.applyPartResponse(response, pageIndex, requestSequence);
             } catch (error) {
                 if (requestSequence == this.fetchSequence)
                 {
@@ -285,6 +279,21 @@ export default {
                     this.partSearchLoading = false;
             }
         },
+        applyPartResponse(response, pageIndex, requestSequence) {
+            if (requestSequence != this.fetchSequence)
+                return;
+
+            const startIndex = (pageIndex - 1) * this.pageSize;
+            this.items = response.items.slice(startIndex, startIndex + this.pageSize);
+            this.pagination = {
+                itemCount: response.items.length,
+                pageIndex: pageIndex
+            };
+            this.resultsMayBeIncomplete = response.complete !== false &&
+                                          response.truncated;
+            this.loadError = false;
+            this.pageIndex = pageIndex;
+        },
         searchBarMatchesPresetFilter() {
             if (!this.activePresetFilter || !this.searchBar)
                 return false;
@@ -298,9 +307,6 @@ export default {
     },
     mounted() {
         this.searchBar = this.$refs.searchBar;
-        collectPartPages().catch(error =>
-            console.error('Error warming part search cache:', error)
-        );
     }
 }
 </script>

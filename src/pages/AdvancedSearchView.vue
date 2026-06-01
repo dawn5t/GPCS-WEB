@@ -116,23 +116,16 @@ export default {
             this.searchLoading = true;
             try {
                 const response = this.entityType == 'part' ?
-                                 await searchPartItems(this.filter) :
+                                 await searchPartItems(this.filter, {
+                                     onProgress: response =>
+                                         this.applySearchResponse(response, pageIndex,
+                                                                  requestSequence)
+                                 }) :
                                  await collectViewPages(this.entityType, {
                                      filter: this.filter,
                                      pageSize: this.pageSize
                                  });
-                if (requestSequence != this.fetchSequence)
-                    return;
-                const responseItems = response.items;
-                const startIndex = (pageIndex - 1) * this.pageSize;
-                this.items = responseItems.slice(startIndex, startIndex + this.pageSize);
-                this.pagination = {
-                    itemCount: responseItems.length,
-                    pageIndex: pageIndex
-                };
-                this.resultsMayBeIncomplete = response.truncated;
-                this.loadError = false;
-                this.pageIndex = pageIndex;
+                this.applySearchResponse(response, pageIndex, requestSequence);
             } catch (error) {
                 if (requestSequence == this.fetchSequence)
                 {
@@ -147,6 +140,21 @@ export default {
                 if (requestSequence == this.fetchSequence)
                     this.searchLoading = false;
             }
+        },
+        applySearchResponse(response, pageIndex, requestSequence) {
+            if (requestSequence != this.fetchSequence)
+                return;
+
+            const startIndex = (pageIndex - 1) * this.pageSize;
+            this.items = response.items.slice(startIndex, startIndex + this.pageSize);
+            this.pagination = {
+                itemCount: response.items.length,
+                pageIndex: pageIndex
+            };
+            this.resultsMayBeIncomplete = response.complete !== false &&
+                                          response.truncated;
+            this.loadError = false;
+            this.pageIndex = pageIndex;
         },
         async search() {
             this.filter = this.$refs.advancedSearch.buildFilter();

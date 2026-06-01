@@ -132,8 +132,14 @@ export default {
                 this.loading = true;
                 if (this.searchPrefix == '/api/part/view')
                 {
-                    const response = await collectPartPages();
-                    this.items = response.items;
+                    const updateItems = response => {
+                        this.items = response.items;
+                        this.noResult = (this.filteredItems.length == 0);
+                        if (!this.noResult)
+                            this.loading = false;
+                    };
+                    const response = await collectPartPages({onProgress: updateItems});
+                    updateItems(response);
                     this.noResult = (this.filteredItems.length == 0);
                     this.loading = false;
                     return;

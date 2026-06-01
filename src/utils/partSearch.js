@@ -3,6 +3,7 @@ import axios from 'axios';
 const DEFAULT_BATCH_SIZE = 1;
 const DEFAULT_PAGE_LIMIT = 60;
 const DEFAULT_PAGE_SIZE = 20;
+const PAGE_REQUEST_TIMEOUT = 10000;
 const pageCache = new Map();
 
 function cacheKey(filter, propertyFilter, pageSize, pageLimit) {
@@ -16,7 +17,8 @@ async function fetchPartPage(filter, propertyFilter, pageIndex, pageSize) {
             pageIndex: pageIndex,
             pageSize: pageSize,
             propertyFilter: propertyFilter
-        }
+        },
+        timeout: PAGE_REQUEST_TIMEOUT
     });
     return response.data.items || [];
 }
@@ -26,23 +28,65 @@ export async function collectPartPages({
     propertyFilter = '',
     pageSize = DEFAULT_PAGE_SIZE,
     pageLimit = DEFAULT_PAGE_LIMIT,
-    batchSize = DEFAULT_BATCH_SIZE
+    batchSize = DEFAULT_BATCH_SIZE,
+    onProgress = null
 } = {}) {
     const key = cacheKey(filter, propertyFilter, pageSize, pageLimit);
-    if (pageCache.has(key))
-        return pageCache.get(key);
+    let entry = pageCache.get(key);
+    if (!entry)
+    {
+        entry = {
+            items: [],
+            truncated: true,
+            complete: false,
+            listeners: new Set(),
+            promise: null
+        };
+        entry.promise = collectPages(
+            filter, propertyFilter, pageSize, pageLimit, batchSize,
+            response => updateEntry(entry, response)
+        ).then(response => {
+            updateEntry(entry, response);
+            return response;
+        }).catch(error => {
+            pageCache.delete(key);
+            throw error;
+        });
+        pageCache.set(key, entry);
+    }
 
-    const request = collectPages(filter, propertyFilter, pageSize, pageLimit, batchSize);
-    pageCache.set(key, request);
+    if (onProgress)
+    {
+        entry.listeners.add(onProgress);
+        if (entry.items.length > 0)
+            onProgress(entryResponse(entry));
+    }
     try {
-        return await request;
-    } catch (error) {
-        pageCache.delete(key);
-        throw error;
+        return await entry.promise;
+    } finally {
+        if (onProgress)
+            entry.listeners.delete(onProgress);
     }
 }
 
-async function collectPages(filter, propertyFilter, pageSize, pageLimit, batchSize) {
+function entryResponse(entry) {
+    return {
+        items: entry.items,
+        truncated: entry.truncated,
+        complete: entry.complete
+    };
+}
+
+function updateEntry(entry, response) {
+    entry.items = response.items;
+    entry.truncated = response.truncated;
+    entry.complete = response.complete;
+    for (const listener of entry.listeners)
+        listener(entryResponse(entry));
+}
+
+async function collectPages(filter, propertyFilter, pageSize, pageLimit, batchSize,
+                            onProgress) {
     const collectedItems = [];
     let truncated = true;
 
@@ -70,6 +114,11 @@ async function collectPages(filter, propertyFilter, pageSize, pageLimit, batchSi
             }
 
             collectedItems.push(...result.value);
+            onProgress({
+                items: [...collectedItems],
+                truncated: false,
+                complete: false
+            });
             if (result.value.length < pageSize)
             {
                 reachedEnd = true;
@@ -84,7 +133,7 @@ async function collectPages(filter, propertyFilter, pageSize, pageLimit, batchSi
         }
     }
 
-    return {items: collectedItems, truncated: truncated};
+    return {items: collectedItems, truncated: truncated, complete: true};
 }
 
 export function filterPartItems(items, filter) {
@@ -101,7 +150,10 @@ export function shouldFilterPartsLocally(filter) {
     );
 }
 
-export async function searchPartItems(filter, {propertyFilter = ''} = {}) {
+export async function searchPartItems(filter, {
+    propertyFilter = '',
+    onProgress = null
+} = {}) {
     const criteria = parseFilter(filter);
     if (!propertyFilter &&
         criteria.length == 1 &&
@@ -111,14 +163,19 @@ export async function searchPartItems(filter, {propertyFilter = ''} = {}) {
     {
         const response = await axios.get('/api/part/detail/' +
                                          encodeURIComponent(criteria[0].value));
-        return {items: [response.data], truncated: false};
+        return {items: [response.data], truncated: false, complete: true};
     }
 
-    const response = await collectPartPages({propertyFilter: propertyFilter});
-    return {
+    const filterResponse = response => ({
         items: filterPartItems(response.items, filter),
-        truncated: response.truncated
-    };
+        truncated: response.truncated,
+        complete: response.complete
+    });
+    const response = await collectPartPages({
+        propertyFilter: propertyFilter,
+        onProgress: onProgress ? response => onProgress(filterResponse(response)) : null
+    });
+    return filterResponse(response);
 }
 
 function parseFilter(filter) {
