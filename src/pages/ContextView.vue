@@ -61,7 +61,10 @@
         :pageSize="pageSize" @changed="fetchList" />
 
     <section class="list-tableSection">
-        <div v-if="hasItems" class="table-scroll">
+        <div v-if="loadError" class="list-errorNotice">
+            {{ $t('searchBar.Failed to load results') }}
+        </div>
+        <div v-else-if="hasItems" class="table-scroll">
             <table class="table-view">
             <thead>
                 <tr>
@@ -156,7 +159,8 @@ export default {
     methods: {
         async fetchList(pageIndex = 1) {
             const requestSequence = ++this.contextFetchSequence;
-            const usesLocalFacetPagination = this.selectedTypes.length > 0 ||
+            const usesLocalFacetPagination = Boolean(this.filter) ||
+                                             this.selectedTypes.length > 0 ||
                                              this.selectedHosts.length > 0;
             const params = {
                 filter: this.filter,
@@ -180,6 +184,7 @@ export default {
                         itemCount: filteredItems.length,
                         pageIndex: pageIndex
                     };
+                    this.loadError = false;
                 }
                 else
                 {
@@ -191,6 +196,7 @@ export default {
                     this.mergeFacetOptions(responseItems);
                     this.items = responseItems;
                     this.pagination = response.data.pagination;
+                    this.loadError = false;
                 }
                 this.pageIndex = pageIndex;
             } catch (error) {
@@ -199,6 +205,7 @@ export default {
                     this.items = [];
                     this.pagination = {itemCount: 0, pageIndex: pageIndex};
                     this.facetResultsMayBeIncomplete = false;
+                    this.loadError = true;
                     this.pageIndex = pageIndex;
                 }
                 console.error('Error fetching contexts:', error);

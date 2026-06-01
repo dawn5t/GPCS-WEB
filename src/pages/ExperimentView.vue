@@ -40,7 +40,10 @@
         :pageSize="pageSize" @changed="fetchList" />
 
     <section class="list-tableSection">
-        <div v-if="hasItems" class="table-scroll">
+        <div v-if="loadError" class="list-errorNotice">
+            {{ $t('searchBar.Failed to load results') }}
+        </div>
+        <div v-else-if="hasItems" class="table-scroll">
             <table class="table-view">
             <thead>
                 <tr>
@@ -73,6 +76,9 @@
         <div v-else class="list-emptyState">
             {{ $t('searchBar.No items found') }}
         </div>
+        <p v-if="resultsMayBeIncomplete" class="list-filterNotice">
+            {{ $t('searchBar.Filter results may be incomplete') }}
+        </p>
     </section>
 
     <PaginationBar :itemCount="pagination.itemCount" :pageIndex="pageIndex" 

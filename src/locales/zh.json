@@ -199,6 +199,8 @@
         "Search _entity_": "搜索{entity}...",
         "List summary": "当前显示 {shown} 条，共 {count} 条",
         "No items found": "未找到匹配的数据。",
+        "Failed to load results": "无法加载数据，请稍后重试。若问题持续存在，请联系后端维护人员。",
+        "Filter results may be incomplete": "筛选数据已达到前端加载上限，当前结果可能不完整。",
         "Pagination summary": "第 {page} / {pages} 页，共 {count} 条",
         "entityType": {
             "context": "遗传背景",

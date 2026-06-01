@@ -33,6 +33,7 @@
 <script>
 import axios from 'axios';
 import '../assets/ComboSearch.css';
+import { collectPartPages } from '@/utils/partSearch.js';
 
 export default {
     props: {
@@ -129,8 +130,17 @@ export default {
             
             try {
                 this.loading = true;
+                if (this.searchPrefix == '/api/part/view')
+                {
+                    const response = await collectPartPages();
+                    this.items = response.items;
+                    this.noResult = (this.filteredItems.length == 0);
+                    this.loading = false;
+                    return;
+                }
+
                 const params = {
-                    filter: 'name#' + encodeURIComponent(searchText),
+                    filter: 'name#' + searchText,
                     pageIndex: 1, pageSize: 100
                 }
                 const response = await axios.get(this.searchPrefix, 
@@ -143,7 +153,7 @@ export default {
                 console.error('Error fetching items:', error);
                 this.items = [];
             }
-            this.noResult = (this.items.length == 0);
+            this.noResult = (this.filteredItems.length == 0);
             this.loading = false;
         },
         inputChanged() {

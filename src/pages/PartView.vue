@@ -50,6 +50,9 @@
                     {{ $t('part.Clear filters') }}
                 </button>
             </div>
+            <p v-if="resultsMayBeIncomplete" class="list-filterNotice">
+                {{ $t('searchBar.Filter results may be incomplete') }}
+            </p>
         </div>
     </section>
 
@@ -57,7 +60,10 @@
         :pageSize="pageSize" @changed="fetchList" />
 
     <section class="list-tableSection">
-        <div v-if="hasItems" class="catalog-list">
+        <div v-if="loadError" class="list-errorNotice">
+            {{ $t('searchBar.Failed to load results') }}
+        </div>
+        <div v-else-if="hasItems" class="catalog-list">
             <article v-for="part in items" :key="part.ID" class="catalog-card">
                 <div class="catalog-cardMain">
                     <div class="catalog-cardTitleRow">
@@ -92,11 +98,11 @@
 
 <script>
 import AdvancedFilter from '@/components/AdvancedFilter.vue';
-import axios from 'axios';
 import BaseView from './BaseView.vue';
 import IconFilter from '@/components/icons/IconFilter.vue';
 import PaginationBar from '@/components/PaginationBar.vue';
 import SearchBar from '@/components/SearchBar.vue';
+import { collectPartPages, filterPartItems, shouldFilterPartsLocally } from '@/utils/partSearch.js';
 
 export default {
     extends: BaseView,
@@ -111,10 +117,6 @@ export default {
             entityType: 'part',
             entityLabelKey: 'navigation.Parts',
             activePresetFilter: null,
-            partListCache: null,
-            partPresetFilterBatchSize: 4,
-            partPresetFilterCache: {},
-            partPresetFilterFetchPageLimit: 60,
             pageSize: 20,
             operatorMap: {
                 ID: '=', name: '#', functionality: '#', sequence: '#'
@@ -230,139 +232,47 @@ export default {
             await this.fetchList(this.pageIndex);
         },
         async fetchList(pageIndex = 1) {
-            if (!this.activePresetFilter ||
-                this.filter !== this.getPresetFilterString(this.activePresetFilter))
+            const propertyFilter = this.extraParameters['propertyFilter'] || '';
+            if (!this.filter && !propertyFilter)
             {
-                if (this.isLocalNameSearch())
-                {
-                    await this.fetchNameSearchList(pageIndex);
-                    return;
-                }
                 await BaseView.methods.fetchList.call(this, pageIndex);
                 return;
             }
 
             const requestSequence = ++this.fetchSequence;
             try {
-                const responseItems = await this.fetchPresetFilterPages();
+                const shouldFilterLocally = shouldFilterPartsLocally(this.filter);
+                const response = await collectPartPages({
+                    filter: shouldFilterLocally ? '' : this.filter,
+                    propertyFilter: propertyFilter,
+                    pageSize: this.pageSize
+                });
                 if (requestSequence != this.fetchSequence)
                     return;
 
+                const responseItems = shouldFilterLocally ?
+                                      filterPartItems(response.items, this.filter) :
+                                      response.items;
                 const startIndex = (pageIndex - 1) * this.pageSize;
                 this.items = responseItems.slice(startIndex, startIndex + this.pageSize);
                 this.pagination = {
                     itemCount: responseItems.length,
                     pageIndex: pageIndex
                 };
+                this.resultsMayBeIncomplete = response.truncated;
+                this.loadError = false;
                 this.pageIndex = pageIndex;
             } catch (error) {
                 if (requestSequence == this.fetchSequence)
                 {
                     this.items = [];
                     this.pagination = {itemCount: 0, pageIndex: pageIndex};
+                    this.resultsMayBeIncomplete = false;
+                    this.loadError = true;
                     this.pageIndex = pageIndex;
                 }
                 console.error('Error fetching part preset filter items:', error);
             }
-        },
-        async fetchPresetFilterPages() {
-            const cacheKey = [
-                this.filter,
-                this.extraParameters['propertyFilter'] || '',
-                this.pageSize
-            ].join('::');
-            if (this.partPresetFilterCache[cacheKey])
-                return this.partPresetFilterCache[cacheKey];
-
-            const collectedItems = await this.collectPartPages(
-                this.filter,
-                this.extraParameters['propertyFilter'] || ''
-            );
-            this.partPresetFilterCache[cacheKey] = collectedItems;
-            return collectedItems;
-        },
-        async fetchNameSearchList(pageIndex) {
-            const requestSequence = ++this.fetchSequence;
-            try {
-                const allItems = await this.fetchAllParts();
-                if (requestSequence != this.fetchSequence)
-                    return;
-
-                const searchText = this.filter.substring('name#'.length).trim().toLowerCase();
-                const filteredItems = allItems.filter(part =>
-                    (part.name || '').toLowerCase().includes(searchText)
-                );
-                const startIndex = (pageIndex - 1) * this.pageSize;
-                this.items = filteredItems.slice(startIndex, startIndex + this.pageSize);
-                this.pagination = {
-                    itemCount: filteredItems.length,
-                    pageIndex: pageIndex
-                };
-                this.pageIndex = pageIndex;
-            } catch (error) {
-                if (requestSequence == this.fetchSequence)
-                {
-                    this.items = [];
-                    this.pagination = {itemCount: 0, pageIndex: pageIndex};
-                    this.pageIndex = pageIndex;
-                }
-                console.error('Error fetching local part name search items:', error);
-            }
-        },
-        async fetchAllParts() {
-            if (this.partListCache)
-                return this.partListCache;
-            this.partListCache = await this.collectPartPages('', '');
-            return this.partListCache;
-        },
-        async collectPartPages(filter, propertyFilter) {
-            const collectedItems = [];
-            for (let pageStart = 1; pageStart <= this.partPresetFilterFetchPageLimit;
-                 pageStart += this.partPresetFilterBatchSize)
-            {
-                const pageEnd = Math.min(pageStart + this.partPresetFilterBatchSize - 1,
-                                         this.partPresetFilterFetchPageLimit);
-                const requests = [];
-                for (let pageIndex = pageStart; pageIndex <= pageEnd; pageIndex++)
-                    requests.push(this.fetchPartPage(filter, propertyFilter, pageIndex));
-
-                const pageResults = await Promise.allSettled(requests);
-                let reachedEnd = false;
-                for (const result of pageResults)
-                {
-                    if (result.status == 'rejected')
-                    {
-                        if (collectedItems.length == 0)
-                            throw result.reason;
-                        reachedEnd = true;
-                        break;
-                    }
-
-                    collectedItems.push(...result.value);
-                    if (result.value.length < this.pageSize)
-                    {
-                        reachedEnd = true;
-                        break;
-                    }
-                }
-                if (reachedEnd)
-                    break;
-            }
-            return collectedItems;
-        },
-        async fetchPartPage(filter, propertyFilter, pageIndex) {
-            const response = await axios.get('/api/part/view', {
-                params: {
-                    filter: filter,
-                    pageIndex: pageIndex,
-                    pageSize: this.pageSize,
-                    propertyFilter: propertyFilter
-                }
-            });
-            return response.data.items || [];
-        },
-        isLocalNameSearch() {
-            return this.filter.startsWith('name#');
         },
         searchBarMatchesPresetFilter() {
             if (!this.activePresetFilter || !this.searchBar)

@@ -661,6 +661,15 @@ a:focus-visible {
   font-size: 0.9rem;
 }
 
+.list-errorNotice {
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(164, 55, 55, 0.26);
+  border-radius: var(--radius-md);
+  background: rgba(255, 238, 238, 0.92);
+  color: #8a2f2f;
+  font-size: 0.95rem;
+}
+
 .context-facetPanel {
   gap: var(--space-4);
 }

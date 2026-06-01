@@ -1,5 +1,6 @@
 <script>
 import axios from 'axios';
+import { collectViewPages, hasActiveExtraParameters } from '@/utils/viewSearch.js';
 
 export default {
     data() {
@@ -13,6 +14,8 @@ export default {
             pageIndex: 1,
             pageSize: 100,
             fetchSequence: 0,
+            loadError: false,
+            resultsMayBeIncomplete: false,
             searchBar: null
         };
     },
@@ -32,17 +35,44 @@ export default {
 
             const url = '/api/' + this.entityType + '/view';
             try {
+                const usesLocalPagination = Boolean(this.filter) ||
+                                            hasActiveExtraParameters(this.extraParameters);
+                if (usesLocalPagination)
+                {
+                    const response = await collectViewPages(this.entityType, {
+                        filter: this.filter,
+                        extraParameters: this.extraParameters,
+                        pageSize: this.pageSize
+                    });
+                    if (requestSequence != this.fetchSequence)
+                        return;
+                    const startIndex = (pageIndex - 1) * this.pageSize;
+                    this.items = response.items.slice(startIndex, startIndex + this.pageSize);
+                    this.pagination = {
+                        itemCount: response.items.length,
+                        pageIndex: pageIndex
+                    };
+                    this.resultsMayBeIncomplete = response.truncated;
+                    this.loadError = false;
+                    this.pageIndex = pageIndex;
+                    return;
+                }
+
                 const response = await axios.get(url, {params: params});
                 if (requestSequence != this.fetchSequence)
                     return;
                 this.items = response.data.items;
                 this.pagination = response.data.pagination;
+                this.resultsMayBeIncomplete = false;
+                this.loadError = false;
                 this.pageIndex = pageIndex;
             } catch (error) {
                 if (requestSequence == this.fetchSequence)
                 {
                     this.items = [];
                     this.pagination = {itemCount: 0, pageIndex: pageIndex};
+                    this.resultsMayBeIncomplete = false;
+                    this.loadError = true;
                     this.pageIndex = pageIndex;
                 }
                 console.error('Error fetching items:', error);

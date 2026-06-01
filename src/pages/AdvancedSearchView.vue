@@ -24,7 +24,10 @@
                 {{ $t('searchBar.List summary', { count: pagination.itemCount, shown: items ? items.length : 0 }) }}
             </p>
         </div>
-        <div v-if="items && items.length > 0" class="table-scroll">
+        <div v-if="loadError" class="list-errorNotice">
+            {{ $t('searchBar.Failed to load results') }}
+        </div>
+        <div v-else-if="items && items.length > 0" class="table-scroll">
             <table class="table-view">
                 <thead>
                     <tr>
@@ -49,6 +52,9 @@
         <div v-else class="list-emptyState">
             {{ $t('searchBar.No items found') }}
         </div>
+        <p v-if="resultsMayBeIncomplete" class="list-filterNotice">
+            {{ $t('searchBar.Filter results may be incomplete') }}
+        </p>
     </section>
 
     <PaginationBar :itemCount="pagination.itemCount" :pageIndex="pageIndex" 
@@ -57,9 +63,10 @@
 </template>
 
 <script>
-import axios from 'axios';
 import AdvancedSearchBar from '@/components/AdvancedSearchBar.vue';
 import PaginationBar from '@/components/PaginationBar.vue';
+import { collectPartPages, filterPartItems } from '@/utils/partSearch.js';
+import { collectViewPages } from '@/utils/viewSearch.js';
 
 export default {
     data() {
@@ -75,6 +82,8 @@ export default {
             pageIndex: 1,
             pageSize: 100,
             fetchSequence: 0,
+            loadError: false,
+            resultsMayBeIncomplete: false,
             entityType: 'context'
         };
     },
@@ -101,19 +110,33 @@ export default {
         async fetchList(pageIndex = 1) {
             const requestSequence = ++this.fetchSequence;
             try {
-                const response = await axios.get('/api/' + this.entityType + '/view',
-                    {params: {filter: this.filter, 
-                              pageIndex: pageIndex, pageSize: this.pageSize}});
+                const response = this.entityType == 'part' ?
+                                 await collectPartPages() :
+                                 await collectViewPages(this.entityType, {
+                                     filter: this.filter,
+                                     pageSize: this.pageSize
+                                 });
                 if (requestSequence != this.fetchSequence)
                     return;
-                this.items = response.data.items;
-                this.pagination = response.data.pagination;
+                const responseItems = this.entityType == 'part' ?
+                                      filterPartItems(response.items, this.filter) :
+                                      response.items;
+                const startIndex = (pageIndex - 1) * this.pageSize;
+                this.items = responseItems.slice(startIndex, startIndex + this.pageSize);
+                this.pagination = {
+                    itemCount: responseItems.length,
+                    pageIndex: pageIndex
+                };
+                this.resultsMayBeIncomplete = response.truncated;
+                this.loadError = false;
                 this.pageIndex = pageIndex;
             } catch (error) {
                 if (requestSequence == this.fetchSequence)
                 {
                     this.items = [];
                     this.pagination = {itemCount: 0, pageIndex: pageIndex};
+                    this.resultsMayBeIncomplete = false;
+                    this.loadError = true;
                     this.pageIndex = pageIndex;
                 }
                 console.error('Error fetching items:', error);
@@ -133,6 +156,8 @@ export default {
             this.entityType = this.$refs.advancedSearch.selectedEntity;
             this.items = [];
             this.pagination = {itemCount: 0, pageIndex: 1};
+            this.resultsMayBeIncomplete = false;
+            this.loadError = false;
             this.pageIndex = 1;
         }
     }
