@@ -27,6 +27,9 @@
         <div v-if="loadError" class="list-errorNotice">
             {{ $t('searchBar.Failed to load results') }}
         </div>
+        <p v-else-if="searchLoading" class="list-filterNotice">
+            {{ $t('searchBar.Loading filtered results') }}
+        </p>
         <div v-else-if="items && items.length > 0" class="table-scroll">
             <table class="table-view">
                 <thead>
@@ -65,7 +68,7 @@
 <script>
 import AdvancedSearchBar from '@/components/AdvancedSearchBar.vue';
 import PaginationBar from '@/components/PaginationBar.vue';
-import { collectPartPages, filterPartItems } from '@/utils/partSearch.js';
+import { searchPartItems } from '@/utils/partSearch.js';
 import { collectViewPages } from '@/utils/viewSearch.js';
 
 export default {
@@ -83,6 +86,7 @@ export default {
             pageSize: 100,
             fetchSequence: 0,
             loadError: false,
+            searchLoading: false,
             resultsMayBeIncomplete: false,
             entityType: 'context'
         };
@@ -109,18 +113,17 @@ export default {
     methods: {
         async fetchList(pageIndex = 1) {
             const requestSequence = ++this.fetchSequence;
+            this.searchLoading = true;
             try {
                 const response = this.entityType == 'part' ?
-                                 await collectPartPages() :
+                                 await searchPartItems(this.filter) :
                                  await collectViewPages(this.entityType, {
                                      filter: this.filter,
                                      pageSize: this.pageSize
                                  });
                 if (requestSequence != this.fetchSequence)
                     return;
-                const responseItems = this.entityType == 'part' ?
-                                      filterPartItems(response.items, this.filter) :
-                                      response.items;
+                const responseItems = response.items;
                 const startIndex = (pageIndex - 1) * this.pageSize;
                 this.items = responseItems.slice(startIndex, startIndex + this.pageSize);
                 this.pagination = {
@@ -140,6 +143,9 @@ export default {
                     this.pageIndex = pageIndex;
                 }
                 console.error('Error fetching items:', error);
+            } finally {
+                if (requestSequence == this.fetchSequence)
+                    this.searchLoading = false;
             }
         },
         async search() {
@@ -158,6 +164,7 @@ export default {
             this.pagination = {itemCount: 0, pageIndex: 1};
             this.resultsMayBeIncomplete = false;
             this.loadError = false;
+            this.searchLoading = false;
             this.pageIndex = 1;
         }
     }

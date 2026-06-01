@@ -53,6 +53,9 @@
             <p v-if="resultsMayBeIncomplete" class="list-filterNotice">
                 {{ $t('searchBar.Filter results may be incomplete') }}
             </p>
+            <p v-if="partSearchLoading" class="list-filterNotice">
+                {{ $t('searchBar.Loading filtered results') }}
+            </p>
         </div>
     </section>
 
@@ -102,7 +105,7 @@ import BaseView from './BaseView.vue';
 import IconFilter from '@/components/icons/IconFilter.vue';
 import PaginationBar from '@/components/PaginationBar.vue';
 import SearchBar from '@/components/SearchBar.vue';
-import { collectPartPages, filterPartItems, shouldFilterPartsLocally } from '@/utils/partSearch.js';
+import { collectPartPages, searchPartItems, shouldFilterPartsLocally } from '@/utils/partSearch.js';
 
 export default {
     extends: BaseView,
@@ -123,30 +126,31 @@ export default {
             },
             propertyFields: {strength: 'Strength'},
             propertFilterEnabled: false,
+            partSearchLoading: false,
             presetFilters: [
                 {
                     name: 'Promoter',
                     field: 'functionality', 
                     value: 'Promoter',
-                    operator: '='
+                    operator: '#'
                 },
                 {
                     name: 'Ribosome binding site',
                     field: 'functionality', 
                     value: 'RBS',
-                    operator: '='
+                    operator: '#'
                 },
                 {
                     name: 'Coding sequence',
                     field: 'functionality', 
                     value: 'CDS',
-                    operator: '='
+                    operator: '#'
                 },
                 {
                     name: 'Terminator',
                     field: 'functionality', 
                     value: 'Terminator',
-                    operator: '='
+                    operator: '#'
                 }
             ]
         }
@@ -235,24 +239,28 @@ export default {
             const propertyFilter = this.extraParameters['propertyFilter'] || '';
             if (!this.filter && !propertyFilter)
             {
+                this.partSearchLoading = false;
                 await BaseView.methods.fetchList.call(this, pageIndex);
                 return;
             }
 
             const requestSequence = ++this.fetchSequence;
+            this.partSearchLoading = true;
             try {
                 const shouldFilterLocally = shouldFilterPartsLocally(this.filter);
-                const response = await collectPartPages({
-                    filter: shouldFilterLocally ? '' : this.filter,
-                    propertyFilter: propertyFilter,
-                    pageSize: this.pageSize
-                });
+                const response = shouldFilterLocally ?
+                                 await searchPartItems(this.filter, {
+                                     propertyFilter: propertyFilter
+                                 }) :
+                                 await collectPartPages({
+                                     filter: this.filter,
+                                     propertyFilter: propertyFilter,
+                                     pageSize: this.pageSize
+                                 });
                 if (requestSequence != this.fetchSequence)
                     return;
 
-                const responseItems = shouldFilterLocally ?
-                                      filterPartItems(response.items, this.filter) :
-                                      response.items;
+                const responseItems = response.items;
                 const startIndex = (pageIndex - 1) * this.pageSize;
                 this.items = responseItems.slice(startIndex, startIndex + this.pageSize);
                 this.pagination = {
@@ -272,6 +280,9 @@ export default {
                     this.pageIndex = pageIndex;
                 }
                 console.error('Error fetching part preset filter items:', error);
+            } finally {
+                if (requestSequence == this.fetchSequence)
+                    this.partSearchLoading = false;
             }
         },
         searchBarMatchesPresetFilter() {
@@ -287,6 +298,9 @@ export default {
     },
     mounted() {
         this.searchBar = this.$refs.searchBar;
+        collectPartPages().catch(error =>
+            console.error('Error warming part search cache:', error)
+        );
     }
 }
 </script>

@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const DEFAULT_BATCH_SIZE = 4;
+const DEFAULT_BATCH_SIZE = 1;
 const DEFAULT_PAGE_LIMIT = 60;
 const DEFAULT_PAGE_SIZE = 20;
 const pageCache = new Map();
@@ -96,8 +96,29 @@ export function filterPartItems(items, filter) {
 
 export function shouldFilterPartsLocally(filter) {
     return parseFilter(filter).some(criterion =>
-        criterion.field == 'name' || criterion.field == 'ID'
+        criterion.field == 'name' ||
+        criterion.field == 'ID'
     );
+}
+
+export async function searchPartItems(filter, {propertyFilter = ''} = {}) {
+    const criteria = parseFilter(filter);
+    if (!propertyFilter &&
+        criteria.length == 1 &&
+        criteria[0].field == 'ID' &&
+        criteria[0].operator == '=' &&
+        criteria[0].value)
+    {
+        const response = await axios.get('/api/part/detail/' +
+                                         encodeURIComponent(criteria[0].value));
+        return {items: [response.data], truncated: false};
+    }
+
+    const response = await collectPartPages({propertyFilter: propertyFilter});
+    return {
+        items: filterPartItems(response.items, filter),
+        truncated: response.truncated
+    };
 }
 
 function parseFilter(filter) {

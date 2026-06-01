@@ -203,6 +203,7 @@
         "No items found": "No matching items found.",
         "Failed to load results": "Unable to load results. Try again later or contact the backend maintainer if the issue persists.",
         "Filter results may be incomplete": "The frontend loading limit was reached, so the current filtered results may be incomplete.",
+        "Loading filtered results": "Loading filtered results...",
         "Pagination summary": "Page {page} of {pages} · {count} total items",
         "entityType": {
             "context": "Context",
