@@ -38,7 +38,8 @@ export default {
                     data: []
                 }
             },
-            containerHeight: 300,
+            containerHeight: 250,
+            minContainerHeight: 250,
             hoveredNode: null,
             hoveredPosition: { x: 0, y: 0 },
             unitTypeNameMap: {
@@ -80,7 +81,8 @@ export default {
         },
         resizeTree() {
             const tree = this.chartOption.series.data[0];
-            this.containerHeight = this.countLeaf(tree) * 50;
+            this.containerHeight = Math.max(this.countLeaf(tree) * 50, 
+                                            this.minContainerHeight);
         },
         onTreeHovered(params) {
             const data = params.data;
