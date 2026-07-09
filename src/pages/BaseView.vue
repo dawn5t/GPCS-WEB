@@ -13,6 +13,7 @@ export default {
             pagination: {itemCount: 0, pageIndex: 1}, 
             pageIndex: 1,
             pageSize: 100,
+            deferInitialFetch: false,
             fetchSequence: 0,
             loadError: false,
             resultsMayBeIncomplete: false,
@@ -20,7 +21,8 @@ export default {
         };
     },
     created() {
-        this.fetchList();
+        if (!this.deferInitialFetch)
+            this.fetchList();
     },
     methods: {
         async fetchList(pageIndex = 1) {

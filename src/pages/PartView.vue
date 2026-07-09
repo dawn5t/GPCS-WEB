@@ -120,6 +120,7 @@ export default {
             entityType: 'part',
             entityLabelKey: 'navigation.Parts',
             activePresetFilter: null,
+            deferInitialFetch: true,
             pageSize: 20,
             operatorMap: {
                 ID: '=', name: '#', functionality: '#', sequence: '#'
@@ -171,6 +172,16 @@ export default {
             return Boolean(this.filter || this.extraParameters['propertyFilter']);
         }
     },
+    watch: {
+        '$route.query': {
+            async handler() {
+                if (this.routeStateMatchesCurrentState())
+                    return;
+                this.restoreStateFromRoute();
+                await this.fetchList(this.pageIndex, false);
+            }
+        }
+    },
     methods: {
         isPresetFilterActive(filter) {
             return this.filter === this.getPresetFilterString(filter);
@@ -186,6 +197,101 @@ export default {
         getPresetFilterString(filter) {
             const operator = filter.operator || this.operatorMap[filter.field] || '=';
             return filter.field + operator + filter.value;
+        },
+        getRouteValue(value) {
+            if (Array.isArray(value))
+                return value[0] || '';
+            return value || '';
+        },
+        getRoutePageIndex() {
+            const page = Number(this.getRouteValue(this.$route.query.page));
+            if (Number.isInteger(page) && page > 0)
+                return page;
+            return 1;
+        },
+        routeStateMatchesCurrentState() {
+            const query = this.$route.query;
+            return this.getRouteValue(query.filter) == this.filter &&
+                   this.getRouteValue(query.propertyFilter) ==
+                   (this.extraParameters['propertyFilter'] || '') &&
+                   this.getRoutePageIndex() == this.pageIndex;
+        },
+        parseSingleCriterion(filter) {
+            if (!filter)
+                return null;
+            const match = filter.match(/^([^=#@<>]+)(<=|>=|=|#|@|<|>)(.*)$/);
+            if (!match)
+                return null;
+            return {
+                field: match[1],
+                operator: match[2],
+                value: match[3]
+            };
+        },
+        parseFilterCriteria(filter) {
+            if (!filter)
+                return [];
+            return filter.split(',')
+                .map(criterion => this.parseSingleCriterion(criterion))
+                .filter(Boolean);
+        },
+        restoreStateFromRoute() {
+            const query = this.$route.query;
+            const filter = this.getRouteValue(query.filter);
+            const propertyFilter = this.getRouteValue(query.propertyFilter);
+            this.filter = filter;
+            this.extraParameters['propertyFilter'] = propertyFilter;
+            this.pageIndex = this.getRoutePageIndex();
+            this.propertFilterEnabled = Boolean(propertyFilter);
+            this.activePresetFilter = this.presetFilters.find(presetFilter =>
+                this.getPresetFilterString(presetFilter) == filter
+            ) || null;
+            this.restoreSearchControls(filter, propertyFilter);
+        },
+        restoreSearchControls(filter, propertyFilter) {
+            const criterion = this.parseSingleCriterion(filter);
+            if (this.searchBar)
+            {
+                this.searchBar.selectedField = criterion ? criterion.field : 'name';
+                this.searchBar.searchText = criterion ? criterion.value : '';
+                this.searchBar.validateInput();
+            }
+
+            if (this.$refs.advancedFilter)
+            {
+                const criteria = this.parseFilterCriteria(propertyFilter);
+                this.$refs.advancedFilter.searchCriteria = criteria.length > 0 ?
+                    criteria.map(criterion => ({
+                        name: criterion.field,
+                        operator: criterion.operator,
+                        value: criterion.value
+                    })) :
+                    [{name: '', operator: '=', value: ''}];
+            }
+        },
+        buildRouteQuery(pageIndex = this.pageIndex) {
+            const query = {};
+            const propertyFilter = this.extraParameters['propertyFilter'] || '';
+            if (this.filter)
+                query.filter = this.filter;
+            if (propertyFilter)
+                query.propertyFilter = propertyFilter;
+            if (pageIndex > 1)
+                query.page = String(pageIndex);
+            return query;
+        },
+        routeQueryEquals(query) {
+            const currentQuery = this.$route.query;
+            return this.getRouteValue(currentQuery.filter) == (query.filter || '') &&
+                   this.getRouteValue(currentQuery.propertyFilter) ==
+                   (query.propertyFilter || '') &&
+                   this.getRouteValue(currentQuery.page) == (query.page || '');
+        },
+        async syncRouteQuery(pageIndex = this.pageIndex) {
+            const query = this.buildRouteQuery(pageIndex);
+            if (this.routeQueryEquals(query))
+                return;
+            await this.$router.push({path: this.$route.path, query: query});
         },
         sequenceLength(part) {
             if (!(part && part.sequence))
@@ -212,7 +318,8 @@ export default {
             this.filter = '';
             this.extraParameters['propertyFilter'] = '';
             this.pageIndex = 1;
-            await this.fetchList(this.pageIndex);
+            await this.syncRouteQuery(this.pageIndex);
+            await this.fetchList(this.pageIndex, false);
         },
         async search() {
             if (!this.searchBarMatchesPresetFilter())
@@ -233,9 +340,16 @@ export default {
             this.filter = filter;
             this.pageIndex = 1;
             this.extraParameters['propertyFilter'] = propertyFilter;
-            await this.fetchList(this.pageIndex);
+            await this.syncRouteQuery(this.pageIndex);
+            await this.fetchList(this.pageIndex, false);
         },
-        async fetchList(pageIndex = 1) {
+        async fetchList(pageIndex = 1, updateRoute = true) {
+            if (updateRoute)
+            {
+                this.pageIndex = pageIndex;
+                await this.syncRouteQuery(pageIndex);
+            }
+
             const propertyFilter = this.extraParameters['propertyFilter'] || '';
             if (!this.filter && !propertyFilter)
             {
@@ -307,6 +421,8 @@ export default {
     },
     mounted() {
         this.searchBar = this.$refs.searchBar;
+        this.restoreStateFromRoute();
+        this.fetchList(this.pageIndex, false);
     }
 }
 </script>
