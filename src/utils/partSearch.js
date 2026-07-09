@@ -10,6 +10,10 @@ function cacheKey(filter, propertyFilter, pageSize, pageLimit) {
     return [filter, propertyFilter, pageSize, pageLimit].join('::');
 }
 
+export function clearPartSearchCache() {
+    pageCache.clear();
+}
+
 async function fetchPartPage(filter, propertyFilter, pageIndex, pageSize) {
     const response = await axios.get('/api/part/view', {
         params: {

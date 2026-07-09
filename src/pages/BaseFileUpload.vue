@@ -2,6 +2,7 @@
 import axios from 'axios';
 import BaseUpload from './BaseUpload.vue';
 import FileUploader from '/src/components/FileUploader.vue';
+import { clearPartSearchCache } from '@/utils/partSearch.js';
 
 export default {
     extends: BaseUpload, 
@@ -126,8 +127,12 @@ export default {
                                            {message: response.data.message}),
                                    'error');
                 else
+                {
+                    if (this.entityType == 'part')
+                        clearPartSearchCache();
                     this.setStatus(this.$t('upload.Files uploaded successfully'),
                                    'success');
+                }
             } catch (error) {
                 console.error('Error submitting data:', error);
                 this.setStatus(this.$t('upload.Failed to upload files'),
