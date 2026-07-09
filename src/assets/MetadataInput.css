@@ -1,10 +1,13 @@
 .metadata-grid {
     display: grid;
     gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
 }
 
 .metadata-optionalGroup {
     margin-top: 1rem;
+    min-width: 0;
     border: 1px solid var(--color-border-soft);
     border-radius: var(--radius-md);
     background: rgba(246, 250, 247, 0.78);
@@ -31,10 +34,18 @@
 }
 
 .form-metadata-item {
+    min-width: 0;
     padding: 1rem;
     border: 1px solid var(--color-border-soft);
     border-radius: var(--radius-md);
     background: rgba(255, 255, 255, 0.72);
+}
+
+.form-metadata-item input,
+.form-metadata-item select,
+.form-metadata-item textarea {
+    max-width: 100%;
+    min-width: 0;
 }
 
 .form-metadata-item-invalid {
@@ -54,6 +65,16 @@
     margin-bottom: 0.6rem;
     color: var(--color-text-secondary);
     font-size: 0.9rem;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.metadata-longText {
+    min-height: 8rem;
+    resize: vertical;
+    font-family: var(--font-family-mono);
+    overflow-wrap: anywhere;
+    word-break: break-all;
 }
 
 .form-requiredMark {

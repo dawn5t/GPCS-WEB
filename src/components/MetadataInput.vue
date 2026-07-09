@@ -41,6 +41,14 @@ export default {
             return (this.specifications || []).filter(entry => !entry.mandatory);
         }
     },
+    methods: {
+        isLongTextEntry(entry) {
+            if (entry.type != 'str')
+                return false;
+            const value = this.values[entry.ID] ?? entry.default ?? '';
+            return String(value).length > 120;
+        }
+    },
     emits: ['mounted'],
     mounted() {
         this.$emit('mounted');
@@ -65,6 +73,12 @@ export default {
                     {{ $t(option.nameString) }}
                 </option>
             </select>
+            <textarea v-else-if="isLongTextEntry(entry)"
+                v-model="values[entry.ID]" :id="'meta-' + entry.ID"
+                class="metadata-longText"
+                :placeholder="entry.default"
+                :required="entry.mandatory"
+                spellcheck="false" />
             <input v-else-if="entry.type == 'int' || entry.type == 'float' || entry.type == 'str'" 
                    v-model="values[entry.ID]" :id="'meta-' + entry.ID"
                    :type="entry.type == 'int' ? 'number' : 'text'"
@@ -100,6 +114,12 @@ export default {
                         {{ $t(option.nameString) }}
                     </option>
                 </select>
+                <textarea v-else-if="isLongTextEntry(entry)"
+                    v-model="values[entry.ID]" :id="'meta-' + entry.ID"
+                    class="metadata-longText"
+                    :placeholder="entry.default"
+                    :required="entry.mandatory"
+                    spellcheck="false" />
                 <input v-else-if="entry.type == 'int' || entry.type == 'float' || entry.type == 'str'" 
                        v-model="values[entry.ID]" :id="'meta-' + entry.ID"
                        :type="entry.type == 'int' ? 'number' : 'text'"
