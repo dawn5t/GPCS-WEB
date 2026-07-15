@@ -5,6 +5,7 @@
         "Contexts": "Contexts",
         "Experiments": "Experiments",
         "Methods": "Methods",
+        "Data export": "Data export",
         "Back": "Back",
         "Edit": "Edit",
         "Calibrate": "Calibrate",
@@ -296,6 +297,62 @@
         "Upload _suffix_ files": "Upload {suffix} files",
         "Add files": "Add files",
         "Available template files": "Available template files"
+    },
+    "dataExport": {
+        "Title": "Complete experiment data export",
+        "Summary": "Collect experiments, records, contexts, methods, linked parts, and available sequences in the browser, then create a machine-readable ZIP archive.",
+        "Scope title": "Export scope and limitations",
+        "Scope description": "The export uses only the APIs already available to this frontend and does not require backend changes.",
+        "Limitation original files": "The archive contains structured API data and cannot recreate the originally uploaded source files.",
+        "Limitation plasmid reconstruction": "Only part sequences available from GPCS APIs are exported; complete plasmid reconstruction is not guaranteed.",
+        "Limitation external references": "External LabDatabase links are retained as provenance, but the browser does not follow those external URLs.",
+        "Limitation page lifetime": "Collection and compression run in this page; refreshing, closing, or cancelling the page interrupts the task.",
+        "Start": "Start export",
+        "Cancel": "Cancel",
+        "Status": "Task status",
+        "Collection progress": "{stage}: {completed}/{total}",
+        "Packaging progress": "Creating ZIP: {percent}%",
+        "Complete message": "All requested data was collected and is ready to download.",
+        "Incomplete message": "The ZIP was created, but some API data could not be retrieved. Review the failure summary and manifest.json.",
+        "Cancelled message": "The export was cancelled and no download file was created.",
+        "Failed message": "Export failed: {message}",
+        "Failure summary": "Failure summary",
+        "Download": "Download ZIP",
+        "states": {
+            "idle": "Not started",
+            "collecting": "Collecting data",
+            "packaging": "Packaging",
+            "ready": "Export complete",
+            "ready-incomplete": "Export complete with missing data",
+            "cancelled": "Cancelled",
+            "failed": "Failed"
+        },
+        "stages": {
+            "experiment-list": "Loading experiment list",
+            "experiment": "Loading experiment details",
+            "context-list": "Loading context list",
+            "context": "Loading context details",
+            "method": "Loading method details",
+            "part": "Loading parts and sequences",
+            "packaging": "Creating ZIP"
+        },
+        "counts": {
+            "Experiments": "Experiments",
+            "Records": "Records",
+            "Contexts": "Contexts",
+            "Methods": "Methods",
+            "Parts": "Parts"
+        },
+        "failureGroups": {
+            "experimentList": "Experiment list",
+            "experiments": "Experiment details",
+            "contextList": "Context list",
+            "contexts": "Context details",
+            "recordContexts": "Record-linked contexts outside the list",
+            "methods": "Method details",
+            "parts": "Part details",
+            "sequences": "Part sequences"
+        }
     },
     "unitTree": {
         "unitTypes": {

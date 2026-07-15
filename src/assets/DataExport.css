@@ -1,0 +1,238 @@
+.export-page {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.export-hero,
+.export-panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: var(--shadow-card);
+}
+
+.export-hero {
+  border-color: rgba(191, 208, 195, 0.9);
+  background:
+    radial-gradient(circle at top right, rgba(229, 241, 248, 0.78), transparent 28%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(243, 248, 244, 0.98) 100%);
+}
+
+.export-eyebrow,
+.export-statusLabel {
+  color: var(--color-brand-default);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.export-hero h2 {
+  font-size: clamp(1.7rem, 4vw, 2.45rem);
+  font-weight: 800;
+  line-height: 1.08;
+}
+
+.export-summary,
+.export-panel p,
+.export-downloadRow span {
+  color: var(--color-text-secondary);
+}
+
+.export-limitations {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-5);
+  list-style: disc;
+  color: var(--color-text-secondary);
+}
+
+.export-limitations li {
+  padding-left: var(--space-1);
+}
+
+.export-actions,
+.export-downloadRow,
+.export-statusHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.export-actions button,
+.export-downloadRow .button-upload {
+  width: auto;
+  margin: 0;
+  padding: 0.75rem 1.15rem;
+  font-weight: 700;
+}
+
+.export-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.export-primaryButton {
+  border-color: var(--color-brand-default);
+  background: var(--color-brand-default);
+  color: var(--color-text-inverse);
+}
+
+.export-primaryButton:hover:not(:disabled) {
+  background: var(--color-brand-hover);
+  color: var(--color-text-inverse);
+}
+
+.export-statusHeader {
+  justify-content: space-between;
+}
+
+.export-statusBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.2rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+}
+
+.export-status-info {
+  background: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+}
+
+.export-status-success {
+  border-color: rgba(47, 143, 98, 0.26);
+  background: rgba(217, 239, 225, 0.92);
+  color: var(--color-brand-hover);
+}
+
+.export-status-warning {
+  border-color: rgba(160, 112, 32, 0.28);
+  background: var(--color-warning-soft);
+  color: #7a4e12;
+}
+
+.export-status-error {
+  border-color: rgba(203, 78, 61, 0.25);
+  background: rgba(253, 231, 228, 0.96);
+  color: #97382b;
+}
+
+.export-progressBlock {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.export-progressBlock progress {
+  width: 100%;
+  height: 0.85rem;
+  accent-color: var(--color-brand-default);
+}
+
+.export-countGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.export-countCard {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: rgba(246, 250, 247, 0.86);
+}
+
+.export-countCard span {
+  color: var(--color-text-secondary);
+  font-size: 0.88rem;
+}
+
+.export-countCard strong {
+  color: var(--color-text-primary);
+  font-size: 1.45rem;
+}
+
+.export-notice {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+}
+
+.export-notice-success {
+  border-color: rgba(47, 143, 98, 0.26);
+  background: rgba(217, 239, 225, 0.92);
+  color: var(--color-brand-hover);
+}
+
+.export-notice-warning {
+  border-color: rgba(160, 112, 32, 0.28);
+  background: var(--color-warning-soft);
+  color: #7a4e12;
+}
+
+.export-notice-error {
+  border-color: rgba(203, 78, 61, 0.25);
+  background: rgba(253, 231, 228, 0.96);
+  color: #97382b;
+}
+
+.export-failures {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.export-failureGroup {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid rgba(160, 112, 32, 0.24);
+  border-radius: var(--radius-md);
+  background: rgba(255, 249, 235, 0.7);
+}
+
+.export-failureGroup ul {
+  display: grid;
+  gap: var(--space-1);
+  padding-left: var(--space-5);
+  list-style: disc;
+  color: var(--color-text-secondary);
+}
+
+.export-downloadRow {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-soft);
+}
+
+@media (max-width: 900px) {
+  .export-countGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .export-hero,
+  .export-panel {
+    padding: var(--space-4);
+  }
+
+  .export-countGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .export-actions button,
+  .export-downloadRow,
+  .export-downloadRow .button-upload {
+    width: 100%;
+  }
+}

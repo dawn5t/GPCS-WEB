@@ -6,6 +6,7 @@ import ExperimentView from './pages/ExperimentView.vue'
 import MethodView from './pages/MethodView.vue'
 import PartView from './pages/PartView.vue'
 import AdvancedSearchView from './pages/AdvancedSearchView.vue'
+import DataExport from './pages/DataExport.vue'
 
 import ContextDetail from './pages/ContextDetail.vue'
 import ExperimentDetail from './pages/ExperimentDetail.vue'
@@ -31,6 +32,7 @@ const routes = [
   { path: '/method', component: MethodView },
   { path: '/part', component: PartView },
   { path: '/search', component: AdvancedSearchView },
+  { path: '/export', name: 'dataExport', component: DataExport },
 
   { path: '/context/:ID', name: 'context', 
     component: ContextDetail, props: true },

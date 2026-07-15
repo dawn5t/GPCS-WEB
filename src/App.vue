@@ -17,6 +17,7 @@
                     <li><RouterLink to="/context">{{ $t('navigation.Contexts') }}</RouterLink></li>
                     <li><RouterLink to="/experiment">{{ $t('navigation.Experiments') }}</RouterLink></li>
                     <li><RouterLink to="/method">{{ $t('navigation.Methods') }}</RouterLink></li>
+                    <li><RouterLink to="/export">{{ $t('navigation.Data export') }}</RouterLink></li>
                     <li><RouterLink to="/search">{{ $t('home.Advanced Search') }}</RouterLink></li>
                     <li class="navigation-locale"><LocaleSwitcher /></li>
                 </ul>
