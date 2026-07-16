@@ -371,8 +371,8 @@ a:focus-visible {
   min-width: 0;
 }
 
-.home-grid li:last-child {
-  grid-column: 1 / -1;
+.home-grid li.home-gridUtility {
+  grid-column: span 2;
 }
 
 .home-card {
@@ -1244,6 +1244,10 @@ a:focus-visible {
   .home-grid ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .home-grid li.home-gridUtility {
+    grid-column: span 1;
+  }
 }
 
 @media (max-width: 720px) {
@@ -1282,10 +1286,6 @@ a:focus-visible {
 
   .home-grid ul {
     grid-template-columns: 1fr;
-  }
-
-  .home-grid li:last-child {
-    grid-column: auto;
   }
 
   .form-headerCard,

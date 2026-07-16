@@ -5,7 +5,7 @@
         "Contexts": "Contexts",
         "Experiments": "Experiments",
         "Methods": "Methods",
-        "Data export": "Data export",
+        "Data export": "Data Export",
         "Back": "Back",
         "Edit": "Edit",
         "Calibrate": "Calibrate",
@@ -24,7 +24,9 @@
         "Experimental Methods": "Experimental Methods",
         "Experimental Methods description": "Read protocols, operating steps, and related methodological references.",
         "Advanced Search": "Advanced Search",
-        "Advanced Search description": "Search across entity types with richer filters and more targeted retrieval."
+        "Advanced Search description": "Search across entity types with richer filters and more targeted retrieval.",
+        "Data Export": "Data Export",
+        "Data Export description": "Export experiments and their linked data as a ZIP file for further analysis."
     },
     "part": {
         "Part": "Part",
@@ -299,14 +301,12 @@
         "Available template files": "Available template files"
     },
     "dataExport": {
-        "Title": "Complete experiment data export",
-        "Summary": "Collect experiments, records, contexts, methods, linked parts, and available sequences in the browser, then create a machine-readable ZIP archive.",
-        "Scope title": "Export scope and limitations",
-        "Scope description": "The export uses only the APIs already available to this frontend and does not require backend changes.",
-        "Limitation original files": "The archive contains structured API data and cannot recreate the originally uploaded source files.",
-        "Limitation plasmid reconstruction": "Only part sequences available from GPCS APIs are exported; complete plasmid reconstruction is not guaranteed.",
-        "Limitation external references": "External LabDatabase links are retained as provenance, but the browser does not follow those external URLs.",
-        "Limitation page lifetime": "Collection and compression run in this page; refreshing, closing, or cancelling the page interrupts the task.",
+        "Title": "Experiment Data Export",
+        "Summary": "Export experiments, records, contexts, methods, linked parts, and available sequences as a ZIP file.",
+        "Scope title": "Export Notes",
+        "Limitation original files": "The export contains the structured data currently stored in GPCS, not the original uploaded files.",
+        "Limitation plasmid reconstruction": "Available part sequences are included, but complete plasmid sequences may not be available.",
+        "Limitation page lifetime": "Keep this page open until the export finishes.",
         "Start": "Start export",
         "Cancel": "Cancel",
         "Status": "Task status",

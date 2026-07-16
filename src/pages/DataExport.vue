@@ -208,11 +208,9 @@ export default {
 
     <section class="export-panel">
         <h3>{{ $t('dataExport.Scope title') }}</h3>
-        <p>{{ $t('dataExport.Scope description') }}</p>
         <ul class="export-limitations">
             <li>{{ $t('dataExport.Limitation original files') }}</li>
             <li>{{ $t('dataExport.Limitation plasmid reconstruction') }}</li>
-            <li>{{ $t('dataExport.Limitation external references') }}</li>
             <li>{{ $t('dataExport.Limitation page lifetime') }}</li>
         </ul>
         <div class="export-actions">

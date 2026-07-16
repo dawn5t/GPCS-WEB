@@ -24,7 +24,9 @@
         "Experimental Methods": "查看实验方法",
         "Experimental Methods description": "阅读实验流程、操作步骤以及相关方法学参考。",
         "Advanced Search": "高级搜索",
-        "Advanced Search description": "跨实体组合筛选条件，更快定位目标数据。"
+        "Advanced Search description": "跨实体组合筛选条件，更快定位目标数据。",
+        "Data Export": "导出实验数据",
+        "Data Export description": "汇总实验及其关联数据，生成可供后续分析使用的 ZIP 文件。"
     },
     "part": {
         "Part": "元件",
@@ -296,14 +298,12 @@
         "Available template files": "可用模板文件"
     },
     "dataExport": {
-        "Title": "实验数据完整导出",
-        "Summary": "在浏览器中汇总实验、记录、遗传背景、实验方法、关联元件和可获得序列，并生成机器可读的 ZIP 文件。",
-        "Scope title": "导出范围与限制",
-        "Scope description": "导出过程只调用当前 GPCS 前端已使用的接口，不依赖后端改造。",
-        "Limitation original files": "导出的是 API 返回的结构化数据，不能还原最初上传的原始文件。",
-        "Limitation plasmid reconstruction": "仅导出能够从 GPCS 接口取得的元件序列，不能保证重建完整质粒序列。",
-        "Limitation external references": "外部 LabDatabase 链接会作为来源信息保留，但浏览器不会继续访问该外部地址。",
-        "Limitation page lifetime": "聚合和压缩在当前页面内完成；刷新、关闭页面或取消操作都会中断任务。",
+        "Title": "实验数据导出",
+        "Summary": "将实验、记录、遗传背景、实验方法、关联元件和可用序列导出为 ZIP 文件。",
+        "Scope title": "导出说明",
+        "Limitation original files": "导出内容为系统当前保存的结构化数据，不包含最初上传的原始文件。",
+        "Limitation plasmid reconstruction": "导出会包含可获取的元件序列，但不保证包含完整质粒序列。",
+        "Limitation page lifetime": "导出期间请保持此页面打开。",
         "Start": "开始导出",
         "Cancel": "取消",
         "Status": "任务状态",

@@ -33,10 +33,16 @@
                   <span class="home-cardDescription">{{ $t('home.Experimental Methods description') }}</span>
               </RouterLink>
           </li>
-          <li>
+          <li class="home-gridUtility">
               <RouterLink to="/search" class="home-card home-card-accent">
                   <span class="home-cardLabel">{{ $t('home.Advanced Search') }}</span>
                   <span class="home-cardDescription">{{ $t('home.Advanced Search description') }}</span>
+              </RouterLink>
+          </li>
+          <li class="home-gridUtility">
+              <RouterLink to="/export" class="home-card home-card-accent">
+                  <span class="home-cardLabel">{{ $t('home.Data Export') }}</span>
+                  <span class="home-cardDescription">{{ $t('home.Data Export description') }}</span>
               </RouterLink>
           </li>
       </ul>
