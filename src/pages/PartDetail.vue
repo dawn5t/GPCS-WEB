@@ -3,6 +3,7 @@ import axios from 'axios';
 import MeasureCollectionTooltip from '/src/components/MeasureCollectionTooltip.vue';
 import CalibrationPreview from '@/components/CalibrationPreview.vue';
 import PartPreview from '/src/components/PartPreview.vue';
+import PartRelationships from '@/components/PartRelationships.vue';
 import ReferenceList from '/src/components/ReferenceList.vue';
 import PropertyExport from '@/components/PropertyExport.vue';
 
@@ -20,7 +21,8 @@ export default {
         CalibrationPreview, 
         PartPreview, 
         ReferenceList,
-        PropertyExport
+        PropertyExport,
+        PartRelationships
     },
     props: {
         ID: String
@@ -235,6 +237,8 @@ export default {
             <ReferenceList :references="part.references" />
         </div>
     </section>
+
+    <PartRelationships :ID="ID" />
 
     <div class="buttonGroup">
         <button @click="this.$router.back()">

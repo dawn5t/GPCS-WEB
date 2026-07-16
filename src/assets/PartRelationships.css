@@ -1,0 +1,85 @@
+.part-relationships-summary {
+  max-width: 52rem;
+  color: var(--color-text-secondary);
+}
+
+.part-relationships-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.part-relationships-status,
+.part-relationships-snapshot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.part-relationships-progress {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.part-relationships-progress progress {
+  width: 100%;
+}
+
+.part-relationships-notice {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: rgba(229, 241, 248, 0.78);
+}
+
+.part-relationships-warning {
+  background: rgba(255, 244, 214, 0.9);
+  color: #7b5710;
+}
+
+.part-relationships-error {
+  background: rgba(253, 231, 228, 0.96);
+  color: #97382b;
+}
+
+.part-relationships-group {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.part-relationships-group h4,
+.part-relationships-expanded summary {
+  font-weight: 800;
+}
+
+.part-relationships-expanded summary {
+  cursor: pointer;
+}
+
+.part-relationships-contexts {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.part-relationships-contexts li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 720px) {
+  .part-relationships-actions,
+  .part-relationships-actions button {
+    width: 100%;
+  }
+}
