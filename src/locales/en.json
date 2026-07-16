@@ -73,6 +73,12 @@
         "Snapshot time": "Snapshot time: {time}",
         "Snapshot incomplete": "The snapshot is incomplete. Available relationships are shown, but some results may be missing.",
         "Failure count": "Failed objects: {count}",
+        "Current relationship summary": "Found {direct} direct records, {contexts} structural Contexts, and {expanded} indirect experimental records.",
+        "Current Part failed explanation": "This Part could not be loaded into the relationship snapshot. The relationships shown still come from explicit record or structural references.",
+        "Current evidence affected explanation": "{count} relationship records are missing Experiment, Context, or Method details.",
+        "Coverage warning": "Coverage notice: {unique} distinct objects could not be read, producing {issues} collection issues. The results shown use the successfully loaded data.",
+        "Coverage counts": "Coverage: Experiments {experimentsLoaded}/{experimentsRequested} · Contexts {contextsLoaded}/{contextsRequested} · Methods {methodsLoaded}/{methodsRequested} · Parts {partsLoaded}/{partsRequested}",
+        "Context coverage warning": "Unavailable Contexts may cause a small number of structural and indirect relationships to be missing.",
         "Failed": "Related data could not be loaded: {message}",
         "Cancelled": "Loading was cancelled. You can reload the related data.",
         "No direct records": "No records directly reference this Part.",
@@ -80,7 +86,7 @@
         "No expanded records": "No additional experiments were found through the structural Contexts.",
         "Direct records": "Direct experimental records",
         "Structural contexts": "Contexts containing this Part",
-        "Expanded records": "Other experiments through Context",
+        "Expanded records": "Other experimental records through Context",
         "Expanded explanation": "These are indirect relationships: the record uses a Context containing this Part but does not directly reference this Part.",
         "Experiment": "Experiment",
         "Record": "Record",
@@ -88,11 +94,17 @@
         "Context": "Context",
         "Method": "Method",
         "Missing entity": "Unavailable",
+        "health": {
+            "available": "No issues were found in the relationships currently identified for this Part",
+            "affected": "Some relationships for this Part are affected",
+            "empty": "No known relationships were found"
+        },
         "states": {
             "idle": "Not loaded",
             "loading": "Loading",
             "ready": "Complete",
             "ready-incomplete": "Incomplete",
+            "loaded": "Related data loaded",
             "cancelled": "Cancelled",
             "failed": "Failed"
         }

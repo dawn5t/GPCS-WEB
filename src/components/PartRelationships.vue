@@ -2,6 +2,7 @@
 import axios from 'axios';
 
 import '@/assets/PartRelationships.css';
+import { assessPartRelationshipHealth } from '@/utils/gpcsRelationshipHealth.js';
 import { selectPartRelationships } from '@/utils/gpcsRelationshipIndex.js';
 import { gpcsRelationshipSession } from '@/utils/gpcsRelationshipSession.js';
 
@@ -10,6 +11,22 @@ const EMPTY_RELATIONSHIPS = Object.freeze({
     directRecords: [],
     structuralContexts: [],
     contextExpandedRecords: [],
+});
+
+const EMPTY_HEALTH = Object.freeze({
+    status: 'empty',
+    currentPartFailed: false,
+    affectedEvidenceCount: 0,
+    issueCount: 0,
+    uniqueFailureCount: 0,
+    hasCoverageWarning: false,
+    contextCoverageIncomplete: false,
+    coverage: {
+        experiments: { loaded: 0, requested: 0 },
+        contexts: { loaded: 0, requested: 0 },
+        methods: { loaded: 0, requested: 0 },
+        parts: { loaded: 0, requested: 0 },
+    },
 });
 
 export default {
@@ -27,6 +44,8 @@ export default {
     },
     computed: {
         statusLabel() {
+            if (this.hasResult)
+                return this.$t('partRelationships.states.loaded');
             return this.$t(`partRelationships.states.${this.sessionState.status}`);
         },
         isLoading() {
@@ -39,6 +58,16 @@ export default {
             if (!this.hasResult)
                 return EMPTY_RELATIONSHIPS;
             return selectPartRelationships(this.sessionState.result.index, this.ID);
+        },
+        health() {
+            if (!this.hasResult)
+                return EMPTY_HEALTH;
+            return assessPartRelationshipHealth({
+                partID: this.ID,
+                relationships: this.relationships,
+                index: this.sessionState.result.index,
+                manifest: this.sessionState.result.manifest,
+            });
         },
         progressMax() {
             return this.sessionState.progress.total > 0
@@ -60,13 +89,6 @@ export default {
             if (progress.total > 0)
                 return `${stage} ${progress.completed}/${progress.total}`;
             return stage || this.statusLabel;
-        },
-        failureCount() {
-            const failures = this.sessionState.result?.manifest?.failures ?? {};
-            return Object.values(failures).reduce(
-                (total, items) => total + (Array.isArray(items) ? items.length : 0),
-                0,
-            );
         },
         errorMessage() {
             return this.sessionState.error?.message ??
@@ -171,17 +193,57 @@ export default {
                         time: formatTime(sessionState.result.loadedAt),
                     }) }}
                 </span>
-                <span v-if="failureCount > 0">
-                    {{ $t('partRelationships.Failure count', {
-                        count: failureCount,
+            </div>
+
+            <div
+                class="part-relationships-currentStatus"
+                :class="`part-relationships-currentStatus-${health.status}`">
+                <strong>{{ $t(`partRelationships.health.${health.status}`) }}</strong>
+                <span>
+                    {{ $t('partRelationships.Current relationship summary', {
+                        direct: relationships.directRecords.length,
+                        contexts: relationships.structuralContexts.length,
+                        expanded: relationships.contextExpandedRecords.length,
                     }) }}
                 </span>
             </div>
             <p
-                v-if="sessionState.status === 'ready-incomplete'"
+                v-if="health.status === 'affected'"
                 class="part-relationships-notice part-relationships-warning">
-                {{ $t('partRelationships.Snapshot incomplete') }}
+                <template v-if="health.currentPartFailed">
+                    {{ $t('partRelationships.Current Part failed explanation') }}
+                </template>
+                <template v-else>
+                    {{ $t('partRelationships.Current evidence affected explanation', {
+                        count: health.affectedEvidenceCount,
+                    }) }}
+                </template>
             </p>
+            <div
+                v-if="health.hasCoverageWarning"
+                class="part-relationships-coverage">
+                <p>
+                    {{ $t('partRelationships.Coverage warning', {
+                        unique: health.uniqueFailureCount,
+                        issues: health.issueCount,
+                    }) }}
+                </p>
+                <p>
+                    {{ $t('partRelationships.Coverage counts', {
+                        experimentsLoaded: health.coverage.experiments.loaded,
+                        experimentsRequested: health.coverage.experiments.requested,
+                        contextsLoaded: health.coverage.contexts.loaded,
+                        contextsRequested: health.coverage.contexts.requested,
+                        methodsLoaded: health.coverage.methods.loaded,
+                        methodsRequested: health.coverage.methods.requested,
+                        partsLoaded: health.coverage.parts.loaded,
+                        partsRequested: health.coverage.parts.requested,
+                    }) }}
+                </p>
+                <p v-if="health.contextCoverageIncomplete">
+                    {{ $t('partRelationships.Context coverage warning') }}
+                </p>
+            </div>
 
             <section class="part-relationships-group">
                 <h4>

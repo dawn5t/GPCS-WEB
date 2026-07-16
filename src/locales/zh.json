@@ -72,6 +72,12 @@
         "Snapshot time": "快照时间：{time}",
         "Snapshot incomplete": "当前快照不完整。页面会展示已取得的关系，但可能缺少部分结果。",
         "Failure count": "失败对象：{count}",
+        "Current relationship summary": "已找到 {direct} 条直接记录、{contexts} 个结构遗传背景和 {expanded} 条间接实验记录。",
+        "Current Part failed explanation": "当前元件未能进入关联快照；已显示的关系仍来自明确的实验记录或结构引用。",
+        "Current evidence affected explanation": "当前结果中有 {count} 条关系缺少实验、遗传背景或实验方法详情。",
+        "Coverage warning": "覆盖提醒：{unique} 个独立对象未能读取，共记录 {issues} 条采集问题。当前展示基于已成功加载的数据。",
+        "Coverage counts": "覆盖范围：实验 {experimentsLoaded}/{experimentsRequested} · 遗传背景 {contextsLoaded}/{contextsRequested} · 实验方法 {methodsLoaded}/{methodsRequested} · 元件 {partsLoaded}/{partsRequested}",
+        "Context coverage warning": "未能加载的遗传背景可能使少量结构关系和间接实验关系存在遗漏。",
         "Failed": "无法加载关联数据：{message}",
         "Cancelled": "加载已取消，可以重新加载关联数据。",
         "No direct records": "没有实验记录直接引用此元件。",
@@ -79,7 +85,7 @@
         "No expanded records": "没有通过结构遗传背景找到其他实验。",
         "Direct records": "直接实验记录",
         "Structural contexts": "包含此元件的遗传背景",
-        "Expanded records": "通过遗传背景关联的其他实验",
+        "Expanded records": "通过遗传背景关联的其他实验记录",
         "Expanded explanation": "这些是间接关系：实验记录使用了包含此元件的遗传背景，但记录本身没有直接引用此元件。",
         "Experiment": "实验数据集",
         "Record": "记录",
@@ -87,11 +93,17 @@
         "Context": "遗传背景",
         "Method": "实验方法",
         "Missing entity": "数据不可用",
+        "health": {
+            "available": "当前已找到的关联未发现异常",
+            "affected": "当前元件的部分关联受到影响",
+            "empty": "未发现已知关联"
+        },
         "states": {
             "idle": "尚未加载",
             "loading": "正在加载",
             "ready": "数据完整",
             "ready-incomplete": "数据不完整",
+            "loaded": "关联数据已加载",
             "cancelled": "已取消",
             "failed": "加载失败"
         }

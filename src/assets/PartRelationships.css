@@ -36,6 +36,42 @@
   background: rgba(229, 241, 248, 0.78);
 }
 
+.part-relationships-currentStatus {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+}
+
+.part-relationships-currentStatus-available {
+  border-color: rgba(65, 139, 86, 0.28);
+  background: rgba(225, 243, 230, 0.82);
+  color: var(--color-brand-hover);
+}
+
+.part-relationships-currentStatus-affected {
+  border-color: rgba(181, 128, 26, 0.32);
+  background: rgba(255, 244, 214, 0.9);
+  color: #7b5710;
+}
+
+.part-relationships-currentStatus-empty {
+  background: rgba(245, 247, 246, 0.9);
+  color: var(--color-text-secondary);
+}
+
+.part-relationships-coverage {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-left: 0.25rem solid rgba(181, 128, 26, 0.55);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 249, 232, 0.78);
+  color: var(--color-text-secondary);
+  font-size: 0.92rem;
+}
+
 .part-relationships-warning {
   background: rgba(255, 244, 214, 0.9);
   color: #7b5710;
