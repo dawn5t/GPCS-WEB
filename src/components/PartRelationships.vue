@@ -222,6 +222,7 @@ export default {
             <div
                 v-if="health.hasCoverageWarning"
                 class="part-relationships-coverage">
+                <strong>{{ $t('partRelationships.Coverage title') }}</strong>
                 <p>
                     {{ $t('partRelationships.Coverage warning', {
                         unique: health.uniqueFailureCount,
