@@ -32,13 +32,35 @@ export function createRelationshipSnapshot() {
         ID: 1,
         name: 'Direct experiment',
         methodID: 7,
-        records: [],
+        records: [
+          {
+            ID: 10,
+            sampleID: 100,
+            name: 'OD600',
+            value: 0.3,
+            unit: '',
+            contextID: 2,
+            partIDs: [3, '3'],
+            environment: [],
+          },
+        ],
       },
       {
         ID: 2,
         name: 'Context experiment',
         methodID: 8,
-        records: [],
+        records: [
+          {
+            ID: 11,
+            sampleID: 101,
+            name: 'Fluorescence',
+            value: 20,
+            unit: 'a.u.',
+            contextID: 2,
+            partIDs: [4],
+            environment: [],
+          },
+        ],
       },
     ],
     records: [
