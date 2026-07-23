@@ -1,18 +1,9 @@
 import { collectInternalPartIDs } from './gpcsDataExport.js';
-
-function normalizeID(value) {
-  if (value === null || value === undefined || value === '')
-    return null;
-  return String(value);
-}
-
-function compareIDs(left, right) {
-  const leftNumber = Number(left);
-  const rightNumber = Number(right);
-  if (Number.isFinite(leftNumber) && Number.isFinite(rightNumber))
-    return leftNumber - rightNumber;
-  return String(left).localeCompare(String(right));
-}
+import {
+  compareGpcsIDs,
+  createGpcsRecordKey,
+  normalizeGpcsID,
+} from './gpcsRecordIdentity.js';
 
 function addUnique(map, key, value, valueKey) {
   if (key === null)
@@ -23,18 +14,12 @@ function addUnique(map, key, value, valueKey) {
   map.set(key, values);
 }
 
-function recordKey(record) {
-  const experimentID = normalizeID(record.experimentID) ?? 'missing-experiment';
-  const recordID = normalizeID(record.recordID);
-  return `${experimentID}:${recordID ?? `index-${record.recordIndex ?? 0}`}`;
-}
-
 function sortEvidence(values) {
   return [...values].sort((left, right) => {
-    const experimentOrder = compareIDs(left.experimentID, right.experimentID);
+    const experimentOrder = compareGpcsIDs(left.experimentID, right.experimentID);
     if (experimentOrder !== 0)
       return experimentOrder;
-    return compareIDs(
+    return compareGpcsIDs(
       left.record.recordID ?? left.record.recordIndex,
       right.record.recordID ?? right.record.recordIndex,
     );
@@ -44,7 +29,7 @@ function sortEvidence(values) {
 function sortDiagnostics(diagnostics) {
   return diagnostics.sort((left, right) =>
     left.type.localeCompare(right.type) ||
-    compareIDs(left.ID, right.ID) ||
+    compareGpcsIDs(left.ID, right.ID) ||
     String(left.recordKey ?? left.contextID ?? '').localeCompare(
       String(right.recordKey ?? right.contextID ?? ''),
     ));
@@ -52,16 +37,16 @@ function sortDiagnostics(diagnostics) {
 
 export function buildGpcsRelationshipIndex(snapshot) {
   const experimentsByID = new Map(
-    (snapshot.experiments ?? []).map(item => [normalizeID(item.ID), item]),
+    (snapshot.experiments ?? []).map(item => [normalizeGpcsID(item.ID), item]),
   );
   const contextsByID = new Map(
-    (snapshot.contexts ?? []).map(item => [normalizeID(item.ID), item]),
+    (snapshot.contexts ?? []).map(item => [normalizeGpcsID(item.ID), item]),
   );
   const methodsByID = new Map(
-    (snapshot.methods ?? []).map(item => [normalizeID(item.ID), item]),
+    (snapshot.methods ?? []).map(item => [normalizeGpcsID(item.ID), item]),
   );
   const partsByID = new Map(
-    (snapshot.parts ?? []).map(item => [normalizeID(item.ID), item]),
+    (snapshot.parts ?? []).map(item => [normalizeGpcsID(item.ID), item]),
   );
   const partToDirectRecords = new Map();
   const partToStructuralContexts = new Map();
@@ -75,17 +60,17 @@ export function buildGpcsRelationshipIndex(snapshot) {
 
   for (const experiment of snapshot.experiments ?? []) {
     experimentToMethod.set(
-      normalizeID(experiment.ID),
-      normalizeID(experiment.methodID),
+      normalizeGpcsID(experiment.ID),
+      normalizeGpcsID(experiment.methodID),
     );
   }
 
   for (const record of snapshot.records ?? []) {
-    const key = recordKey(record);
-    const experimentID = normalizeID(record.experimentID);
-    const contextID = normalizeID(record.contextID);
+    const key = createGpcsRecordKey(record);
+    const experimentID = normalizeGpcsID(record.experimentID);
+    const contextID = normalizeGpcsID(record.contextID);
     const experiment = experimentsByID.get(experimentID) ?? null;
-    const methodID = normalizeID(experiment?.methodID);
+    const methodID = normalizeGpcsID(experiment?.methodID);
     const context = contextsByID.get(contextID) ?? null;
     const method = methodsByID.get(methodID) ?? null;
     const missing = [];
@@ -131,7 +116,7 @@ export function buildGpcsRelationshipIndex(snapshot) {
     addUnique(contextToRecords, contextID, evidence, item => item.key);
 
     const partIDs = [
-      ...new Set((record.partIDs ?? []).map(normalizeID).filter(Boolean)),
+      ...new Set((record.partIDs ?? []).map(normalizeGpcsID).filter(Boolean)),
     ];
     recordToParts.set(key, partIDs);
     recordToContext.set(key, contextID);
@@ -148,14 +133,14 @@ export function buildGpcsRelationshipIndex(snapshot) {
   }
 
   for (const context of snapshot.contexts ?? []) {
-    const contextID = normalizeID(context.ID);
+    const contextID = normalizeGpcsID(context.ID);
     for (const value of collectInternalPartIDs([context])) {
-      const partID = normalizeID(value);
+      const partID = normalizeGpcsID(value);
       addUnique(
         partToStructuralContexts,
         partID,
         context,
-        item => normalizeID(item.ID),
+        item => normalizeGpcsID(item.ID),
       );
       if (!partsByID.has(partID)) {
         diagnostics.push({
@@ -186,7 +171,7 @@ export function buildGpcsRelationshipIndex(snapshot) {
 }
 
 export function selectPartRelationships(index, partIDValue) {
-  const partID = normalizeID(partIDValue);
+  const partID = normalizeGpcsID(partIDValue);
   const directRecords = sortEvidence(index.partToDirectRecords.get(partID) ?? []);
   const directKeys = new Set(directRecords.map(item => item.key));
   const directExperimentIDs = new Set(
@@ -194,11 +179,11 @@ export function selectPartRelationships(index, partIDValue) {
   );
   const structuralContexts = [
     ...(index.partToStructuralContexts.get(partID) ?? []),
-  ].sort((left, right) => compareIDs(left.ID, right.ID));
+  ].sort((left, right) => compareGpcsIDs(left.ID, right.ID));
   const expandedByKey = new Map();
 
   for (const context of structuralContexts) {
-    const records = index.contextToRecords.get(normalizeID(context.ID)) ?? [];
+    const records = index.contextToRecords.get(normalizeGpcsID(context.ID)) ?? [];
     for (const evidence of records) {
       if (!directKeys.has(evidence.key) &&
           !directExperimentIDs.has(evidence.experimentID)) {
