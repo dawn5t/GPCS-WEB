@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   buildPartExportSelection,
   diffPartExportCounts,
+  updatePartSelection,
 } from '../src/utils/gpcsPartExportSelection.js';
 import { buildGpcsRelationshipIndex } from '../src/utils/gpcsRelationshipIndex.js';
 import { createRelationshipSnapshot } from './helpers/gpcsRelationshipFixtures.mjs';
@@ -133,4 +134,11 @@ test('calculates non-negative additions between scope previews', () => {
       methods: 0,
     },
   );
+});
+
+test('adds, deduplicates, and removes catalog Part selections', () => {
+  assert.deepEqual(updatePartSelection([], 3, true), ['3']);
+  assert.deepEqual(updatePartSelection(['3'], '3', true), ['3']);
+  assert.deepEqual(updatePartSelection(['3', '4'], 3, false), ['4']);
+  assert.deepEqual(updatePartSelection(['3'], 4, true), ['3', '4']);
 });

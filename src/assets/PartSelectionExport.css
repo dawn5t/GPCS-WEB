@@ -179,6 +179,54 @@
   border: 0;
 }
 
+.part-selectionBar {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid rgba(47, 143, 98, 0.28);
+  border-radius: var(--radius-lg);
+  background: rgba(239, 248, 242, 0.92);
+  box-shadow: var(--shadow-soft);
+}
+
+.part-selectionBar-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.catalog-card-selected {
+  border-color: var(--color-brand-default);
+  background:
+    linear-gradient(180deg, rgba(250, 255, 251, 0.98) 0%, rgba(228, 243, 233, 0.94) 100%);
+}
+
+.part-selectionToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-surface);
+  cursor: pointer;
+}
+
+.part-selectionToggle input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+}
+
+.part-selectionToggle:focus-within {
+  border-color: var(--color-brand-default);
+  box-shadow: var(--shadow-focus);
+}
+
 @media (max-width: 720px) {
   .part-selectionExport-header,
   .part-selectionExport-actions,
@@ -190,6 +238,15 @@
   .part-selectionExport-header button,
   .part-selectionExport-actions button,
   .part-selectionExport-download .button-upload {
+    width: 100%;
+  }
+
+  .part-selectionBar-summary {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .part-selectionBar-summary button {
     width: 100%;
   }
 }

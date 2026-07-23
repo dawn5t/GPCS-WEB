@@ -59,6 +59,22 @@
         </div>
     </section>
 
+    <section
+        v-if="selectedPartIDs.length > 0"
+        class="part-selectionBar">
+        <div class="part-selectionBar-summary">
+            <strong>
+                {{ $t('partSelectionExport.Selected count', {
+                    count: selectedPartIDs.length,
+                }) }}
+            </strong>
+            <button type="button" @click="clearPartSelection">
+                {{ $t('partSelectionExport.Clear selection') }}
+            </button>
+        </div>
+        <PartSelectionExport :rootPartIDs="selectedPartIDs" />
+    </section>
+
     <PaginationBar :itemCount="pagination.itemCount" :pageIndex="pageIndex" 
         :pageSize="pageSize" @changed="fetchList" />
 
@@ -67,9 +83,27 @@
             {{ $t('searchBar.Failed to load results') }}
         </div>
         <div v-else-if="hasItems" class="catalog-list">
-            <article v-for="part in items" :key="part.ID" class="catalog-card">
+            <article
+                v-for="part in items"
+                :key="part.ID"
+                class="catalog-card"
+                :class="{ 'catalog-card-selected': isPartSelected(part.ID) }">
                 <div class="catalog-cardMain">
                     <div class="catalog-cardTitleRow">
+                        <label class="part-selectionToggle">
+                            <input
+                                type="checkbox"
+                                :checked="isPartSelected(part.ID)"
+                                @change="setPartSelected(
+                                    part.ID,
+                                    $event.target.checked,
+                                )" />
+                            <span class="sr-only">
+                                {{ $t('partSelectionExport.Select Part', {
+                                    name: part.name,
+                                }) }}
+                            </span>
+                        </label>
                         <RouterLink class="catalog-cardTitle" :to="{name: 'part', params: {ID: part.ID}}">
                             {{ part.name }}
                         </RouterLink>
@@ -104,8 +138,18 @@ import AdvancedFilter from '@/components/AdvancedFilter.vue';
 import BaseView from './BaseView.vue';
 import IconFilter from '@/components/icons/IconFilter.vue';
 import PaginationBar from '@/components/PaginationBar.vue';
+import PartSelectionExport from '@/components/PartSelectionExport.vue';
 import SearchBar from '@/components/SearchBar.vue';
-import { collectPartPages, searchPartItems, shouldFilterPartsLocally } from '@/utils/partSearch.js';
+import {
+    updatePartSelection,
+} from '@/utils/gpcsPartExportSelection.js';
+import {
+    collectPartPages,
+    searchPartItems,
+    shouldFilterPartsLocally,
+} from '@/utils/partSearch.js';
+
+import '@/assets/PartSelectionExport.css';
 
 export default {
     extends: BaseView,
@@ -113,6 +157,7 @@ export default {
         AdvancedFilter,
         IconFilter,
         PaginationBar,
+        PartSelectionExport,
         SearchBar
     },
     data() {
@@ -128,6 +173,7 @@ export default {
             propertyFields: {strength: 'Strength'},
             propertFilterEnabled: false,
             partSearchLoading: false,
+            selectedPartIDs: [],
             presetFilters: [
                 {
                     name: 'Promoter',
@@ -183,6 +229,19 @@ export default {
         }
     },
     methods: {
+        isPartSelected(ID) {
+            return this.selectedPartIDs.includes(String(ID));
+        },
+        setPartSelected(ID, checked) {
+            this.selectedPartIDs = updatePartSelection(
+                this.selectedPartIDs,
+                ID,
+                checked,
+            );
+        },
+        clearPartSelection() {
+            this.selectedPartIDs = [];
+        },
         isPresetFilterActive(filter) {
             return this.filter === this.getPresetFilterString(filter);
         },

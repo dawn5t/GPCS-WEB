@@ -83,6 +83,18 @@ export function diffPartExportCounts(baseCounts = {}, expandedCounts = {}) {
   );
 }
 
+export function updatePartSelection(currentIDs, partID, selected) {
+  const normalizedID = normalizeGpcsID(partID);
+  const values = [...new Set(
+    (currentIDs ?? []).map(normalizeGpcsID).filter(Boolean),
+  )];
+  if (normalizedID === null)
+    return values;
+  if (selected)
+    return values.includes(normalizedID) ? values : [...values, normalizedID];
+  return values.filter(value => value !== normalizedID);
+}
+
 export function buildPartExportSelection({
   snapshot,
   index,
