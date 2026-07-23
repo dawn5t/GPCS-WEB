@@ -238,7 +238,9 @@ export default {
         </div>
     </section>
 
-    <PartRelationships :ID="ID" />
+    <PartRelationships
+        :ID="ID"
+        :part="part" />
 
     <div class="buttonGroup">
         <button @click="this.$router.back()">

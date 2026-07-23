@@ -2,6 +2,7 @@
 import axios from 'axios';
 
 import '@/assets/PartRelationships.css';
+import PartSelectionExport from '@/components/PartSelectionExport.vue';
 import { assessPartRelationshipHealth } from '@/utils/gpcsRelationshipHealth.js';
 import { selectPartRelationships } from '@/utils/gpcsRelationshipIndex.js';
 import { gpcsRelationshipSession } from '@/utils/gpcsRelationshipSession.js';
@@ -30,10 +31,17 @@ const EMPTY_HEALTH = Object.freeze({
 });
 
 export default {
+    components: {
+        PartSelectionExport,
+    },
     props: {
         ID: {
             type: String,
             required: true,
+        },
+        part: {
+            type: Object,
+            default: () => ({}),
         },
     },
     data() {
@@ -245,6 +253,10 @@ export default {
                     {{ $t('partRelationships.Context coverage warning') }}
                 </p>
             </div>
+
+            <PartSelectionExport
+                :rootPartIDs="[ID]"
+                :rootParts="part?.ID ? [part] : []" />
 
             <section class="part-relationships-group">
                 <h4>
