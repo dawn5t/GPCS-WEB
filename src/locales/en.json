@@ -110,6 +110,40 @@
             "failed": "Failed"
         }
     },
+    "partSelectionExport": {
+        "Title": "Export Selected Parts and Related Data",
+        "Preview": "Preview related export",
+        "Preparing scan": "Running or reusing the database-wide relationship scan.",
+        "Resolving roots": "Loading the selected Part details.",
+        "Current scope": "Current selection scope",
+        "Selected roots": "{count} root Parts selected.",
+        "Direct mode": "The default scope includes only direct relationships and explicit structural Contexts.",
+        "Include expanded": "Include other experiments through Contexts",
+        "Expanded explanation": "This adds other experimental records that use related structural Contexts. It does not expand to the other Parts in those records.",
+        "Expanded additions": "Expanded relationships add: {records} records, {experiments} Experiments, {contexts} Contexts, and {methods} Methods.",
+        "Coverage warning": "This relationship scope comes from a database-wide scan. If scan coverage is incomplete, the ZIP is conservatively marked INCOMPLETE.",
+        "Scope warning title": "The current selection scope has missing data",
+        "Scope warning": "An object or sequence in the current selection scope could not be loaded. See manifest.json in the ZIP for details.",
+        "Generate": "Generate ZIP",
+        "Packaging": "Generating ZIP: {percent}%",
+        "Download": "Download selective export ZIP",
+        "Cancel": "Cancel scan",
+        "Clear": "Close preview",
+        "Root failure": "Some selected Part details could not be loaded, so no export file was generated.",
+        "Failed root": "Part {ID}: {error}",
+        "Failed": "Selective export could not be generated: {message}",
+        "Select Part": "Select Part {name}",
+        "Selected count": "{count} Parts selected",
+        "Clear selection": "Clear selection",
+        "counts": {
+            "parts": "Parts",
+            "sequences": "Sequences",
+            "records": "Records",
+            "experiments": "Experiments",
+            "contexts": "Contexts",
+            "methods": "Methods"
+        }
+    },
     "calibration": {
         "Calibration": "Calibration", 
         "ID": "ID",

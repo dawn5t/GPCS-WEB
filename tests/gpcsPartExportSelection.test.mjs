@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { buildPartExportSelection } from '../src/utils/gpcsPartExportSelection.js';
+import {
+  buildPartExportSelection,
+  diffPartExportCounts,
+} from '../src/utils/gpcsPartExportSelection.js';
 import { buildGpcsRelationshipIndex } from '../src/utils/gpcsRelationshipIndex.js';
 import { createRelationshipSnapshot } from './helpers/gpcsRelationshipFixtures.mjs';
 
@@ -112,5 +115,22 @@ test('rejects selection when a root Part detail is unavailable', () => {
       includeContextExpanded: false,
     }),
     /Missing root Part details: 99/,
+  );
+});
+
+test('calculates non-negative additions between scope previews', () => {
+  assert.deepEqual(
+    diffPartExportCounts(
+      { parts: 2, sequences: 2, records: 1, experiments: 1 },
+      { parts: 2, sequences: 2, records: 4, experiments: 3 },
+    ),
+    {
+      parts: 0,
+      sequences: 0,
+      records: 3,
+      experiments: 2,
+      contexts: 0,
+      methods: 0,
+    },
   );
 });

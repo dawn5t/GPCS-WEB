@@ -14,6 +14,15 @@ const INCLUDED_TYPES = Object.freeze([
   'methods',
 ]);
 
+const COUNT_NAMES = Object.freeze([
+  'parts',
+  'sequences',
+  'records',
+  'experiments',
+  'contexts',
+  'methods',
+]);
+
 function sortedUniqueIDs(values) {
   return [...new Set(values.map(normalizeGpcsID).filter(Boolean))]
     .sort(compareGpcsIDs);
@@ -63,6 +72,15 @@ function countSequences(parts) {
     typeof part.sequence === 'string' &&
     part.sequence.replace(/\s+/g, '').length > 0
   ).length;
+}
+
+export function diffPartExportCounts(baseCounts = {}, expandedCounts = {}) {
+  return Object.fromEntries(
+    COUNT_NAMES.map(name => [
+      name,
+      Math.max(0, (expandedCounts[name] ?? 0) - (baseCounts[name] ?? 0)),
+    ]),
+  );
 }
 
 export function buildPartExportSelection({

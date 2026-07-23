@@ -109,6 +109,40 @@
             "failed": "加载失败"
         }
     },
+    "partSelectionExport": {
+        "Title": "导出所选元件及关联数据",
+        "Preview": "预览关联导出",
+        "Preparing scan": "正在进行或复用全库关系扫描。",
+        "Resolving roots": "正在读取所选元件详情。",
+        "Current scope": "当前选择范围",
+        "Selected roots": "已选择 {count} 个根元件。",
+        "Direct mode": "默认仅包含直接关系和明确的结构遗传背景。",
+        "Include expanded": "包括通过遗传背景关联的其他实验",
+        "Expanded explanation": "开启后会加入使用相关结构遗传背景的其他实验记录，但不会继续扩展其中的其他元件。",
+        "Expanded additions": "扩展关系将额外加入：记录 {records}、实验 {experiments}、遗传背景 {contexts}、实验方法 {methods}。",
+        "Coverage warning": "本次关联范围来自全库扫描；扫描覆盖不完整时，ZIP 会保守标记为 INCOMPLETE。",
+        "Scope warning title": "当前选择范围存在缺失",
+        "Scope warning": "当前选择范围内有对象或序列未能取得；请在 ZIP 的 manifest.json 中查看详情。",
+        "Generate": "生成 ZIP",
+        "Packaging": "正在生成 ZIP：{percent}%",
+        "Download": "下载选择性导出 ZIP",
+        "Cancel": "取消扫描",
+        "Clear": "关闭预览",
+        "Root failure": "部分所选元件详情无法读取，未生成导出文件。",
+        "Failed root": "元件 {ID}：{error}",
+        "Failed": "无法生成选择性导出：{message}",
+        "Select Part": "选择元件 {name}",
+        "Selected count": "已选择 {count} 个元件",
+        "Clear selection": "清除选择",
+        "counts": {
+            "parts": "元件",
+            "sequences": "序列",
+            "records": "记录",
+            "experiments": "实验",
+            "contexts": "遗传背景",
+            "methods": "实验方法"
+        }
+    },
     "calibration": {
         "Calibration": "校准", 
         "ID": "编号",
