@@ -45,6 +45,20 @@ function jsonText(value) {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
+function cloneExportValue(value) {
+  if (Array.isArray(value))
+    return value.map(cloneExportValue);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, nestedValue]) => [
+        key,
+        cloneExportValue(nestedValue),
+      ]),
+    );
+  }
+  return value;
+}
+
 function allFailureListsEmpty(failures) {
   return Object.values(failures).every(items => Array.isArray(items) && items.length === 0);
 }
@@ -68,7 +82,7 @@ function relationshipCoverageSummary(manifest) {
   }
   return {
     status: manifest.status,
-    counts: structuredClone(manifest.counts),
+    counts: cloneExportValue(manifest.counts),
     failureCounts: failureCounts(manifest.failures),
   };
 }
@@ -125,7 +139,7 @@ export function buildManifest(snapshot, {
   scope = null,
   relationshipCoverage = null,
 } = {}) {
-  const failures = structuredClone(snapshot.failures);
+  const failures = cloneExportValue(snapshot.failures);
   const missingSequences = snapshot.parts
     .filter(part => !sequenceText(part))
     .map(part => ({ ID: part.ID, error: 'Part sequence is empty' }));
@@ -201,7 +215,7 @@ export function buildManifest(snapshot, {
       ? 'COMPLETE'
       : 'INCOMPLETE',
     scope: {
-      ...structuredClone(scope),
+      ...cloneExportValue(scope),
       dataStatus,
     },
     relationshipCoverage: coverage,

@@ -247,6 +247,42 @@ test('adds selection scope and relationship coverage to the manifest', () => {
   assert.equal(manifest.relationshipCoverage.status, 'COMPLETE');
 });
 
+test('builds a selection manifest from reactive-style proxy values', () => {
+  const snapshot = createCompleteSnapshot();
+  snapshot.failures = new Proxy(snapshot.failures, {});
+  const scope = new Proxy({
+    mode: 'selection',
+    rootParts: [3],
+    relationMode: 'direct',
+    includedTypes: [
+      'parts', 'sequences', 'records',
+      'experiments', 'contexts', 'methods',
+    ],
+    counts: {
+      parts: 1,
+      sequences: 1,
+      records: 1,
+      experiments: 1,
+      contexts: 1,
+      methods: 0,
+    },
+  }, {});
+  const relationshipCoverage = buildManifest(createCompleteSnapshot());
+  relationshipCoverage.counts = new Proxy(
+    relationshipCoverage.counts,
+    {},
+  );
+
+  const manifest = buildManifest(snapshot, {
+    scope,
+    relationshipCoverage,
+  });
+
+  assert.equal(manifest.status, 'COMPLETE');
+  assert.deepEqual(manifest.scope.rootParts, [3]);
+  assert.equal(manifest.relationshipCoverage.counts.records, 1);
+});
+
 test('uses a conservative ZIP status when the full scan is incomplete', async () => {
   const selectedSnapshot = createCompleteSnapshot();
   const fullSnapshot = createCompleteSnapshot();
