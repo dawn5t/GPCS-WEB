@@ -5,10 +5,14 @@ import JSZip from 'jszip';
 
 import {
   buildExportFiles,
+  buildManifest,
   createCsv,
   createExportArchive,
   createFasta,
 } from '../src/utils/gpcsExportFiles.js';
+import { buildPartExportSelection } from '../src/utils/gpcsPartExportSelection.js';
+import { buildGpcsRelationshipIndex } from '../src/utils/gpcsRelationshipIndex.js';
+import { createRelationshipSnapshot } from './helpers/gpcsRelationshipFixtures.mjs';
 
 function createCompleteSnapshot() {
   return {
@@ -196,4 +200,121 @@ test('a missing requested Part is INCOMPLETE even without a request error', () =
 
   assert.equal(manifest.status, 'INCOMPLETE');
   assert.equal(manifest.counts.exportedParts, 0);
+});
+
+test('keeps the full export manifest and file name contract unchanged', async () => {
+  const snapshot = createCompleteSnapshot();
+  const { manifest } = buildExportFiles(snapshot);
+  const archive = await createExportArchive(snapshot, {
+    outputType: 'uint8array',
+    timestamp: '20260723-120000',
+  });
+
+  assert.equal(manifest.schemaVersion, 3);
+  assert.equal('scope' in manifest, false);
+  assert.equal(
+    archive.fileName,
+    'GPCS-experiment-export-COMPLETE-20260723-120000.zip',
+  );
+});
+
+test('adds selection scope and relationship coverage to the manifest', () => {
+  const snapshot = createCompleteSnapshot();
+  const scope = {
+    mode: 'selection',
+    rootParts: [3],
+    relationMode: 'direct',
+    includedTypes: [
+      'parts', 'sequences', 'records',
+      'experiments', 'contexts', 'methods',
+    ],
+    counts: {
+      parts: 1,
+      sequences: 1,
+      records: 1,
+      experiments: 1,
+      contexts: 1,
+      methods: 0,
+    },
+  };
+  const relationshipCoverage = buildManifest(createCompleteSnapshot());
+  const manifest = buildManifest(snapshot, { scope, relationshipCoverage });
+
+  assert.equal(manifest.schemaVersion, 4);
+  assert.equal(manifest.status, 'COMPLETE');
+  assert.equal(manifest.scope.dataStatus, 'COMPLETE');
+  assert.deepEqual(manifest.scope.rootParts, [3]);
+  assert.equal(manifest.relationshipCoverage.status, 'COMPLETE');
+});
+
+test('uses a conservative ZIP status when the full scan is incomplete', async () => {
+  const selectedSnapshot = createCompleteSnapshot();
+  const fullSnapshot = createCompleteSnapshot();
+  fullSnapshot.failures.contexts.push({ ID: 999, error: 'HTTP 500' });
+  const scope = {
+    mode: 'selection',
+    rootParts: [3],
+    relationMode: 'direct',
+    includedTypes: [
+      'parts', 'sequences', 'records',
+      'experiments', 'contexts', 'methods',
+    ],
+    counts: {
+      parts: 1,
+      sequences: 1,
+      records: 1,
+      experiments: 1,
+      contexts: 1,
+      methods: 0,
+    },
+  };
+
+  const archive = await createExportArchive(selectedSnapshot, {
+    scope,
+    relationshipCoverage: buildManifest(fullSnapshot),
+    outputType: 'uint8array',
+    timestamp: '20260723-120000',
+  });
+
+  assert.equal(archive.manifest.scope.dataStatus, 'COMPLETE');
+  assert.equal(archive.manifest.relationshipCoverage.status, 'INCOMPLETE');
+  assert.equal(archive.manifest.status, 'INCOMPLETE');
+  assert.equal(
+    archive.fileName,
+    'GPCS-part-selection-export-INCOMPLETE-20260723-120000.zip',
+  );
+});
+
+test('selection files keep Experiment JSON and records CSV in one scope', () => {
+  const snapshot = createRelationshipSnapshot();
+  const index = buildGpcsRelationshipIndex(snapshot);
+  const selection = buildPartExportSelection({
+    snapshot,
+    index,
+    rootPartIDs: [3],
+    rootParts: snapshot.parts.filter(part => part.ID === 3),
+    includeContextExpanded: false,
+  });
+  const { files, manifest } = buildExportFiles(selection.snapshot, {
+    scope: selection.scope,
+    relationshipCoverage: buildManifest(snapshot),
+  });
+  const experiments = JSON.parse(files.get('experiments.json'));
+  const parts = JSON.parse(files.get('parts.json'));
+  const recordLines = files.get('records.csv')
+    .replace(/^\uFEFF/, '')
+    .trim()
+    .split('\r\n');
+  const header = recordLines[0].split(',');
+  const recordIDIndex = header.indexOf('recordID');
+  const csvRecordIDs = recordLines.slice(1)
+    .map(line => Number(line.split(',')[recordIDIndex]));
+  const jsonRecordIDs = experiments.flatMap(experiment =>
+    experiment.records.map(record => record.ID));
+
+  assert.equal(manifest.counts.records, recordLines.length - 1);
+  assert.deepEqual(csvRecordIDs, [10]);
+  assert.deepEqual(jsonRecordIDs, csvRecordIDs);
+  assert.deepEqual(parts.map(part => part.ID), [3]);
+  assert.deepEqual(manifest.scope.counts, selection.counts);
 });

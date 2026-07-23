@@ -49,6 +49,30 @@ function allFailureListsEmpty(failures) {
   return Object.values(failures).every(items => Array.isArray(items) && items.length === 0);
 }
 
+function failureCounts(failures) {
+  return Object.fromEntries(
+    Object.entries(failures ?? {}).map(([name, items]) => [
+      name,
+      Array.isArray(items) ? items.length : 0,
+    ]),
+  );
+}
+
+function relationshipCoverageSummary(manifest) {
+  if (!manifest) {
+    return {
+      status: 'INCOMPLETE',
+      counts: {},
+      failureCounts: {},
+    };
+  }
+  return {
+    status: manifest.status,
+    counts: structuredClone(manifest.counts),
+    failureCounts: failureCounts(manifest.failures),
+  };
+}
+
 function requestedCount(snapshot, name, fallback) {
   const value = snapshot.requested?.[name];
   return Number.isInteger(value) ? value : fallback;
@@ -97,7 +121,10 @@ export function createFasta(parts) {
   return records.length > 0 ? `${records.join('\n')}\n` : '';
 }
 
-export function buildManifest(snapshot) {
+export function buildManifest(snapshot, {
+  scope = null,
+  relationshipCoverage = null,
+} = {}) {
   const failures = structuredClone(snapshot.failures);
   const missingSequences = snapshot.parts
     .filter(part => !sequenceText(part))
@@ -132,7 +159,7 @@ export function buildManifest(snapshot) {
     sequenceCount === snapshot.parts.length &&
     allFailureListsEmpty(failures);
 
-  return {
+  const manifest = {
     schemaVersion: 3,
     status: complete ? 'COMPLETE' : 'INCOMPLETE',
     source: snapshot.source,
@@ -161,10 +188,31 @@ export function buildManifest(snapshot) {
     failures,
     limitations: [...LIMITATIONS],
   };
+
+  if (!scope)
+    return manifest;
+
+  const dataStatus = manifest.status;
+  const coverage = relationshipCoverageSummary(relationshipCoverage);
+  return {
+    ...manifest,
+    schemaVersion: 4,
+    status: dataStatus === 'COMPLETE' && coverage.status === 'COMPLETE'
+      ? 'COMPLETE'
+      : 'INCOMPLETE',
+    scope: {
+      ...structuredClone(scope),
+      dataStatus,
+    },
+    relationshipCoverage: coverage,
+  };
 }
 
-export function buildExportFiles(snapshot) {
-  const manifest = buildManifest(snapshot);
+export function buildExportFiles(snapshot, {
+  scope = null,
+  relationshipCoverage = null,
+} = {}) {
+  const manifest = buildManifest(snapshot, { scope, relationshipCoverage });
   const experimentRows = snapshot.experiments.map(experiment => ({
     ID: experiment.ID,
     name: experiment.name,
@@ -234,11 +282,16 @@ export function buildExportFiles(snapshot) {
 }
 
 export async function createExportArchive(snapshot, {
+  scope = null,
+  relationshipCoverage = null,
   outputType = 'blob',
   timestamp = formatTimestamp(),
   onProgress = () => {},
 } = {}) {
-  const { files, manifest } = buildExportFiles(snapshot);
+  const { files, manifest } = buildExportFiles(snapshot, {
+    scope,
+    relationshipCoverage,
+  });
   const zip = new JSZip();
   for (const [name, content] of files)
     zip.file(name, content);
@@ -251,9 +304,12 @@ export async function createExportArchive(snapshot, {
     },
     metadata => onProgress(metadata.percent),
   );
+  const prefix = scope?.mode === 'selection'
+    ? 'GPCS-part-selection-export'
+    : 'GPCS-experiment-export';
   return {
     data,
-    fileName: `GPCS-experiment-export-${manifest.status}-${timestamp}.zip`,
+    fileName: `${prefix}-${manifest.status}-${timestamp}.zip`,
     manifest,
   };
 }
