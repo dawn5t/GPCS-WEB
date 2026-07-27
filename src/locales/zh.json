@@ -158,6 +158,41 @@
             "failed": "加载失败"
         }
     },
+    "contextSelectionExport": {
+        "Title": "导出所选遗传背景",
+        "Preview": "预览导出范围",
+        "Preparing scan": "正在进行或复用全库关系扫描。",
+        "Resolving roots": "正在读取所选遗传背景详情。",
+        "Current scope": "当前选择范围",
+        "Selected roots": "已选择 {count} 个根遗传背景。",
+        "Root only mode": "仅包含所选遗传背景详情。",
+        "Related mode": "包含结构元件、使用记录、相关实验与方法、记录引用元件及可用序列。",
+        "Include related": "包含关联数据",
+        "Related explanation": "开启后会扫描全库，并加入所选遗传背景的结构元件、使用记录、相关实验与方法、记录引用元件及可用序列。",
+        "Coverage warning": "本次关联范围来自全库扫描；扫描覆盖不完整时，ZIP 会保守标记为 INCOMPLETE。",
+        "Scope warning title": "当前选择范围存在缺失",
+        "Scope warning": "当前选择范围内有对象或序列未能取得；请在 ZIP 的 manifest.json 中查看详情。",
+        "Generate": "生成 ZIP",
+        "Packaging": "正在生成 ZIP：{percent}%",
+        "Download": "下载遗传背景选择导出 ZIP",
+        "Cancel": "取消准备",
+        "Clear": "关闭预览",
+        "Root failure": "部分所选遗传背景详情无法读取，未生成导出文件。",
+        "Failed root": "遗传背景 {ID}：{error}",
+        "Failed": "无法生成遗传背景选择导出：{message}",
+        "Select Context": "选择遗传背景 {name}",
+        "Select current page": "选择或取消当前页遗传背景",
+        "Selected count": "已选择 {count} 个遗传背景",
+        "Clear selection": "清除选择",
+        "counts": {
+            "parts": "元件",
+            "sequences": "序列",
+            "records": "记录",
+            "experiments": "实验",
+            "contexts": "遗传背景",
+            "methods": "实验方法"
+        }
+    },
     "partSelectionExport": {
         "Title": "导出所选元件",
         "Preview": "预览导出范围",

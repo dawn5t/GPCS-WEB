@@ -57,6 +57,22 @@
         </div>
     </section>
 
+    <section
+        v-if="selectedContextIDs.length > 0"
+        class="part-selectionBar">
+        <div class="part-selectionBar-summary">
+            <strong>
+                {{ $t('contextSelectionExport.Selected count', {
+                    count: selectedContextIDs.length,
+                }) }}
+            </strong>
+            <button type="button" @click="clearContextSelection">
+                {{ $t('contextSelectionExport.Clear selection') }}
+            </button>
+        </div>
+        <ContextSelectionExport :rootContextIDs="selectedContextIDs" />
+    </section>
+
     <PaginationBar :itemCount="pagination.itemCount" :pageIndex="pageIndex" 
         :pageSize="pageSize" @changed="fetchList" />
 
@@ -68,6 +84,21 @@
             <table class="table-view">
             <thead>
                 <tr>
+                    <th class="context-selectionHeader">
+                        <label class="part-selectionToggle">
+                            <input
+                                type="checkbox"
+                                :checked="allCurrentPageSelected"
+                                @change="setCurrentPageSelected(
+                                    $event.target.checked,
+                                )" />
+                            <span class="sr-only">
+                                {{ $t(
+                                    'contextSelectionExport.Select current page',
+                                ) }}
+                            </span>
+                        </label>
+                    </th>
                     <th>{{ $t('context.ID') }}</th>
                     <th>{{ $t('context.Name') }}</th>
                     <th>{{ $t('context.Type') }}</th>
@@ -75,7 +106,29 @@
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="context in items" :key="context.ID">
+                <tr
+                    v-for="context in items"
+                    :key="context.ID"
+                    :class="{
+                        'context-selectionRow-selected':
+                            isContextSelected(context.ID),
+                    }">
+                    <td>
+                        <label class="part-selectionToggle">
+                            <input
+                                type="checkbox"
+                                :checked="isContextSelected(context.ID)"
+                                @change="setContextSelected(
+                                    context.ID,
+                                    $event.target.checked,
+                                )" />
+                            <span class="sr-only">
+                                {{ $t('contextSelectionExport.Select Context', {
+                                    name: context.name,
+                                }) }}
+                            </span>
+                        </label>
+                    </td>
                     <td>
                         <RouterLink :to="{name: 'context', params: {ID: context.ID}}">
                         {{ context.ID }}
@@ -105,12 +158,20 @@
 <script>
 import axios from 'axios';
 import BaseView from './BaseView.vue';
+import ContextSelectionExport from '@/components/ContextSelectionExport.vue';
 import PaginationBar from '@/components/PaginationBar.vue';
 import SearchBar from '/src/components/SearchBar.vue';
+import {
+    updateContextSelection,
+} from '@/utils/gpcsContextExportSelection.js';
+
+import '@/assets/ContextSelectionExport.css';
+import '@/assets/PartSelectionExport.css';
 
 export default {
     extends: BaseView,
     components: {
+        ContextSelectionExport,
         PaginationBar,
         SearchBar
     },
@@ -128,7 +189,8 @@ export default {
                 ID: '=', name: '#', contextType: '#', host: '#', partID: '@'
             },
             selectedHosts: [],
-            selectedTypes: []
+            selectedTypes: [],
+            selectedContextIDs: []
         }
     },
     computed: {
@@ -148,6 +210,11 @@ export default {
                 this.selectedHosts.slice().sort().join('|')
             ].join('::');
         },
+        allCurrentPageSelected() {
+            return this.items.length > 0 &&
+                this.items.every(context =>
+                    this.isContextSelected(context.ID));
+        },
         displayedContextType() {
             let _this = this;
             return function(typeName) {
@@ -157,6 +224,30 @@ export default {
         }
     },
     methods: {
+        isContextSelected(ID) {
+            return this.selectedContextIDs.includes(String(ID));
+        },
+        setContextSelected(ID, checked) {
+            this.selectedContextIDs = updateContextSelection(
+                this.selectedContextIDs,
+                ID,
+                checked,
+            );
+        },
+        setCurrentPageSelected(checked) {
+            let selectedIDs = this.selectedContextIDs;
+            for (const context of this.items) {
+                selectedIDs = updateContextSelection(
+                    selectedIDs,
+                    context.ID,
+                    checked,
+                );
+            }
+            this.selectedContextIDs = selectedIDs;
+        },
+        clearContextSelection() {
+            this.selectedContextIDs = [];
+        },
         async fetchList(pageIndex = 1) {
             const requestSequence = ++this.contextFetchSequence;
             const usesLocalFacetPagination = Boolean(this.filter) ||

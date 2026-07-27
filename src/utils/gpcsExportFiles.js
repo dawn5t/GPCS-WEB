@@ -87,6 +87,22 @@ function relationshipCoverageSummary(manifest) {
   };
 }
 
+function selectionSchemaVersion(scope) {
+  return scope?.rootType ? 5 : 4;
+}
+
+function requiresRelationshipCoverage(scope) {
+  if (scope?.relationMode === 'none')
+    return false;
+  return scope?.rootType !== 'experiment';
+}
+
+function selectionFilePrefix(scope) {
+  if (!scope?.rootType || scope.rootType === 'part')
+    return 'GPCS-part-selection-export';
+  return `GPCS-${scope.rootType}-selection-export`;
+}
+
 function requestedCount(snapshot, name, fallback) {
   const value = snapshot.requested?.[name];
   return Number.isInteger(value) ? value : fallback;
@@ -211,10 +227,11 @@ export function buildManifest(snapshot, {
     ...cloneExportValue(scope),
     dataStatus,
   };
-  if (scope.relationMode === 'none') {
+  const schemaVersion = selectionSchemaVersion(scope);
+  if (!requiresRelationshipCoverage(scope)) {
     return {
       ...manifest,
-      schemaVersion: 4,
+      schemaVersion,
       status: dataStatus,
       scope: selectionScope,
     };
@@ -223,7 +240,7 @@ export function buildManifest(snapshot, {
   const coverage = relationshipCoverageSummary(relationshipCoverage);
   return {
     ...manifest,
-    schemaVersion: 4,
+    schemaVersion,
     status: dataStatus === 'COMPLETE' && coverage.status === 'COMPLETE'
       ? 'COMPLETE'
       : 'INCOMPLETE',
@@ -329,7 +346,7 @@ export async function createExportArchive(snapshot, {
     metadata => onProgress(metadata.percent),
   );
   const prefix = scope?.mode === 'selection'
-    ? 'GPCS-part-selection-export'
+    ? selectionFilePrefix(scope)
     : 'GPCS-experiment-export';
   return {
     data,

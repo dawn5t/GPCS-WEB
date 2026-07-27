@@ -1,0 +1,7 @@
+.context-selectionRow-selected td {
+  background: rgba(228, 243, 233, 0.72);
+}
+
+.context-selectionHeader {
+  width: 3rem;
+}

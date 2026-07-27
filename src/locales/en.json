@@ -159,6 +159,41 @@
             "failed": "Failed"
         }
     },
+    "contextSelectionExport": {
+        "Title": "Export Selected Contexts",
+        "Preview": "Preview export scope",
+        "Preparing scan": "Running or reusing the database-wide relationship scan.",
+        "Resolving roots": "Loading the selected Context details.",
+        "Current scope": "Current selection scope",
+        "Selected roots": "{count} root Contexts selected.",
+        "Root only mode": "Includes only the selected Context details.",
+        "Related mode": "Includes structural Parts, usage records, related Experiments and Methods, record-linked Parts, and available sequences.",
+        "Include related": "Include related data",
+        "Related explanation": "Scans the database and adds structural Parts, usage records, related Experiments and Methods, record-linked Parts, and available sequences for the selected Contexts.",
+        "Coverage warning": "This relationship scope comes from a database-wide scan. If scan coverage is incomplete, the ZIP is conservatively marked INCOMPLETE.",
+        "Scope warning title": "The current selection scope has missing data",
+        "Scope warning": "An object or sequence in the current selection scope could not be loaded. See manifest.json in the ZIP for details.",
+        "Generate": "Generate ZIP",
+        "Packaging": "Generating ZIP: {percent}%",
+        "Download": "Download Context selection ZIP",
+        "Cancel": "Cancel preparation",
+        "Clear": "Close preview",
+        "Root failure": "Some selected Context details could not be loaded, so no export file was generated.",
+        "Failed root": "Context {ID}: {error}",
+        "Failed": "Context selection export could not be generated: {message}",
+        "Select Context": "Select Context {name}",
+        "Select current page": "Select or clear the current page of Contexts",
+        "Selected count": "{count} Contexts selected",
+        "Clear selection": "Clear selection",
+        "counts": {
+            "parts": "Parts",
+            "sequences": "Sequences",
+            "records": "Records",
+            "experiments": "Experiments",
+            "contexts": "Contexts",
+            "methods": "Methods"
+        }
+    },
     "partSelectionExport": {
         "Title": "Export Selected Parts",
         "Preview": "Preview export scope",

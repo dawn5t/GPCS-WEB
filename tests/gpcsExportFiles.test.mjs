@@ -10,6 +10,9 @@ import {
   createExportArchive,
   createFasta,
 } from '../src/utils/gpcsExportFiles.js';
+import {
+  buildContextExportSelection,
+} from '../src/utils/gpcsContextExportSelection.js';
 import { buildPartExportSelection } from '../src/utils/gpcsPartExportSelection.js';
 import { buildGpcsRelationshipIndex } from '../src/utils/gpcsRelationshipIndex.js';
 import { createRelationshipSnapshot } from './helpers/gpcsRelationshipFixtures.mjs';
@@ -274,6 +277,62 @@ test('omits relationship coverage for a root-only Part archive', async () => {
   assert.equal(
     archive.fileName,
     'GPCS-part-selection-export-COMPLETE-20260727-120000.zip',
+  );
+});
+
+test('uses schema 5 for a root-only Context selection archive', async () => {
+  const snapshot = createRelationshipSnapshot();
+  const selection = buildContextExportSelection({
+    snapshot,
+    rootContextIDs: [2],
+    rootContexts: snapshot.contexts,
+    includeRelatedData: false,
+  });
+
+  const archive = await createExportArchive(selection.snapshot, {
+    scope: selection.scope,
+    outputType: 'uint8array',
+    timestamp: '20260727-130000',
+  });
+
+  assert.equal(archive.manifest.schemaVersion, 5);
+  assert.equal(archive.manifest.status, 'COMPLETE');
+  assert.equal(archive.manifest.scope.rootType, 'context');
+  assert.deepEqual(archive.manifest.scope.rootIDs, [2]);
+  assert.deepEqual(archive.manifest.scope.includedTypes, ['contexts']);
+  assert.equal('relationshipCoverage' in archive.manifest, false);
+  assert.equal(
+    archive.fileName,
+    'GPCS-context-selection-export-COMPLETE-20260727-130000.zip',
+  );
+});
+
+test('adds scan coverage to a related Context schema 5 archive', async () => {
+  const snapshot = createRelationshipSnapshot();
+  const selection = buildContextExportSelection({
+    snapshot,
+    index: buildGpcsRelationshipIndex(snapshot),
+    rootContextIDs: [2],
+    rootContexts: snapshot.contexts,
+  });
+  const archive = await createExportArchive(selection.snapshot, {
+    scope: selection.scope,
+    relationshipCoverage: buildManifest(snapshot),
+    outputType: 'uint8array',
+    timestamp: '20260727-140000',
+  });
+
+  assert.equal(archive.manifest.schemaVersion, 5);
+  assert.equal(archive.manifest.status, 'COMPLETE');
+  assert.equal(archive.manifest.scope.relationMode, 'direct');
+  assert.deepEqual(archive.manifest.scope.relationEvidence, {
+    structuralPartIDs: [3, 5],
+    recordPartIDs: [3, 4],
+  });
+  assert.equal(archive.manifest.relationshipCoverage.status, 'COMPLETE');
+  assert.equal(
+    archive.fileName,
+    'GPCS-context-selection-export-COMPLETE-20260727-140000.zip',
   );
 });
 
