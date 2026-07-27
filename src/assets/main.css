@@ -1256,6 +1256,17 @@ a:focus-visible {
     padding-right: var(--space-3);
   }
 
+  .app-header,
+  .app-main,
+  .list-page {
+    min-width: 0;
+  }
+
+  .pagination-container {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
   .app-brand {
     align-items: flex-start;
     flex-direction: column;

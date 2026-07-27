@@ -14,6 +14,11 @@ const INCLUDED_TYPES = Object.freeze([
   'methods',
 ]);
 
+const ROOT_ONLY_INCLUDED_TYPES = Object.freeze([
+  'parts',
+  'sequences',
+]);
+
 const COUNT_NAMES = Object.freeze([
   'parts',
   'sequences',
@@ -100,6 +105,7 @@ export function buildPartExportSelection({
   index,
   rootPartIDs,
   rootParts,
+  includeRelatedData = true,
   includeContextExpanded = false,
 }) {
   const normalizedRootIDs = sortedUniqueIDs(rootPartIDs ?? []);
@@ -112,19 +118,26 @@ export function buildPartExportSelection({
   const missingRootIDs = normalizedRootIDs.filter(ID => !rootPartsByID.has(ID));
   if (missingRootIDs.length > 0)
     throw new Error(`Missing root Part details: ${missingRootIDs.join(', ')}`);
+  const relationMode = !includeRelatedData
+    ? 'none'
+    : includeContextExpanded
+      ? 'context-expanded'
+      : 'direct';
 
   const selectedRecordKeys = new Set();
   const selectedContextIDs = new Set();
 
-  for (const rootPartID of normalizedRootIDs) {
-    const relationships = selectPartRelationships(index, rootPartID);
-    for (const evidence of relationships.directRecords)
-      selectedRecordKeys.add(evidence.key);
-    for (const context of relationships.structuralContexts)
-      selectedContextIDs.add(normalizeGpcsID(context.ID));
-    if (includeContextExpanded) {
-      for (const evidence of relationships.contextExpandedRecords)
+  if (includeRelatedData) {
+    for (const rootPartID of normalizedRootIDs) {
+      const relationships = selectPartRelationships(index, rootPartID);
+      for (const evidence of relationships.directRecords)
         selectedRecordKeys.add(evidence.key);
+      for (const context of relationships.structuralContexts)
+        selectedContextIDs.add(normalizeGpcsID(context.ID));
+      if (includeContextExpanded) {
+        for (const evidence of relationships.contextExpandedRecords)
+          selectedRecordKeys.add(evidence.key);
+      }
     }
   }
 
@@ -205,9 +218,7 @@ export function buildPartExportSelection({
     logs: [
       ...(snapshot.logs ?? []),
       `Selection roots: ${normalizedRootIDs.join(', ')}`,
-      `Selection relation mode: ${
-        includeContextExpanded ? 'context-expanded' : 'direct'
-      }`,
+      `Selection relation mode: ${relationMode}`,
     ],
   };
   const counts = {
@@ -221,8 +232,10 @@ export function buildPartExportSelection({
   const scope = {
     mode: 'selection',
     rootParts: normalizedRootIDs.map(serializableID),
-    relationMode: includeContextExpanded ? 'context-expanded' : 'direct',
-    includedTypes: [...INCLUDED_TYPES],
+    relationMode,
+    includedTypes: [
+      ...(includeRelatedData ? INCLUDED_TYPES : ROOT_ONLY_INCLUDED_TYPES),
+    ],
     counts: { ...counts },
   };
 

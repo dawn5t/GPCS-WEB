@@ -22,6 +22,31 @@ const COUNT_NAMES = Object.freeze([
     'methods',
 ]);
 
+function createRootOnlySnapshot(startedAt) {
+    return {
+        source: globalThis.location?.origin ?? '',
+        startedAt,
+        finishedAt: new Date().toISOString(),
+        settings: {
+            relationshipScan: false,
+        },
+        pagination: {},
+        failures: {
+            experimentList: [],
+            experiments: [],
+            contextList: [],
+            contexts: [],
+            recordContexts: [],
+            methods: [],
+            parts: [],
+            sequences: [],
+        },
+        logs: [
+            'Part selection export prepared without a relationship scan',
+        ],
+    };
+}
+
 export default {
     props: {
         rootPartIDs: {
@@ -38,7 +63,9 @@ export default {
             sessionState: gpcsRelationshipSession.getState(),
             unsubscribe: null,
             rootController: null,
+            includeRelatedData: true,
             includeContextExpanded: false,
+            rootOnlySelection: null,
             directSelection: null,
             expandedSelection: null,
             rootFailures: [],
@@ -59,11 +86,15 @@ export default {
             return this.state === 'scanning' || this.state === 'resolving';
         },
         hasPreview() {
+            if (!this.includeRelatedData)
+                return Boolean(this.rootOnlySelection);
             return Boolean(this.directSelection && this.expandedSelection);
         },
         activeSelection() {
             if (!this.hasPreview)
                 return null;
+            if (!this.includeRelatedData)
+                return this.rootOnlySelection;
             return this.includeContextExpanded
                 ? this.expandedSelection
                 : this.directSelection;
@@ -78,18 +109,30 @@ export default {
             );
         },
         previewManifest() {
-            if (!this.activeSelection || !this.sessionState.result)
+            if (!this.activeSelection)
+                return null;
+            if (this.includeRelatedData && !this.sessionState.result)
                 return null;
             return buildManifest(this.activeSelection.snapshot, {
                 scope: this.activeSelection.scope,
-                relationshipCoverage: this.sessionState.result.manifest,
+                relationshipCoverage: this.includeRelatedData
+                    ? this.sessionState.result.manifest
+                    : null,
             });
         },
         scopeIncomplete() {
             return this.previewManifest?.scope?.dataStatus === 'INCOMPLETE';
         },
         coverageIncomplete() {
-            return this.sessionState.result?.manifest?.status === 'INCOMPLETE';
+            return this.includeRelatedData &&
+                this.sessionState.result?.manifest?.status === 'INCOMPLETE';
+        },
+        scopeDescription() {
+            if (!this.includeRelatedData)
+                return this.$t('partSelectionExport.Root only mode');
+            if (this.includeContextExpanded)
+                return this.$t('partSelectionExport.Expanded mode');
+            return this.$t('partSelectionExport.Direct mode');
         },
         progressMax() {
             return this.sessionState.progress.total > 0
@@ -117,7 +160,15 @@ export default {
     },
     watch: {
         rootSignature() {
-            this.resetPreview();
+            this.clearPreview();
+        },
+        includeRelatedData(value) {
+            if (!value)
+                this.includeContextExpanded = false;
+            this.clearPreview();
+        },
+        includeContextExpanded() {
+            this.clearPreview();
         },
     },
     mounted() {
@@ -137,13 +188,13 @@ export default {
             this.downloadUrl = '';
             this.downloadFileName = '';
         },
-        resetPreview() {
+        clearPreview() {
             if (this.state === 'scanning')
                 gpcsRelationshipSession.cancel();
             this.rootController?.abort();
             this.rootController = null;
             this.clearDownload();
-            this.includeContextExpanded = false;
+            this.rootOnlySelection = null;
             this.directSelection = null;
             this.expandedSelection = null;
             this.rootFailures = [];
@@ -162,18 +213,23 @@ export default {
             this.clearDownload();
             this.errorMessage = '';
             this.rootFailures = [];
+            this.rootOnlySelection = null;
             this.directSelection = null;
             this.expandedSelection = null;
             try {
-                this.state = 'scanning';
-                const sessionResult = await gpcsRelationshipSession.load({
-                    client: axios,
-                });
+                const startedAt = new Date().toISOString();
+                let sessionResult = null;
+                if (this.includeRelatedData) {
+                    this.state = 'scanning';
+                    sessionResult = await gpcsRelationshipSession.load({
+                        client: axios,
+                    });
+                }
 
                 this.state = 'resolving';
                 this.rootController = new AbortController();
                 const roots = await resolvePartSelectionRoots({
-                    snapshot: sessionResult.snapshot,
+                    snapshot: sessionResult?.snapshot,
                     rootPartIDs: this.rootPartIDs,
                     suppliedParts: this.rootParts,
                     client: axios,
@@ -182,6 +238,17 @@ export default {
                 this.rootFailures = roots.failures;
                 if (roots.failures.length > 0)
                     throw new Error(this.$t('partSelectionExport.Root failure'));
+
+                if (!this.includeRelatedData) {
+                    this.rootOnlySelection = buildPartExportSelection({
+                        snapshot: createRootOnlySnapshot(startedAt),
+                        rootPartIDs: this.rootPartIDs,
+                        rootParts: roots.parts,
+                        includeRelatedData: false,
+                    });
+                    this.state = 'preview';
+                    return;
+                }
 
                 this.directSelection = buildPartExportSelection({
                     snapshot: sessionResult.snapshot,
@@ -197,7 +264,6 @@ export default {
                     rootParts: roots.parts,
                     includeContextExpanded: true,
                 });
-                this.includeContextExpanded = false;
                 this.state = 'preview';
             } catch (error) {
                 if (error?.name === 'AbortError') {
@@ -211,7 +277,9 @@ export default {
             }
         },
         async createArchive() {
-            if (!this.activeSelection || !this.sessionState.result)
+            if (!this.activeSelection)
+                return;
+            if (this.includeRelatedData && !this.sessionState.result)
                 return;
             this.clearDownload();
             this.errorMessage = '';
@@ -222,8 +290,9 @@ export default {
                     this.activeSelection.snapshot,
                     {
                         scope: this.activeSelection.scope,
-                        relationshipCoverage:
-                            this.sessionState.result.manifest,
+                        relationshipCoverage: this.includeRelatedData
+                            ? this.sessionState.result.manifest
+                            : null,
                         onProgress: percent => {
                             this.packagingPercent = Math.round(percent);
                         },
@@ -236,6 +305,9 @@ export default {
                 this.state = 'failed';
                 this.errorMessage = error?.message ?? String(error);
             }
+        },
+        resetPreview() {
+            this.clearPreview();
         },
     },
 };
@@ -258,6 +330,32 @@ export default {
             @click="preparePreview">
             {{ $t('partSelectionExport.Preview') }}
         </button>
+    </div>
+
+    <div class="part-selectionExport-options">
+        <label class="part-selectionExport-option">
+            <input
+                v-model="includeRelatedData"
+                type="checkbox"
+                :disabled="isPreparing || state === 'packaging'" />
+            <span>
+                <strong>{{ $t('partSelectionExport.Include related') }}</strong>
+                <small>{{ $t('partSelectionExport.Related explanation') }}</small>
+            </span>
+        </label>
+
+        <label
+            class="part-selectionExport-option part-selectionExport-option-nested"
+            :class="{ 'part-selectionExport-option-disabled': !includeRelatedData }">
+            <input
+                v-model="includeContextExpanded"
+                type="checkbox"
+                :disabled="!includeRelatedData || isPreparing || state === 'packaging'" />
+            <span>
+                <strong>{{ $t('partSelectionExport.Include expanded') }}</strong>
+                <small>{{ $t('partSelectionExport.Expanded explanation') }}</small>
+            </span>
+        </label>
     </div>
 
     <div v-if="isPreparing" class="part-selectionExport-progress">
@@ -283,7 +381,7 @@ export default {
     <div v-if="hasPreview" class="part-selectionExport-preview">
         <div>
             <h5>{{ $t('partSelectionExport.Current scope') }}</h5>
-            <p>{{ $t('partSelectionExport.Direct mode') }}</p>
+            <p>{{ scopeDescription }}</p>
         </div>
 
         <div class="part-selectionExport-countGrid">
@@ -296,18 +394,7 @@ export default {
             </div>
         </div>
 
-        <label class="part-selectionExport-option">
-            <input
-                v-model="includeContextExpanded"
-                type="checkbox"
-                :disabled="state === 'packaging'" />
-            <span>
-                <strong>{{ $t('partSelectionExport.Include expanded') }}</strong>
-                <small>{{ $t('partSelectionExport.Expanded explanation') }}</small>
-            </span>
-        </label>
-
-        <p class="part-selectionExport-additions">
+        <p v-if="includeRelatedData" class="part-selectionExport-additions">
             {{ $t('partSelectionExport.Expanded additions', expandedAdditions) }}
         </p>
 

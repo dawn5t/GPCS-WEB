@@ -247,6 +247,36 @@ test('adds selection scope and relationship coverage to the manifest', () => {
   assert.equal(manifest.relationshipCoverage.status, 'COMPLETE');
 });
 
+test('omits relationship coverage for a root-only Part archive', async () => {
+  const snapshot = createRelationshipSnapshot();
+  const selection = buildPartExportSelection({
+    snapshot,
+    rootPartIDs: [3],
+    rootParts: snapshot.parts.filter(part => part.ID === 3),
+    includeRelatedData: false,
+  });
+
+  const archive = await createExportArchive(selection.snapshot, {
+    scope: selection.scope,
+    outputType: 'uint8array',
+    timestamp: '20260727-120000',
+  });
+
+  assert.equal(archive.manifest.schemaVersion, 4);
+  assert.equal(archive.manifest.status, 'COMPLETE');
+  assert.equal(archive.manifest.scope.dataStatus, 'COMPLETE');
+  assert.equal(archive.manifest.scope.relationMode, 'none');
+  assert.deepEqual(
+    archive.manifest.scope.includedTypes,
+    ['parts', 'sequences'],
+  );
+  assert.equal('relationshipCoverage' in archive.manifest, false);
+  assert.equal(
+    archive.fileName,
+    'GPCS-part-selection-export-COMPLETE-20260727-120000.zip',
+  );
+});
+
 test('builds a selection manifest from reactive-style proxy values', () => {
   const snapshot = createCompleteSnapshot();
   snapshot.failures = new Proxy(snapshot.failures, {});

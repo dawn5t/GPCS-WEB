@@ -207,6 +207,19 @@ export function buildManifest(snapshot, {
     return manifest;
 
   const dataStatus = manifest.status;
+  const selectionScope = {
+    ...cloneExportValue(scope),
+    dataStatus,
+  };
+  if (scope.relationMode === 'none') {
+    return {
+      ...manifest,
+      schemaVersion: 4,
+      status: dataStatus,
+      scope: selectionScope,
+    };
+  }
+
   const coverage = relationshipCoverageSummary(relationshipCoverage);
   return {
     ...manifest,
@@ -214,10 +227,7 @@ export function buildManifest(snapshot, {
     status: dataStatus === 'COMPLETE' && coverage.status === 'COMPLETE'
       ? 'COMPLETE'
       : 'INCOMPLETE',
-    scope: {
-      ...cloneExportValue(scope),
-      dataStatus,
-    },
+    scope: selectionScope,
     relationshipCoverage: coverage,
   };
 }

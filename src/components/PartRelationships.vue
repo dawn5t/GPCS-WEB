@@ -194,6 +194,10 @@ export default {
             {{ $t('partRelationships.Failed', { message: errorMessage }) }}
         </p>
 
+        <PartSelectionExport
+            :rootPartIDs="[ID]"
+            :rootParts="part?.ID ? [part] : []" />
+
         <template v-if="hasResult">
             <div class="part-relationships-snapshot">
                 <span>
@@ -253,10 +257,6 @@ export default {
                     {{ $t('partRelationships.Context coverage warning') }}
                 </p>
             </div>
-
-            <PartSelectionExport
-                :rootPartIDs="[ID]"
-                :rootParts="part?.ID ? [part] : []" />
 
             <section class="part-relationships-group">
                 <h4>

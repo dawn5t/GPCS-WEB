@@ -46,6 +46,43 @@ test('adds Context-expanded records only when explicitly enabled', () => {
   assert.equal(expanded.scope.relationMode, 'context-expanded');
 });
 
+test('exports only root Parts and sequences when related data is disabled', () => {
+  const snapshot = createRelationshipSnapshot();
+  const rootParts = snapshot.parts.filter(part => [3, 4].includes(part.ID));
+  const inaccessibleIndex = new Proxy({}, {
+    get() {
+      throw new Error('relationship index should not be read');
+    },
+  });
+
+  const result = buildPartExportSelection({
+    snapshot,
+    index: inaccessibleIndex,
+    rootPartIDs: [4, 3],
+    rootParts,
+    includeRelatedData: false,
+    includeContextExpanded: true,
+  });
+
+  assert.equal(result.scope.relationMode, 'none');
+  assert.deepEqual(result.scope.includedTypes, ['parts', 'sequences']);
+  assert.deepEqual(result.scope.rootParts, [3, 4]);
+  assert.deepEqual(result.counts, {
+    parts: 2,
+    sequences: 2,
+    records: 0,
+    experiments: 0,
+    contexts: 0,
+    methods: 0,
+  });
+  assert.deepEqual(result.snapshot.parts.map(part => part.ID), [3, 4]);
+  assert.deepEqual(result.snapshot.records, []);
+  assert.deepEqual(result.snapshot.experiments, []);
+  assert.deepEqual(result.snapshot.contexts, []);
+  assert.deepEqual(result.snapshot.methods, []);
+  assert.deepEqual(result.selectedRecordKeys, []);
+});
+
 test('deduplicates multiple root Parts and their shared evidence', () => {
   const result = select([4, 3, '3']);
 
