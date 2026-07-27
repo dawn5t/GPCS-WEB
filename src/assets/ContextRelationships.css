@@ -1,0 +1,142 @@
+.context-relationships-summary {
+  max-width: 52rem;
+  color: var(--color-text-secondary);
+}
+
+.context-relationships-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.context-relationships-status,
+.context-relationships-snapshot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.context-relationships-progress {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.context-relationships-progress progress {
+  width: 100%;
+}
+
+.context-relationships-notice {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: rgba(229, 241, 248, 0.78);
+}
+
+.context-relationships-currentStatus {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+}
+
+.context-relationships-currentStatus-available {
+  border-color: rgba(65, 139, 86, 0.28);
+  background: rgba(225, 243, 230, 0.82);
+  color: var(--color-brand-hover);
+}
+
+.context-relationships-currentStatus-affected {
+  border-color: rgba(181, 128, 26, 0.32);
+  background: rgba(255, 244, 214, 0.9);
+  color: #7b5710;
+}
+
+.context-relationships-currentStatus-empty {
+  background: rgba(245, 247, 246, 0.9);
+  color: var(--color-text-secondary);
+}
+
+.context-relationships-coverage {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-left: 0.25rem solid rgba(181, 128, 26, 0.55);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 249, 232, 0.78);
+  color: var(--color-text-secondary);
+  font-size: 0.92rem;
+}
+
+.context-relationships-warning {
+  background: rgba(255, 244, 214, 0.9);
+  color: #7b5710;
+}
+
+.context-relationships-error {
+  background: rgba(253, 231, 228, 0.96);
+  color: #97382b;
+}
+
+.context-relationships-group {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.context-relationships-group h4 {
+  font-weight: 800;
+}
+
+.context-relationships-recordParts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.context-relationships-recordTable {
+  min-width: 48rem;
+}
+
+.context-relationships-entityGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.context-relationships-entityList {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.context-relationships-entityList li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+}
+
+.context-relationships-entityList li > span:last-child {
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 720px) {
+  .context-relationships-actions,
+  .context-relationships-actions button {
+    width: 100%;
+  }
+
+  .context-relationships-entityGrid {
+    grid-template-columns: 1fr;
+  }
+}

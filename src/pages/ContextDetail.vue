@@ -1,5 +1,6 @@
 <script>
 import axios from 'axios';
+import ContextRelationships from '@/components/ContextRelationships.vue';
 import ReferenceList from '/src/components/ReferenceList.vue';
 import UnitTree from '/src/components/UnitTree.vue';
 
@@ -13,6 +14,7 @@ export default {
         this.fetchItem();
     },
     components: {
+        ContextRelationships,
         UnitTree,
         ReferenceList
     },
@@ -20,13 +22,21 @@ export default {
         ID: String
     },
     methods: {
-        async fetchItem() {
+        async fetchItem(ID = null) {
+            if (!ID)
+                ID = this.$props['ID'];
             try {
-                const response = await axios.get('/api/context/detail/' + this.$props['ID']);
+                const response = await axios.get('/api/context/detail/' + ID);
                 this.context = response.data;
             } catch (error) {
                 console.error('Error fetching context:', error);
             }
+        }
+    },
+    watch: {
+        ID(newVal, oldVal) {
+            if (newVal && newVal !== oldVal)
+                this.fetchItem(newVal);
         }
     }
 };
@@ -60,6 +70,8 @@ export default {
             <ReferenceList :references="context.references" />
         </div>
     </section>
+
+    <ContextRelationships :ID="ID" />
 
     <div class="buttonGroup">
         <button @click="this.$router.back()">
