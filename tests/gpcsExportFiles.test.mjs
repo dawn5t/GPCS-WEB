@@ -13,6 +13,9 @@ import {
 import {
   buildContextExportSelection,
 } from '../src/utils/gpcsContextExportSelection.js';
+import {
+  buildExperimentExportSelection,
+} from '../src/utils/gpcsExperimentExportSelection.js';
 import { buildPartExportSelection } from '../src/utils/gpcsPartExportSelection.js';
 import { buildGpcsRelationshipIndex } from '../src/utils/gpcsRelationshipIndex.js';
 import { createRelationshipSnapshot } from './helpers/gpcsRelationshipFixtures.mjs';
@@ -334,6 +337,68 @@ test('adds scan coverage to a related Context schema 5 archive', async () => {
     archive.fileName,
     'GPCS-context-selection-export-COMPLETE-20260727-140000.zip',
   );
+});
+
+test('uses schema 5 without scan coverage for Experiment selections', async () => {
+  const snapshot = createRelationshipSnapshot();
+  const selection = buildExperimentExportSelection({
+    selectionData: {
+      rootExperimentIDs: [1],
+      experiments: snapshot.experiments,
+      contexts: snapshot.contexts,
+      methods: snapshot.methods,
+      parts: snapshot.parts,
+      failures: snapshot.failures,
+    },
+  });
+  const archive = await createExportArchive(selection.snapshot, {
+    scope: selection.scope,
+    outputType: 'uint8array',
+    timestamp: '20260727-150000',
+  });
+
+  assert.equal(archive.manifest.schemaVersion, 5);
+  assert.equal(archive.manifest.status, 'COMPLETE');
+  assert.equal(archive.manifest.scope.rootType, 'experiment');
+  assert.deepEqual(archive.manifest.scope.rootIDs, [1]);
+  assert.deepEqual(
+    archive.manifest.scope.includedTypes,
+    [
+      'experiments', 'records', 'methods',
+      'contexts', 'parts', 'sequences',
+    ],
+  );
+  assert.equal('relationshipCoverage' in archive.manifest, false);
+  assert.equal(
+    archive.fileName,
+    'GPCS-experiment-selection-export-COMPLETE-20260727-150000.zip',
+  );
+});
+
+test('marks a direct Experiment selection incomplete when a reference fails', () => {
+  const snapshot = createRelationshipSnapshot();
+  const selection = buildExperimentExportSelection({
+    selectionData: {
+      rootExperimentIDs: [1],
+      experiments: snapshot.experiments,
+      contexts: snapshot.contexts,
+      methods: snapshot.methods,
+      parts: [],
+      failures: {
+        ...snapshot.failures,
+        parts: [{ ID: 3, error: 'HTTP 500' }],
+      },
+    },
+  });
+  const manifest = buildManifest(selection.snapshot, {
+    scope: selection.scope,
+  });
+
+  assert.equal(manifest.schemaVersion, 5);
+  assert.equal(manifest.status, 'INCOMPLETE');
+  assert.equal(manifest.counts.requestedParts, 1);
+  assert.equal(manifest.counts.exportedParts, 0);
+  assert.equal('relationshipCoverage' in manifest, false);
 });
 
 test('builds a selection manifest from reactive-style proxy values', () => {
