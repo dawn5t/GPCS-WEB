@@ -192,3 +192,71 @@ export function createRelationshipSnapshot() {
     logs: [],
   };
 }
+
+export function createPhase2CRelationshipSnapshot() {
+  const snapshot = createRelationshipSnapshot();
+  const secondContextRecord = {
+    ID: 12,
+    sampleID: 102,
+    name: 'Growth rate',
+    value: 0.5,
+    unit: '1/h',
+    contextID: 6,
+    partIDs: [6],
+    environment: [],
+  };
+
+  snapshot.experiments[0].records.push(secondContextRecord);
+  snapshot.records.push({
+    experimentID: 1,
+    experimentName: 'Direct experiment',
+    recordID: 12,
+    recordIndex: 2,
+    sampleID: 102,
+    name: 'Growth rate',
+    value: 0.5,
+    unit: '1/h',
+    contextID: 6,
+    contextName: 'Context 6',
+    contextType: 'expression',
+    contextHost: 'S. cerevisiae',
+    partIDs: [6],
+    environment: [],
+  });
+  snapshot.contexts.push({
+    ID: 6,
+    name: 'Context 6',
+    type: 'expression',
+    host: 'S. cerevisiae',
+    unit: {
+      name: 'root',
+      references: [
+        { type: 'internal', namespace: 'part', ID: 9 },
+      ],
+      subunits: [],
+    },
+    references: [],
+  });
+  snapshot.parts.push(
+    {
+      ID: 6,
+      name: 'Part 6',
+      functionality: 'promoter',
+      sequence: 'ATGC',
+    },
+    {
+      ID: 9,
+      name: 'Part 9',
+      functionality: 'CDS',
+      sequence: 'ATGC',
+    },
+  );
+  snapshot.expected.contexts = 2;
+  snapshot.listed.contexts = 2;
+  snapshot.requested.contexts = 2;
+  snapshot.requested.parts = 5;
+  snapshot.referenced.contextIDs = ['2', '6'];
+  snapshot.referenced.partIDs = ['3', '4', '5', '6', '9'];
+
+  return snapshot;
+}

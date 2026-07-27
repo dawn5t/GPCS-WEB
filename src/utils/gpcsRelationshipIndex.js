@@ -26,6 +26,53 @@ function sortEvidence(values) {
   });
 }
 
+function sortEntityLinks(values, IDKey) {
+  return [...values].sort((left, right) =>
+    compareGpcsIDs(left[IDKey], right[IDKey]));
+}
+
+function collectEvidenceLinks(evidenceValues, {
+  IDKey,
+  entityKey,
+}) {
+  const linksByID = new Map();
+
+  for (const evidence of evidenceValues) {
+    const ID = evidence[IDKey];
+    if (ID === null)
+      continue;
+    const current = linksByID.get(ID) ?? {
+      [IDKey]: ID,
+      [entityKey]: evidence[entityKey] ?? null,
+      recordKeys: [],
+    };
+    if (!current.recordKeys.includes(evidence.key))
+      current.recordKeys.push(evidence.key);
+    linksByID.set(ID, current);
+  }
+
+  return sortEntityLinks(linksByID.values(), IDKey);
+}
+
+function collectRecordPartLinks(index, evidenceValues) {
+  const linksByID = new Map();
+
+  for (const evidence of evidenceValues) {
+    for (const partID of index.recordToParts.get(evidence.key) ?? []) {
+      const current = linksByID.get(partID) ?? {
+        partID,
+        part: index.partsByID.get(partID) ?? null,
+        recordKeys: [],
+      };
+      if (!current.recordKeys.includes(evidence.key))
+        current.recordKeys.push(evidence.key);
+      linksByID.set(partID, current);
+    }
+  }
+
+  return sortEntityLinks(linksByID.values(), 'partID');
+}
+
 function sortDiagnostics(diagnostics) {
   return diagnostics.sort((left, right) =>
     left.type.localeCompare(right.type) ||
@@ -50,6 +97,7 @@ export function buildGpcsRelationshipIndex(snapshot) {
   );
   const partToDirectRecords = new Map();
   const partToStructuralContexts = new Map();
+  const contextToStructuralParts = new Map();
   const contextToRecords = new Map();
   const experimentToRecords = new Map();
   const experimentToMethod = new Map();
@@ -136,11 +184,23 @@ export function buildGpcsRelationshipIndex(snapshot) {
     const contextID = normalizeGpcsID(context.ID);
     for (const value of collectInternalPartIDs([context])) {
       const partID = normalizeGpcsID(value);
+      const part = partsByID.get(partID) ?? null;
       addUnique(
         partToStructuralContexts,
         partID,
         context,
         item => normalizeGpcsID(item.ID),
+      );
+      addUnique(
+        contextToStructuralParts,
+        contextID,
+        {
+          contextID,
+          context,
+          partID,
+          part,
+        },
+        item => item.partID,
       );
       if (!partsByID.has(partID)) {
         diagnostics.push({
@@ -159,6 +219,7 @@ export function buildGpcsRelationshipIndex(snapshot) {
     partsByID,
     partToDirectRecords,
     partToStructuralContexts,
+    contextToStructuralParts,
     contextToRecords,
     experimentToRecords,
     experimentToMethod,
@@ -167,6 +228,51 @@ export function buildGpcsRelationshipIndex(snapshot) {
     evidenceByKey,
     diagnostics: sortDiagnostics(diagnostics),
     externalReferences: [...(snapshot.referenced?.externalReferences ?? [])],
+  };
+}
+
+export function selectContextRelationships(index, contextIDValue) {
+  const contextID = normalizeGpcsID(contextIDValue);
+  const records = sortEvidence(index.contextToRecords.get(contextID) ?? []);
+
+  return {
+    contextID,
+    context: index.contextsByID.get(contextID) ?? null,
+    structuralParts: sortEntityLinks(
+      index.contextToStructuralParts.get(contextID) ?? [],
+      'partID',
+    ),
+    records,
+    experiments: collectEvidenceLinks(records, {
+      IDKey: 'experimentID',
+      entityKey: 'experiment',
+    }),
+    methods: collectEvidenceLinks(records, {
+      IDKey: 'methodID',
+      entityKey: 'method',
+    }),
+    recordParts: collectRecordPartLinks(index, records),
+  };
+}
+
+export function selectExperimentRelationships(index, experimentIDValue) {
+  const experimentID = normalizeGpcsID(experimentIDValue);
+  const records = sortEvidence(
+    index.experimentToRecords.get(experimentID) ?? [],
+  );
+  const methodID = index.experimentToMethod.get(experimentID) ?? null;
+
+  return {
+    experimentID,
+    experiment: index.experimentsByID.get(experimentID) ?? null,
+    records,
+    methodID,
+    method: index.methodsByID.get(methodID) ?? null,
+    contexts: collectEvidenceLinks(records, {
+      IDKey: 'contextID',
+      entityKey: 'context',
+    }),
+    parts: collectRecordPartLinks(index, records),
   };
 }
 
