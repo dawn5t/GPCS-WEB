@@ -5,6 +5,8 @@ import ReferenceList from '/src/components/ReferenceList.vue';
 import ContextPreview from '/src/components/ContextPreview.vue';
 import PartPreview from '/src/components/PartPreview.vue';
 
+import '@/assets/ExperimentSelectionExport.css';
+
 export default {
     data() {
         return {
@@ -14,6 +16,30 @@ export default {
     },
     created() {
         this.fetchItem();
+    },
+    watch: {
+        ID() {
+            this.fetchItem();
+        },
+    },
+    computed: {
+        associationCounts() {
+            const records = this.experiment.records ?? [];
+            const contextIDs = new Set(
+                records.map(record => record.contextID)
+                    .filter(ID => ID !== null && ID !== undefined),
+            );
+            const partIDs = new Set(
+                records.flatMap(record => record.partIDs ?? [])
+                    .filter(ID => ID !== null && ID !== undefined),
+            );
+            return {
+                records: records.length,
+                contexts: contextIDs.size,
+                parts: partIDs.size,
+                methods: this.experiment.methodID ? 1 : 0,
+            };
+        },
     },
     components: {
         MeasureCollectionTooltip, 
@@ -26,6 +52,8 @@ export default {
     },
     methods: {
         async fetchItem() {
+            this.experiment = {};
+            this.method = null;
             try {
                 const response = await axios.get('/api/experiment/detail/' + 
                                                 this.$props['ID']);
@@ -38,11 +66,10 @@ export default {
         },
         async fetchMethod(ID) {
             try {
-                const filter = 'ID=' + ID;
-                const response = await axios.get('/api/method/view', 
-                                                 {params: {filter: filter}});
-                if (response.data.items.length > 0)
-                    this.method = response.data.items[0];
+                const response = await axios.get(
+                    '/api/method/detail/' + ID,
+                );
+                this.method = response.data;
             } catch (error) {
                 console.error('Error fetching method:', error);
             }
@@ -98,6 +125,31 @@ export default {
                 {{ method.name }}
             </RouterLink>
             <span v-else>{{ $t('experiment.None') }}</span>
+        </div>
+    </section>
+
+    <section class="detail-section">
+        <h3>{{ $t('experiment.Association summary') }}</h3>
+        <div class="detail-sectionBody">
+            <div class="experiment-associationSummary">
+                <div
+                    v-for="name in [
+                        'records',
+                        'contexts',
+                        'parts',
+                        'methods',
+                    ]"
+                    :key="name"
+                    class="experiment-associationCard">
+                    <span>
+                        {{ $t(`experiment.Association counts.${name}`) }}
+                    </span>
+                    <strong>{{ associationCounts[name] }}</strong>
+                </div>
+            </div>
+            <p class="experiment-associationNote">
+                {{ $t('experiment.Association note') }}
+            </p>
         </div>
     </section>
 

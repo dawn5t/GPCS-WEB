@@ -1,0 +1,36 @@
+.experiment-selectionRow-selected td {
+  background: rgba(228, 243, 233, 0.72);
+}
+
+.experiment-selectionHeader {
+  width: 3rem;
+}
+
+.experiment-associationSummary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--space-2);
+}
+
+.experiment-associationCard {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: rgba(246, 250, 247, 0.82);
+}
+
+.experiment-associationCard span {
+  color: var(--color-text-secondary);
+  font-size: 0.86rem;
+}
+
+.experiment-associationCard strong {
+  font-size: 1.25rem;
+}
+
+.experiment-associationNote {
+  color: var(--color-text-secondary);
+}

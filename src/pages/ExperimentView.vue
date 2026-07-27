@@ -36,6 +36,23 @@
         </div>
     </section>
 
+    <section
+        v-if="selectedExperimentIDs.length > 0"
+        class="part-selectionBar">
+        <div class="part-selectionBar-summary">
+            <strong>
+                {{ $t('experimentSelectionExport.Selected count', {
+                    count: selectedExperimentIDs.length,
+                }) }}
+            </strong>
+            <button type="button" @click="clearExperimentSelection">
+                {{ $t('experimentSelectionExport.Clear selection') }}
+            </button>
+        </div>
+        <ExperimentSelectionExport
+            :rootExperimentIDs="selectedExperimentIDs" />
+    </section>
+
     <PaginationBar :itemCount="pagination.itemCount" :pageIndex="pageIndex" 
         :pageSize="pageSize" @changed="fetchList" />
 
@@ -47,6 +64,21 @@
             <table class="table-view">
             <thead>
                 <tr>
+                    <th class="experiment-selectionHeader">
+                        <label class="part-selectionToggle">
+                            <input
+                                type="checkbox"
+                                :checked="allCurrentPageSelected"
+                                @change="setCurrentPageSelected(
+                                    $event.target.checked,
+                                )" />
+                            <span class="sr-only">
+                                {{ $t(
+                                    'experimentSelectionExport.Select current page',
+                                ) }}
+                            </span>
+                        </label>
+                    </th>
                     <th>{{ $t('experiment.ID') }}</th>
                     <th>{{ $t('experiment.Name') }}</th>
                     <th>{{ $t('experiment.Date') }}</th>
@@ -55,7 +87,28 @@
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="experiment in items" :key="experiment.ID">
+                <tr v-for="experiment in items" :key="experiment.ID"
+                    :class="{
+                        'experiment-selectionRow-selected':
+                            isExperimentSelected(experiment.ID),
+                    }">
+                    <td>
+                        <label class="part-selectionToggle">
+                            <input
+                                type="checkbox"
+                                :checked="isExperimentSelected(experiment.ID)"
+                                @change="setExperimentSelected(
+                                    experiment.ID,
+                                    $event.target.checked,
+                                )" />
+                            <span class="sr-only">
+                                {{ $t(
+                                    'experimentSelectionExport.Select Experiment',
+                                    { name: experiment.name },
+                                ) }}
+                            </span>
+                        </label>
+                    </td>
                     <td>
                         <RouterLink :to="{name: 'experiment', params: {ID: experiment.ID}}">
                         {{ experiment.ID }}
@@ -89,14 +142,23 @@
 <script>
 import AdvancedFilter from '@/components/AdvancedFilter.vue';
 import BaseView from './BaseView.vue';
+import ExperimentSelectionExport
+    from '@/components/ExperimentSelectionExport.vue';
 import IconFilter from '@/components/icons/IconFilter.vue';
 import PaginationBar from '@/components/PaginationBar.vue';
 import SearchBar from '@/components/SearchBar.vue';
+import {
+    updateExperimentSelection,
+} from '@/utils/gpcsExperimentExportSelection.js';
+
+import '@/assets/ExperimentSelectionExport.css';
+import '@/assets/PartSelectionExport.css';
 
 export default {
     extends: BaseView,
     components: {
         AdvancedFilter,
+        ExperimentSelectionExport,
         IconFilter,
         PaginationBar,
         SearchBar
@@ -106,13 +168,45 @@ export default {
             entityType: 'experiment',
             entityLabelKey: 'navigation.Experiments',
             environmentFilterEnabled: false,
+            selectedExperimentIDs: [],
             operatorMap: {
                 ID: '=', name: '#', date: '@', author: '#', 
                 contextID: '@', partID: '@'
             }
-        }
+        };
+    },
+    computed: {
+        allCurrentPageSelected() {
+            return this.items.length > 0 &&
+                this.items.every(experiment =>
+                    this.isExperimentSelected(experiment.ID));
+        },
     },
     methods: {
+        isExperimentSelected(ID) {
+            return this.selectedExperimentIDs.includes(String(ID));
+        },
+        setExperimentSelected(ID, checked) {
+            this.selectedExperimentIDs = updateExperimentSelection(
+                this.selectedExperimentIDs,
+                ID,
+                checked,
+            );
+        },
+        setCurrentPageSelected(checked) {
+            let selectedIDs = this.selectedExperimentIDs;
+            for (const experiment of this.items) {
+                selectedIDs = updateExperimentSelection(
+                    selectedIDs,
+                    experiment.ID,
+                    checked,
+                );
+            }
+            this.selectedExperimentIDs = selectedIDs;
+        },
+        clearExperimentSelection() {
+            this.selectedExperimentIDs = [];
+        },
         async search() {
             let filter = this.getFilterString();
             let environmentFilter = '';
@@ -134,6 +228,6 @@ export default {
     },
     mounted() {
         this.searchBar = this.$refs.searchBar;
-    }
+    },
 }
 </script>

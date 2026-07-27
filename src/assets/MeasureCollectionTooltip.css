@@ -19,11 +19,12 @@
 }
 
 .tooltip-measureCollection {
+    position: relative;
     vertical-align: center;
 }
 
 .tooltip-measureCollection:hover .tooltip-measureCollection-content {
-    visibility: visible;
+    display: block;
  }
 
 .tooltip-measureCollection-content {
@@ -31,9 +32,12 @@
     border: 1px solid var(--color-border-soft);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-card);
+    display: none;
+    max-width: calc(100vw - 2rem);
+    min-width: min(20em, calc(100vw - 2rem));
+    overflow-x: auto;
     padding: 0.5rem;
     position: absolute;
-    visibility: hidden;
-    min-width: 20em;
+    right: 0;
     z-index: 12;
 }

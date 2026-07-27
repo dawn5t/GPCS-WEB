@@ -194,6 +194,39 @@
             "methods": "Methods"
         }
     },
+    "experimentSelectionExport": {
+        "Title": "Export Selected Experiments",
+        "Preview": "Preview export scope",
+        "Resolving": "Loading the selected Experiments and direct related data.",
+        "Current scope": "Current selection scope",
+        "Selected roots": "{count} root Experiments selected.",
+        "Root only mode": "Includes the selected Experiment details and all of their Records.",
+        "Related mode": "Includes the selected Experiments and Records, plus directly referenced Contexts, Parts, Methods, and available sequences.",
+        "Include related": "Include related data",
+        "Related explanation": "Loads only the Contexts, Parts, and Methods directly referenced by the selected Experiments. No database-wide scan is run.",
+        "Scope warning title": "The current selection scope has missing data",
+        "Scope warning": "An object or sequence in the current selection scope could not be loaded. See manifest.json in the ZIP for details.",
+        "Generate": "Generate ZIP",
+        "Packaging": "Generating ZIP: {percent}%",
+        "Download": "Download Experiment selection ZIP",
+        "Cancel": "Cancel preparation",
+        "Clear": "Close preview",
+        "Root failure": "Some selected Experiment details could not be loaded, so no export file was generated.",
+        "Failed root": "Experiment {ID}: {error}",
+        "Failed": "Experiment selection export could not be generated: {message}",
+        "Select Experiment": "Select Experiment {name}",
+        "Select current page": "Select or clear the current page of Experiments",
+        "Selected count": "{count} Experiments selected",
+        "Clear selection": "Clear selection",
+        "counts": {
+            "parts": "Parts",
+            "sequences": "Sequences",
+            "records": "Records",
+            "experiments": "Experiments",
+            "contexts": "Contexts",
+            "methods": "Methods"
+        }
+    },
     "partSelectionExport": {
         "Title": "Export Selected Parts",
         "Preview": "Preview export scope",
@@ -294,6 +327,14 @@
         "Global setup": "Global setup",
         "None": "(None)",
         "Records": "Records",
+        "Association summary": "Related data summary",
+        "Association note": "These counts come from direct references in the current Experiment detail. No database-wide scan is run.",
+        "Association counts": {
+            "records": "Records",
+            "contexts": "Contexts",
+            "parts": "Parts",
+            "methods": "Methods"
+        },
         "record": {
             "Sample ID": "Sample ID",
             "Name": "Name",

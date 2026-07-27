@@ -193,6 +193,39 @@
             "methods": "实验方法"
         }
     },
+    "experimentSelectionExport": {
+        "Title": "导出所选实验",
+        "Preview": "预览导出范围",
+        "Resolving": "正在读取所选实验及直接关联数据。",
+        "Current scope": "当前选择范围",
+        "Selected roots": "已选择 {count} 个根实验。",
+        "Root only mode": "包含所选实验详情及其全部实验记录。",
+        "Related mode": "包含所选实验及记录，并加入记录直接引用的遗传背景、元件、实验方法和可用序列。",
+        "Include related": "包含关联数据",
+        "Related explanation": "开启后只读取所选实验直接引用的遗传背景、元件和实验方法，不进行全库扫描。",
+        "Scope warning title": "当前选择范围存在缺失",
+        "Scope warning": "当前选择范围内有对象或序列未能取得；请在 ZIP 的 manifest.json 中查看详情。",
+        "Generate": "生成 ZIP",
+        "Packaging": "正在生成 ZIP：{percent}%",
+        "Download": "下载实验选择导出 ZIP",
+        "Cancel": "取消准备",
+        "Clear": "关闭预览",
+        "Root failure": "部分所选实验详情无法读取，未生成导出文件。",
+        "Failed root": "实验 {ID}：{error}",
+        "Failed": "无法生成实验选择导出：{message}",
+        "Select Experiment": "选择实验 {name}",
+        "Select current page": "选择或取消当前页实验",
+        "Selected count": "已选择 {count} 个实验",
+        "Clear selection": "清除选择",
+        "counts": {
+            "parts": "元件",
+            "sequences": "序列",
+            "records": "记录",
+            "experiments": "实验",
+            "contexts": "遗传背景",
+            "methods": "实验方法"
+        }
+    },
     "partSelectionExport": {
         "Title": "导出所选元件",
         "Preview": "预览导出范围",
@@ -293,6 +326,14 @@
         "Global setup": "全局条件",
         "None": "(无)",
         "Records": "实验记录",
+        "Association summary": "关联数据摘要",
+        "Association note": "以上数量来自当前实验详情中的直接引用，不进行全库扫描。",
+        "Association counts": {
+            "records": "实验记录",
+            "contexts": "遗传背景",
+            "parts": "元件",
+            "methods": "实验方法"
+        },
         "record": {
             "Sample ID": "样本编号",
             "Name": "名称",
