@@ -1,4 +1,14 @@
 {
+    "ui": {
+        "Close": "关闭",
+        "Section navigation": "页面章节",
+        "status": {
+            "empty": "暂无数据",
+            "warning": "请注意",
+            "error": "加载失败",
+            "partial": "数据不完整"
+        }
+    },
     "navigation": {
         "Home": "首页", 
         "Parts": "基因元件",

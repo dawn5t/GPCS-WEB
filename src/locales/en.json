@@ -1,4 +1,14 @@
 {
+    "ui": {
+        "Close": "Close",
+        "Section navigation": "Page sections",
+        "status": {
+            "empty": "No data yet",
+            "warning": "Please note",
+            "error": "Unable to load",
+            "partial": "Incomplete data"
+        }
+    },
     "navigation": {
         "Home": "Home", 
         "Parts": "Parts",
