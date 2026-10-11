@@ -1,24 +1,20 @@
-<template>
-<div class="dropdown">
-    <button type="button" class="dropdown-trigger">
-        {{ $t('navigation.Language') }}
-    </button>
-    <ul class="dropdown-menu">
-        <li><button type="button" @click="changeLocale('zh')">中文</button></li>
-        <li><button type="button" @click="changeLocale('en')">English</button></li>
-    </ul>
-</div>
-</template>
+<script setup>
+import { watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import '../assets/LocaleSwitcher.css'
 
-<script>
-import '/src/assets/LocaleSwitcher.css';
-
-export default {
-    methods: {
-        changeLocale(locale) {
-            this.$i18n.locale = locale;
-            document.activeElement?.blur?.();
-        }
-    }
-}
+const { locale } = useI18n({ useScope: 'global' })
+watch(locale, value => {
+  document.documentElement.lang = value === 'zh' ? 'zh-CN' : 'en'
+}, { immediate: true })
 </script>
+
+<template>
+  <label class="gpcs-locale">
+    <span class="gpcs-locale__label">{{ $t('navigation.Language') }}</span>
+    <select v-model="locale" class="gpcs-locale__select">
+      <option value="zh" lang="zh-CN">中文</option>
+      <option value="en" lang="en">English</option>
+    </select>
+  </label>
+</template>

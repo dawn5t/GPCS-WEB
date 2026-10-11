@@ -1,0 +1,34 @@
+.gpcs-home { padding-top: 24px; }
+.gpcs-home__search { max-width: 850px; padding: 16px 0 28px; }
+.gpcs-home__search .gpcs-page-header { margin-bottom: 28px; }
+.gpcs-home__search .gpcs-page-header__title { font-size: clamp(1.75rem, 3.4vw, 2.625rem); line-height: 1.35; }
+.gpcs-home__search .gpcs-page-header__description { max-width: 44rem; }
+.gpcs-home__form { display: flex; align-items: end; gap: 12px; }
+.gpcs-home__field-choice { flex: 0 0 128px; }
+.gpcs-home__query { flex: 1; }
+.gpcs-home__form > button { flex-shrink: 0; min-width: 88px; }
+.gpcs-home__browse { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 16px; font-size: 0.875rem; }
+.gpcs-home__browse a, .gpcs-home__reading a { text-decoration: underline; text-underline-offset: 4px; }
+.gpcs-home__browse span { color: var(--color-text-secondary); }
+.gpcs-home__types { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin: 12px 0 40px; }
+.gpcs-home__type { display: grid; gap: 6px; min-width: 0; padding: 20px 0; border-top: 1px solid var(--color-border-soft); }
+.gpcs-home__type strong { font-size: 1.125rem; font-weight: 600; }
+.gpcs-home__type span { color: var(--color-text-secondary); font-size: 0.875rem; }
+.gpcs-home__type:hover strong, .gpcs-home__collections a:hover h2 { text-decoration: underline; text-underline-offset: 4px; }
+.gpcs-home__collections { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; border-top: 1px solid var(--color-border-soft); padding: 28px 0; }
+.gpcs-home__collections h2, .gpcs-home__reading h2 { font-size: 1.125rem; font-weight: 600; margin-bottom: 10px; }
+.gpcs-home__collections p { color: var(--color-text-secondary); font-size: 0.875rem; max-width: 35ch; }
+.gpcs-home__reading { margin-top: 20px; padding: 28px 0; border-top: 1px solid var(--color-border-soft); }
+.gpcs-home__reading > p { color: var(--color-text-secondary); max-width: 70ch; margin-bottom: 20px; }
+.gpcs-home__reading .gpcs-home__contribute-note { margin-top: 8px; font-size: 0.8125rem; }
+@media (max-width: 767px) {
+  .gpcs-home { padding-top: 0; }
+  .gpcs-home__search { padding-top: 8px; }
+  .gpcs-home__search .gpcs-page-header__eyebrow { font-size: 0.6875rem; letter-spacing: 0; }
+  .gpcs-home__form { flex-wrap: wrap; }
+  .gpcs-home__field-choice { flex-basis: 100%; }
+  .gpcs-home__query { min-width: 0; }
+  .gpcs-home__form > button { min-width: 66px; }
+  .gpcs-home__types { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .gpcs-home__collections { grid-template-columns: 1fr; gap: 24px; }
+}

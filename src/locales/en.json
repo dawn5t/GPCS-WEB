@@ -10,6 +10,11 @@
         }
     },
     "navigation": {
+        "Tools": "Tools",
+        "Main navigation": "Main navigation",
+        "Toggle navigation": "Navigation menu",
+        "Go to home": "GPCS home",
+        "Skip to content": "Skip to content",
         "Home": "Home", 
         "Parts": "Parts",
         "Contexts": "Contexts",
@@ -22,6 +27,21 @@
         "Language": "Language"
     },
     "home": {
+        "Search heading": "Find parts. Understand their measurements.",
+        "Search description": "Connect sequences, genetic contexts, experiments and methods to read each measurement in context.",
+        "Search field": "Search field",
+        "Search parts": "Search parts",
+        "ID example": "For example, 32",
+        "Name example": "For example, BCD8",
+        "All parts": "Browse all parts",
+        "Search hint": "Search by name or find an exact part ID.",
+        "Browse by type": "Browse by function",
+        "Explore data": "Explore related data",
+        "Read measurements": "Every measurement has its conditions",
+        "Read measurements description": "Before comparing part strength, check the host, growth conditions, reference part and measurement method. Genetic contexts describe the surrounding construct; experiments connect conditions with results; methods explain how results were obtained.",
+        "Contribute parts": "Open the part catalog to upload a part",
+        "Contribute hint": "Use the upload action in the catalog and sign in when required.",
+        "types": { "Promoter": "Transcription initiation", "RBS": "Ribosome binding site", "CDS": "Coding sequence", "Terminator": "Transcription termination" },
         "Hero title": "A unified workspace for genetic parts, contexts, experiments, and methods.",
         "Hero subtitle": "Explore reusable biological building blocks and their experimental evidence.",
         "Hero description": "Use the core collections below to review curated entities, compare experimental records, and jump into advanced search when you need cross-entity filtering.",

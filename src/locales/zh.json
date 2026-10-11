@@ -10,6 +10,11 @@
         }
     },
     "navigation": {
+        "Tools": "工具",
+        "Main navigation": "主导航",
+        "Toggle navigation": "导航菜单",
+        "Go to home": "GPCS 首页",
+        "Skip to content": "跳到正文",
         "Home": "首页", 
         "Parts": "基因元件",
         "Contexts": "遗传背景",
@@ -22,6 +27,21 @@
         "Language": "切换语言"
     },
     "home": {
+        "Search heading": "查找元件，理解测量与使用条件。",
+        "Search description": "连接序列、遗传背景、实验与方法，结合具体条件阅读每一条测量。",
+        "Search field": "检索字段",
+        "Search parts": "检索元件",
+        "ID example": "例如 32",
+        "Name example": "例如 BCD8",
+        "All parts": "浏览全部元件",
+        "Search hint": "按名称查找，或按编号精确定位。",
+        "Browse by type": "按功能类型浏览",
+        "Explore data": "浏览关联数据",
+        "Read measurements": "每个数值都有它的条件",
+        "Read measurements description": "比较元件强度前，先核对宿主、培养条件、参考元件和测量方法。遗传背景描述元件所处的构建，实验记录连接具体条件与结果，方法说明结果如何得到。",
+        "Contribute parts": "进入元件目录，上传元件",
+        "Contribute hint": "在目录中使用上传入口，并按页面要求登录。",
+        "types": { "Promoter": "启动子", "RBS": "核糖体结合位点", "CDS": "编码序列", "Terminator": "终止子" },
         "Hero title": "统一查看基因元件、遗传背景、实验数据与实验方法。",
         "Hero subtitle": "围绕可复用生物构件及其实验依据建立一个清晰的工作入口。",
         "Hero description": "从下方核心模块进入项目主要数据集合；需要跨实体筛选时，可直接跳转到高级搜索。",

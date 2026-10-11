@@ -2,10 +2,12 @@
 @import './components.css';
 
 #app {
-  width: min(100%, var(--content-max-width));
+  width: 100%;
   margin: 0 auto;
-  padding: var(--space-5) var(--space-4) var(--space-7);
+  padding: 0;
 }
+
+.gpcs-app-main { width: min(100%, 1344px); min-height: 75vh; margin: 0 auto; padding: 32px 32px 64px; }
 
 main {
   display: block;
@@ -1255,9 +1257,10 @@ a:focus-visible {
 
 @media (max-width: 720px) {
   #app {
-    padding-left: var(--space-3);
-    padding-right: var(--space-3);
+    padding: 0;
   }
+
+  .gpcs-app-main { padding: 24px 16px 40px; }
 
   .app-header,
   .app-main,
