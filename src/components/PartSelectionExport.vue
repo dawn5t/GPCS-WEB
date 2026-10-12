@@ -63,6 +63,7 @@ export default {
             sessionState: gpcsRelationshipSession.getState(),
             unsubscribe: null,
             rootController: null,
+            operationGeneration: 0,
             includeRelatedData: true,
             includeContextExpanded: false,
             rootOnlySelection: null,
@@ -178,8 +179,7 @@ export default {
     },
     beforeUnmount() {
         this.unsubscribe?.();
-        this.rootController?.abort();
-        this.clearDownload();
+        this.clearPreview();
     },
     methods: {
         clearDownload() {
@@ -189,6 +189,7 @@ export default {
             this.downloadFileName = '';
         },
         clearPreview() {
+            this.operationGeneration++;
             if (this.state === 'scanning')
                 gpcsRelationshipSession.cancel();
             this.rootController?.abort();
@@ -203,19 +204,20 @@ export default {
             this.state = 'idle';
         },
         cancelPreparation() {
+            if (!this.isPreparing)
+                return;
+            this.operationGeneration++;
             if (this.state === 'scanning')
                 gpcsRelationshipSession.cancel();
             this.rootController?.abort();
+            this.rootController = null;
+            this.state = 'idle';
         },
         async preparePreview() {
             if (this.rootPartIDs.length === 0)
                 return;
-            this.clearDownload();
-            this.errorMessage = '';
-            this.rootFailures = [];
-            this.rootOnlySelection = null;
-            this.directSelection = null;
-            this.expandedSelection = null;
+            this.clearPreview();
+            const generation = this.operationGeneration;
             try {
                 const startedAt = new Date().toISOString();
                 let sessionResult = null;
@@ -224,6 +226,8 @@ export default {
                     sessionResult = await gpcsRelationshipSession.load({
                         client: axios,
                     });
+                    if (generation !== this.operationGeneration)
+                        return;
                 }
 
                 this.state = 'resolving';
@@ -235,6 +239,8 @@ export default {
                     client: axios,
                     signal: this.rootController.signal,
                 });
+                if (generation !== this.operationGeneration)
+                    return;
                 this.rootFailures = roots.failures;
                 if (roots.failures.length > 0)
                     throw new Error(this.$t('partSelectionExport.Root failure'));
@@ -266,6 +272,8 @@ export default {
                 });
                 this.state = 'preview';
             } catch (error) {
+                if (generation !== this.operationGeneration)
+                    return;
                 if (error?.name === 'AbortError') {
                     this.state = 'idle';
                     return;
@@ -273,7 +281,8 @@ export default {
                 this.state = 'failed';
                 this.errorMessage = error?.message ?? String(error);
             } finally {
-                this.rootController = null;
+                if (generation === this.operationGeneration)
+                    this.rootController = null;
             }
         },
         async createArchive() {
@@ -281,6 +290,7 @@ export default {
                 return;
             if (this.includeRelatedData && !this.sessionState.result)
                 return;
+            const generation = ++this.operationGeneration;
             this.clearDownload();
             this.errorMessage = '';
             this.state = 'packaging';
@@ -294,14 +304,19 @@ export default {
                             ? this.sessionState.result.manifest
                             : null,
                         onProgress: percent => {
-                            this.packagingPercent = Math.round(percent);
+                            if (generation === this.operationGeneration)
+                                this.packagingPercent = Math.round(percent);
                         },
                     },
                 );
+                if (generation !== this.operationGeneration)
+                    return;
                 this.downloadUrl = URL.createObjectURL(result.data);
                 this.downloadFileName = result.fileName;
                 this.state = 'ready';
             } catch (error) {
+                if (generation !== this.operationGeneration)
+                    return;
                 this.state = 'failed';
                 this.errorMessage = error?.message ?? String(error);
             }

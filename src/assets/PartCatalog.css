@@ -1,0 +1,53 @@
+.gpcs-catalog { min-width: 0; }
+.gpcs-catalog-search { display: flex; align-items: end; gap: 12px; margin: 28px 0 36px; max-width: 940px; }
+.gpcs-catalog-search__field { flex: 0 0 160px; }
+.gpcs-catalog-search__query { flex: 1; min-width: 0; }
+.gpcs-catalog-search > button { flex-shrink: 0; }
+.gpcs-catalog-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; }
+.gpcs-catalog-sidebar { border-top: 1px solid var(--color-border-soft); padding-top: 20px; }
+.gpcs-catalog-sidebar h2 { font-size: 1rem; margin: 0 0 20px; }
+.gpcs-catalog-filters { display: grid; gap: 24px; }
+.gpcs-catalog-filters fieldset { min-width: 0; padding: 20px 0 0; border: 0; border-top: 1px solid var(--color-border-soft); }
+.gpcs-catalog-filters legend { padding: 0; font-size: 0.875rem; font-weight: 600; }
+.gpcs-catalog-filters__hint { color: var(--color-text-secondary); font-size: 0.8125rem; margin-bottom: 16px; }
+.gpcs-catalog-criterion { display: grid; gap: 8px; margin: 12px 0; font-size: 0.875rem; }
+.gpcs-catalog-criterion__values { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 6px; }
+.gpcs-catalog-criterion__values .gpcs-field { min-width: 0; }
+.gpcs-catalog-results { min-width: 0; scroll-margin-top: 16px; }
+.gpcs-catalog-results:focus { outline: none; }
+.gpcs-catalog-results__toolbar, .gpcs-catalog-results__controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+.gpcs-catalog-results__toolbar { min-height: 64px; padding-bottom: 12px; border-bottom: 1px solid var(--color-border-soft); }
+.gpcs-catalog-results__toolbar p { font-size: 0.875rem; }
+.gpcs-catalog-size { display: flex; align-items: center; gap: 10px; white-space: nowrap; color: var(--color-text-secondary); font-size: 0.875rem; }
+.gpcs-catalog-size select { width: auto; flex: 0 0 auto; min-height: 44px; min-width: 66px; border: 1px solid var(--color-control-border); border-radius: var(--radius-sm); background: var(--color-bg-surface); padding: 8px; }
+.gpcs-catalog-active { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 12px 0; }
+.gpcs-catalog-active button { max-width: 100%; overflow-wrap: anywhere; text-align: left; justify-content: flex-start; }
+.gpcs-catalog-selection { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; min-height: 60px; padding: 8px 0; font-size: 0.875rem; border-bottom: 1px solid var(--color-border-soft); }
+.gpcs-catalog-selection > label { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; cursor: pointer; }
+.gpcs-catalog-selection input { width: 18px; height: 18px; accent-color: var(--color-text-primary); }
+.gpcs-catalog-loading { padding: 32px 0; color: var(--color-text-secondary); }
+.gpcs-catalog-compatibility { padding: 16px 0; color: var(--color-text-secondary); font-size: 0.8125rem; }
+.gpcs-catalog-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin-top: 24px; font-size: 0.875rem; }
+.gpcs-catalog-mobile-filter { display: none; }
+.gpcs-catalog-export > p { margin-bottom: 20px; }
+/* The existing export workflow keeps its scope and behavior inside the drawer. */
+.gpcs-catalog-export .part-selectionExport { padding: 0; border: 0; background: none; }
+.gpcs-catalog-export .part-selectionExport-option,
+.gpcs-catalog-export .part-selectionExport-countCard { background: none; }
+.gpcs-catalog-export .part-selectionExport-option-nested { border-left: 1px solid var(--color-border-soft); }
+.gpcs-catalog-export .part-selectionExport-notice { border: 0; padding: 12px 0; background: none; color: var(--color-text-secondary); }
+.gpcs-catalog-export .part-selectionExport-failures { color: var(--color-text-secondary); }
+.gpcs-catalog-export button { min-height: 44px; padding: 8px 12px; }
+.gpcs-catalog-export input { accent-color: var(--color-text-primary); }
+.gpcs-catalog :is(input, select):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+@media (max-width: 900px) {
+  .gpcs-catalog-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .gpcs-catalog-sidebar { display: none; }
+  .gpcs-catalog-mobile-filter { display: inline-flex; }
+}
+@media (max-width: 600px) {
+  .gpcs-catalog-search { flex-wrap: wrap; margin: 24px 0; }
+  .gpcs-catalog-search__field { flex-basis: 100%; }
+  .gpcs-catalog-results__controls { width: 100%; }
+  .gpcs-catalog-pagination { justify-content: space-between; gap: 8px; }
+}

@@ -1,487 +1,209 @@
-<template>
-<div class="list-page">
-    <section class="list-headerCard">
-        <div class="list-headerIntro">
-            <p class="list-eyebrow">{{ $t('navigation.Parts') }}</p>
-            <h2>{{ $t('part.Part') }}</h2>
-            <p class="list-summary">
-                {{ $t('searchBar.List summary', { count: pagination.itemCount, shown: currentItemCount }) }}
-            </p>
-        </div>
-        <div class="list-toolbar">
-            <div class="list-toolbarPrimary">
-                <div class="button-filter" 
-                    :class="propertFilterEnabled ? 'button-filter-enabled' : ''"
-                    @click="togglePropertyFilter">
-                    <IconFilter />
-                </div>
-                <SearchBar ref="searchBar" :searchType="'part'" :defaultField="'name'" 
-                    :fields="{ID: 'ID', name: 'Name', functionality: 'Type', 
-                              sequence: 'Sequence'}" 
-                    :allowEmpty="true" @submit="search" />
-            </div>
-            <div class="list-toolbarAction">
-                <RouterLink to="/upload/part">
-                    <button class="button-upload" @click="uploadClicked">
-                        {{ $t('part.Upload') }}
-                    </button>
-                </RouterLink>
-            </div>
-        </div>
-        <div class="list-filtersPanel">
-            <ul class="list-filter">
-                <li v-for="filter in presetFilters" :key="filter.name"
-                    class="list-filter-item"
-                    :class="{ 'list-filter-selectedItem': isPresetFilterActive(filter) }"
-                    @click="setFilterAndSearch(filter)">
-                    {{ displayedPartType(filter.name) }}
-                </li>
-            </ul>
-            <AdvancedFilter v-show="propertFilterEnabled" ref="advancedFilter"
-                :fields="propertyFields" 
-                :fieldNamePlaceholder="$t('part.(Select a property)')" 
-                @submit="search" />
-            <div class="list-activeFilters" :class="{ 'list-activeFilters-idle': !hasActiveFilters }">
-                <span>{{ hasActiveFilters ? $t('part.Active filters') : $t('part.All filters') }}</span>
-                <button type="button"
-                    :class="{ 'list-activeFilters-placeholderButton': !hasActiveFilters }"
-                    :disabled="!hasActiveFilters"
-                    @click="clearFilters">
-                    {{ $t('part.Clear filters') }}
-                </button>
-            </div>
-            <p v-if="resultsMayBeIncomplete" class="list-filterNotice">
-                {{ $t('searchBar.Filter results may be incomplete') }}
-            </p>
-            <p v-if="partSearchLoading" class="list-filterNotice">
-                {{ $t('searchBar.Loading filtered results') }}
-            </p>
-        </div>
-    </section>
-
-    <section
-        v-if="selectedPartIDs.length > 0"
-        class="part-selectionBar">
-        <div class="part-selectionBar-summary">
-            <strong>
-                {{ $t('partSelectionExport.Selected count', {
-                    count: selectedPartIDs.length,
-                }) }}
-            </strong>
-            <button type="button" @click="clearPartSelection">
-                {{ $t('partSelectionExport.Clear selection') }}
-            </button>
-        </div>
-        <PartSelectionExport :rootPartIDs="selectedPartIDs" />
-    </section>
-
-    <PaginationBar :itemCount="pagination.itemCount" :pageIndex="pageIndex" 
-        :pageSize="pageSize" @changed="fetchList" />
-
-    <section class="list-tableSection">
-        <div v-if="loadError" class="list-errorNotice">
-            {{ $t('searchBar.Failed to load results') }}
-        </div>
-        <div v-else-if="hasItems" class="catalog-list">
-            <article
-                v-for="part in items"
-                :key="part.ID"
-                class="catalog-card"
-                :class="{ 'catalog-card-selected': isPartSelected(part.ID) }">
-                <div class="catalog-cardMain">
-                    <div class="catalog-cardTitleRow">
-                        <label class="part-selectionToggle">
-                            <input
-                                type="checkbox"
-                                :checked="isPartSelected(part.ID)"
-                                @change="setPartSelected(
-                                    part.ID,
-                                    $event.target.checked,
-                                )" />
-                            <span class="sr-only">
-                                {{ $t('partSelectionExport.Select Part', {
-                                    name: part.name,
-                                }) }}
-                            </span>
-                        </label>
-                        <RouterLink class="catalog-cardTitle" :to="{name: 'part', params: {ID: part.ID}}">
-                            {{ part.name }}
-                        </RouterLink>
-                        <span class="catalog-id">{{ $t('part.ID') }} {{ part.ID }}</span>
-                    </div>
-                    <div class="catalog-cardMeta">
-                        <span class="catalog-typeBadge">{{ displayedPartType(part.functionality || 'Other') }}</span>
-                        <span>{{ $t('part.Sequence length', { count: sequenceLength(part) }) }}</span>
-                    </div>
-                    <div class="catalog-sequenceBlock">
-                        <span class="catalog-sectionLabel">{{ $t('part.Sequence preview') }}</span>
-                        <span class="sequence sequence-list">{{ sequencePreview(part) }}</span>
-                    </div>
-                </div>
-                <RouterLink class="catalog-cardAction" :to="{name: 'part', params: {ID: part.ID}}">
-                    {{ $t('part.View details') }}
-                </RouterLink>
-            </article>
-        </div>
-        <div v-else class="list-emptyState">
-            {{ $t('searchBar.No items found') }}
-        </div>
-    </section>
-
-    <PaginationBar :itemCount="pagination.itemCount" :pageIndex="pageIndex" 
-        :pageSize="pageSize" @changed="fetchList" />
-</div>
-</template>
-
 <script>
-import AdvancedFilter from '@/components/AdvancedFilter.vue';
-import BaseView from './BaseView.vue';
-import IconFilter from '@/components/icons/IconFilter.vue';
-import PaginationBar from '@/components/PaginationBar.vue';
+import { markRaw, nextTick } from 'vue';
+import PageHeader from '@/components/PageHeader.vue';
+import StatusNote from '@/components/StatusNote.vue';
+import BaseDrawer from '@/components/BaseDrawer.vue';
+import PartCatalogFilters from '@/components/PartCatalogFilters.vue';
+import PartCatalogRow from '@/components/PartCatalogRow.vue';
 import PartSelectionExport from '@/components/PartSelectionExport.vue';
-import SearchBar from '@/components/SearchBar.vue';
-import {
-    updatePartSelection,
-} from '@/utils/gpcsPartExportSelection.js';
-import {
-    collectPartPages,
-    searchPartItems,
-    shouldFilterPartsLocally,
-} from '@/utils/partSearch.js';
-
-import '@/assets/PartSelectionExport.css';
+import { updatePartSelection } from '@/utils/gpcsPartExportSelection.js';
+import { normalizeCatalogQuery, buildCatalogQuery, combineCatalogFilter, parseCatalogSearch } from '@/utils/catalogRouteState.js';
+import { fetchPartCatalogPage } from '@/utils/partCatalogPage.js';
+import { setCatalogReady } from '@/utils/catalogNavigation.js';
+import '@/assets/PartCatalog.css';
 
 export default {
-    extends: BaseView,
-    components: {
-        AdvancedFilter,
-        IconFilter,
-        PaginationBar,
-        PartSelectionExport,
-        SearchBar
+  name: 'PartCatalog',
+  components: { PageHeader, StatusNote, BaseDrawer, PartCatalogFilters, PartCatalogRow, PartSelectionExport },
+  data() {
+    return {
+      state: normalizeCatalogQuery(this.$route.query),
+      searchField: 'name', searchText: '', composing: false,
+      items: [], total: null, hasNext: false, limited: false, mode: 'page',
+      loading: false, loadError: false, unsupportedFilter: false, requestKey: '', requestSequence: 0,
+      controller: null, pendingLoad: null, loadedAt: 0,
+      pageCache: markRaw(new Map()), selectedPartIDs: [],
+      filtersOpen: false, filterDraftKey: 0, exportOpen: false, exportInitialized: false,
+    };
+  },
+  computed: {
+    allPageSelected() { return this.items.length > 0 && this.items.every(part => this.selectedPartIDs.includes(String(part.ID))); },
+    somePageSelected() { return !this.allPageSelected && this.items.some(part => this.selectedPartIDs.includes(String(part.ID))); },
+    hasFilters() { return Boolean(this.state.filter || this.state.type || this.state.propertyFilter); },
+    summary() {
+      return this.$t(this.total === null ? 'catalog.Shown count' : 'catalog.Total count', { count: this.items.length, total: this.total });
     },
-    data() {
-        return {
-            entityType: 'part',
-            entityLabelKey: 'navigation.Parts',
-            activePresetFilter: null,
-            deferInitialFetch: true,
-            pageSize: 20,
-            operatorMap: {
-                ID: '=', name: '#', functionality: '#', sequence: '#'
-            },
-            propertyFields: {strength: 'Strength'},
-            propertFilterEnabled: false,
-            partSearchLoading: false,
-            selectedPartIDs: [],
-            presetFilters: [
-                {
-                    name: 'Promoter',
-                    field: 'functionality', 
-                    value: 'Promoter',
-                    operator: '#'
-                },
-                {
-                    name: 'Ribosome binding site',
-                    field: 'functionality', 
-                    value: 'RBS',
-                    operator: '#'
-                },
-                {
-                    name: 'Coding sequence',
-                    field: 'functionality', 
-                    value: 'CDS',
-                    operator: '#'
-                },
-                {
-                    name: 'Terminator',
-                    field: 'functionality', 
-                    value: 'Terminator',
-                    operator: '#'
-                }
-            ]
+  },
+  watch: {
+    '$route.fullPath'() {
+      if (/^\/(upload|update)\/part/.test(this.$route.path)) {
+        this.pageCache.clear(); this.requestKey = ''; this.loadedAt = 0;
+      }
+      if (this.$route.path === '/part') this.loadRoute();
+    },
+  },
+  mounted() { this.loadRoute(); },
+  activated() { this.loadRoute(); },
+  deactivated() { this.leaveCatalog(); },
+  beforeUnmount() { this.leaveCatalog(); },
+  methods: {
+    leaveCatalog() {
+      this.filtersOpen = false; this.closeExport();
+      if (this.loading) {
+        this.controller?.abort(); this.requestSequence++; this.requestKey = ''; this.loading = false;
+      }
+    },
+    restoreSearch() {
+      const parsed = parseCatalogSearch(this.state.filter);
+      this.searchField = parsed?.field || (this.state.filter ? 'expression' : 'name');
+      this.searchText = parsed?.value || this.state.filter;
+    },
+    loadRoute() {
+      if (this.$route.path !== '/part') return;
+      const state = normalizeCatalogQuery(this.$route.query);
+      const key = JSON.stringify(state);
+      if (key === this.requestKey && (this.loading || Date.now() - this.loadedAt < 60000)) {
+        setCatalogReady(this.pendingLoad || Promise.resolve());
+        return;
+      }
+      this.controller?.abort();
+      const sequence = ++this.requestSequence;
+      this.requestKey = key; this.state = state; this.restoreSearch(); this.loadError = false; this.unsupportedFilter = false;
+      const query = buildCatalogQuery(state);
+      if (JSON.stringify(this.$route.query) !== JSON.stringify(query)) this.$router.replace({ path: '/part', query });
+      const cached = this.pageCache.get(key);
+      if (cached && Date.now() - cached.at < 60000) {
+        this.applyPage(cached.response); this.loadedAt = cached.at; this.loading = false;
+        this.pendingLoad = nextTick(); setCatalogReady(this.pendingLoad); return;
+      }
+      this.items = []; this.total = null; this.hasNext = false; this.limited = false; this.loading = true;
+      const controller = markRaw(new AbortController());
+      this.controller = controller;
+      this.pendingLoad = (async () => {
+        try {
+          const response = await fetchPartCatalogPage({
+            filter: combineCatalogFilter(state), propertyFilter: state.propertyFilter,
+            page: state.page, pageSize: state.pageSize, signal: controller.signal,
+          });
+          if (sequence !== this.requestSequence) return;
+          this.applyPage(response); this.loadedAt = Date.now();
+          this.pageCache.set(key, { response, at: this.loadedAt });
+          if (this.pageCache.size > 8) this.pageCache.delete(this.pageCache.keys().next().value);
+        } catch (error) {
+          if (sequence !== this.requestSequence || controller.signal.aborted) return;
+          this.items = []; this.total = null; this.hasNext = false; this.loadError = true;
+          this.unsupportedFilter = error?.code === 'UNSUPPORTED_CATALOG_FILTER';
+        } finally {
+          if (sequence === this.requestSequence) { this.loading = false; this.controller = null; }
+          await nextTick();
         }
+      })();
+      setCatalogReady(this.pendingLoad);
     },
-    computed: {
-        displayedPartType() {
-            let _this = this;
-            return function(typeName) {
-                return _this.$t('part.functionalities.' + typeName);
-            }
-        },
-        selectedField() {
-            if (this.searchBar)
-                return this.searchBar.selectedField;
-            return '';
-        },
-        hasActiveFilters() {
-            return Boolean(this.filter || this.extraParameters['propertyFilter']);
-        }
+    applyPage(response) {
+      this.items = response.items; this.total = response.total; this.hasNext = response.hasNext;
+      this.limited = response.limited; this.mode = response.mode;
     },
-    watch: {
-        '$route.query': {
-            async handler() {
-                if (this.routeStateMatchesCurrentState())
-                    return;
-                this.restoreStateFromRoute();
-                await this.fetchList(this.pageIndex, false);
-            }
-        }
+    retry() { this.pageCache.delete(this.requestKey); this.requestKey = ''; this.loadRoute(); },
+    updateQuery(changes) { this.$router.push({ path: '/part', query: buildCatalogQuery({ ...this.state, ...changes }) }); },
+    search() {
+      if (this.composing) return;
+      const text = this.searchText.trim();
+      const filter = this.searchField === 'expression' ? text : text ? `${this.searchField}${this.searchField === 'ID' ? '=' : '#'}${text}` : '';
+      const next = { ...this.state, filter, page: 1 };
+      if (JSON.stringify(next) === JSON.stringify(this.state)) this.retry();
+      else this.updateQuery(next);
     },
-    methods: {
-        isPartSelected(ID) {
-            return this.selectedPartIDs.includes(String(ID));
-        },
-        setPartSelected(ID, checked) {
-            this.selectedPartIDs = updatePartSelection(
-                this.selectedPartIDs,
-                ID,
-                checked,
-            );
-        },
-        clearPartSelection() {
-            this.selectedPartIDs = [];
-        },
-        isPresetFilterActive(filter) {
-            return this.filter === this.getPresetFilterString(filter);
-        },
-        async setFilterAndSearch(filter) {
-            const searchBar = this.$refs.searchBar;
-            searchBar.selectedField = filter.field;
-            searchBar.searchText = filter.value;
-            searchBar.validateInput();
-            this.activePresetFilter = filter;
-            await this.applySearch(this.getPresetFilterString(filter));
-        },
-        getPresetFilterString(filter) {
-            const operator = filter.operator || this.operatorMap[filter.field] || '=';
-            return filter.field + operator + filter.value;
-        },
-        getRouteValue(value) {
-            if (Array.isArray(value))
-                return value[0] || '';
-            return value || '';
-        },
-        getRoutePageIndex() {
-            const page = Number(this.getRouteValue(this.$route.query.page));
-            if (Number.isInteger(page) && page > 0)
-                return page;
-            return 1;
-        },
-        routeStateMatchesCurrentState() {
-            const query = this.$route.query;
-            return this.getRouteValue(query.filter) == this.filter &&
-                   this.getRouteValue(query.propertyFilter) ==
-                   (this.extraParameters['propertyFilter'] || '') &&
-                   this.getRoutePageIndex() == this.pageIndex;
-        },
-        parseSingleCriterion(filter) {
-            if (!filter)
-                return null;
-            const match = filter.match(/^([^=#@<>]+)(<=|>=|=|#|@|<|>)(.*)$/);
-            if (!match)
-                return null;
-            return {
-                field: match[1],
-                operator: match[2],
-                value: match[3]
-            };
-        },
-        parseFilterCriteria(filter) {
-            if (!filter)
-                return [];
-            return filter.split(',')
-                .map(criterion => this.parseSingleCriterion(criterion))
-                .filter(Boolean);
-        },
-        restoreStateFromRoute() {
-            const query = this.$route.query;
-            const filter = this.getRouteValue(query.filter);
-            const propertyFilter = this.getRouteValue(query.propertyFilter);
-            this.filter = filter;
-            this.extraParameters['propertyFilter'] = propertyFilter;
-            this.pageIndex = this.getRoutePageIndex();
-            this.propertFilterEnabled = Boolean(propertyFilter);
-            this.activePresetFilter = this.presetFilters.find(presetFilter =>
-                this.getPresetFilterString(presetFilter) == filter
-            ) || null;
-            this.restoreSearchControls(filter, propertyFilter);
-        },
-        restoreSearchControls(filter, propertyFilter) {
-            const criterion = this.parseSingleCriterion(filter);
-            if (this.searchBar)
-            {
-                this.searchBar.selectedField = criterion ? criterion.field : 'name';
-                this.searchBar.searchText = criterion ? criterion.value : '';
-                this.searchBar.validateInput();
-            }
-
-            if (this.$refs.advancedFilter)
-            {
-                const criteria = this.parseFilterCriteria(propertyFilter);
-                this.$refs.advancedFilter.searchCriteria = criteria.length > 0 ?
-                    criteria.map(criterion => ({
-                        name: criterion.field,
-                        operator: criterion.operator,
-                        value: criterion.value
-                    })) :
-                    [{name: '', operator: '=', value: ''}];
-            }
-        },
-        buildRouteQuery(pageIndex = this.pageIndex) {
-            const query = {};
-            const propertyFilter = this.extraParameters['propertyFilter'] || '';
-            if (this.filter)
-                query.filter = this.filter;
-            if (propertyFilter)
-                query.propertyFilter = propertyFilter;
-            if (pageIndex > 1)
-                query.page = String(pageIndex);
-            return query;
-        },
-        routeQueryEquals(query) {
-            const currentQuery = this.$route.query;
-            return this.getRouteValue(currentQuery.filter) == (query.filter || '') &&
-                   this.getRouteValue(currentQuery.propertyFilter) ==
-                   (query.propertyFilter || '') &&
-                   this.getRouteValue(currentQuery.page) == (query.page || '');
-        },
-        async syncRouteQuery(pageIndex = this.pageIndex) {
-            const query = this.buildRouteQuery(pageIndex);
-            if (this.routeQueryEquals(query))
-                return;
-            await this.$router.push({path: this.$route.path, query: query});
-        },
-        sequenceLength(part) {
-            if (!(part && part.sequence))
-                return 0;
-            return part.sequence.length;
-        },
-        sequencePreview(part) {
-            if (!(part && part.sequence))
-                return '';
-            if (part.sequence.length <= 120)
-                return part.sequence;
-            return part.sequence.substring(0, 120) + '...';
-        },
-        async clearFilters() {
-            if (this.searchBar)
-            {
-                this.searchBar.selectedField = 'name';
-                this.searchBar.searchText = '';
-                this.searchBar.validateInput();
-            }
-            if (this.$refs.advancedFilter)
-                this.$refs.advancedFilter.searchCriteria = [{name: '', operator: '=', value: ''}];
-            this.activePresetFilter = null;
-            this.filter = '';
-            this.extraParameters['propertyFilter'] = '';
-            this.pageIndex = 1;
-            await this.syncRouteQuery(this.pageIndex);
-            await this.fetchList(this.pageIndex, false);
-        },
-        async search() {
-            if (!this.searchBarMatchesPresetFilter())
-                this.activePresetFilter = null;
-            let filter = this.activePresetFilter ?
-                         this.getPresetFilterString(this.activePresetFilter) :
-                         this.getFilterString();
-            await this.applySearch(filter);
-        },
-        async applySearch(filter) {
-            let propertyFilter = '';
-            if (this.propertFilterEnabled)
-                propertyFilter = this.$refs.advancedFilter.buildFilter();
-            if (this.filter == filter && 
-                this.extraParameters['propertyFilter'] == propertyFilter)
-                return;
-            
-            this.filter = filter;
-            this.pageIndex = 1;
-            this.extraParameters['propertyFilter'] = propertyFilter;
-            await this.syncRouteQuery(this.pageIndex);
-            await this.fetchList(this.pageIndex, false);
-        },
-        async fetchList(pageIndex = 1, updateRoute = true) {
-            if (updateRoute)
-            {
-                this.pageIndex = pageIndex;
-                await this.syncRouteQuery(pageIndex);
-            }
-
-            const propertyFilter = this.extraParameters['propertyFilter'] || '';
-            if (!this.filter && !propertyFilter)
-            {
-                this.partSearchLoading = false;
-                await BaseView.methods.fetchList.call(this, pageIndex);
-                return;
-            }
-
-            const requestSequence = ++this.fetchSequence;
-            this.partSearchLoading = true;
-            try {
-                const shouldFilterLocally = shouldFilterPartsLocally(this.filter);
-                const response = shouldFilterLocally ?
-                                 await searchPartItems(this.filter, {
-                                     propertyFilter: propertyFilter,
-                                     onProgress: response =>
-                                         this.applyPartResponse(response, pageIndex,
-                                                                requestSequence)
-                                 }) :
-                                 await collectPartPages({
-                                     filter: this.filter,
-                                     propertyFilter: propertyFilter,
-                                     pageSize: this.pageSize,
-                                     onProgress: response =>
-                                         this.applyPartResponse(response, pageIndex,
-                                                                requestSequence)
-                                 });
-                this.applyPartResponse(response, pageIndex, requestSequence);
-            } catch (error) {
-                if (requestSequence == this.fetchSequence)
-                {
-                    this.items = [];
-                    this.pagination = {itemCount: 0, pageIndex: pageIndex};
-                    this.resultsMayBeIncomplete = false;
-                    this.loadError = true;
-                    this.pageIndex = pageIndex;
-                }
-                console.error('Error fetching part preset filter items:', error);
-            } finally {
-                if (requestSequence == this.fetchSequence)
-                    this.partSearchLoading = false;
-            }
-        },
-        applyPartResponse(response, pageIndex, requestSequence) {
-            if (requestSequence != this.fetchSequence)
-                return;
-
-            const startIndex = (pageIndex - 1) * this.pageSize;
-            this.items = response.items.slice(startIndex, startIndex + this.pageSize);
-            this.pagination = {
-                itemCount: response.items.length,
-                pageIndex: pageIndex
-            };
-            this.resultsMayBeIncomplete = response.complete !== false &&
-                                          response.truncated;
-            this.loadError = false;
-            this.pageIndex = pageIndex;
-        },
-        searchBarMatchesPresetFilter() {
-            if (!this.activePresetFilter || !this.searchBar)
-                return false;
-            return this.searchBar.selectedField === this.activePresetFilter.field &&
-                   this.searchBar.searchText === this.activePresetFilter.value;
-        },
-        togglePropertyFilter() {
-            this.propertFilterEnabled = !this.propertFilterEnabled;
-            this.search();
-        }
+    applyFilters(filters) { this.filtersOpen = false; this.updateQuery({ ...filters, page: 1 }); },
+    openFilters() { this.filterDraftKey++; this.filtersOpen = true; },
+    openExport() { this.exportInitialized = true; this.exportOpen = true; },
+    closeExport() { this.$refs.selectionExport?.cancelPreparation(); this.exportOpen = false; },
+    clearFilters() { this.updateQuery({ filter: '', propertyFilter: '', type: '', page: 1 }); },
+    setPartSelected(ID, checked) { this.selectedPartIDs = updatePartSelection(this.selectedPartIDs, ID, checked); },
+    selectPage(checked) { for (const part of this.items) this.setPartSelected(part.ID, checked); },
+    goPage(page) {
+      this.updateQuery({ page });
+      this.$refs.results?.scrollIntoView({ block: 'start' });
+      this.$refs.results?.focus({ preventScroll: true });
     },
-    mounted() {
-        this.searchBar = this.$refs.searchBar;
-        this.restoreStateFromRoute();
-        this.fetchList(this.pageIndex, false);
-    }
-}
+    upload() {
+      if (!this.$requiresLogin('upload')) { this.$redirectToLogin(); return; }
+      this.$router.push('/upload/part');
+    },
+  },
+};
 </script>
+
+<template>
+  <div class="gpcs-catalog">
+    <PageHeader :title="$t('navigation.Parts')" :description="$t('catalog.Description')">
+      <template #actions><button type="button" class="gpcs-button" @click="upload">{{ $t('part.Upload') }}</button></template>
+    </PageHeader>
+    <form class="gpcs-catalog-search" role="search" @submit.prevent="search">
+      <label class="gpcs-field gpcs-catalog-search__field"><span>{{ $t('home.Search field') }}</span>
+        <select v-model="searchField" id="catalog-search-field">
+          <option value="name">{{ $t('part.Name') }}</option><option value="ID">{{ $t('part.ID') }}</option>
+          <option value="functionality">{{ $t('catalog.Type') }}</option><option value="sequence">{{ $t('part.Sequence') }}</option>
+          <option v-if="searchField === 'expression'" value="expression">{{ $t('catalog.Filter expression') }}</option>
+        </select>
+      </label>
+      <label class="gpcs-field gpcs-catalog-search__query"><span>{{ $t('home.Search parts') }}</span>
+        <input id="catalog-search-query" v-model="searchText" type="search" :placeholder="$t('home.Name example')" @compositionstart="composing = true" @compositionend="composing = false" @keydown.enter="($event.isComposing || composing || $event.keyCode === 229) && $event.preventDefault()" />
+      </label>
+      <button class="gpcs-button gpcs-button--primary" type="submit">{{ $t('searchBar.Search') }}</button>
+    </form>
+    <div class="gpcs-catalog-layout">
+      <aside class="gpcs-catalog-sidebar" :aria-label="$t('catalog.Filters')">
+        <h2>{{ $t('catalog.Filters') }}</h2>
+        <PartCatalogFilters :type="state.type" :property-filter="state.propertyFilter" immediate-type @apply="applyFilters" />
+      </aside>
+      <section ref="results" class="gpcs-catalog-results" tabindex="-1" :aria-label="$t('catalog.Results')" :aria-busy="loading">
+        <div class="gpcs-catalog-results__toolbar">
+          <p role="status">{{ loading ? $t('catalog.Loading') : loadError ? $t('searchBar.Failed to load results') : summary }}</p>
+          <div class="gpcs-catalog-results__controls">
+            <button type="button" class="gpcs-button gpcs-catalog-mobile-filter" @click="openFilters">{{ $t('catalog.Filters') }}</button>
+            <label class="gpcs-catalog-size">{{ $t('catalog.Per page') }}
+              <select :value="state.pageSize" @change="updateQuery({ pageSize: Number($event.target.value), page: 1 })"><option :value="20">20</option><option :value="50">50</option></select>
+            </label>
+          </div>
+        </div>
+        <div v-if="hasFilters" class="gpcs-catalog-active" :aria-label="$t('part.Active filters')">
+          <button v-if="state.filter" type="button" class="gpcs-button gpcs-button--quiet" @click="updateQuery({ filter: '', page: 1 })">{{ state.filter }} <span aria-hidden="true">×</span><span class="sr-only">{{ $t('catalog.Remove filter') }}</span></button>
+          <button v-if="state.type" type="button" class="gpcs-button gpcs-button--quiet" @click="updateQuery({ type: '', page: 1 })">{{ state.type }} <span aria-hidden="true">×</span><span class="sr-only">{{ $t('catalog.Remove filter') }}</span></button>
+          <button v-if="state.propertyFilter" type="button" class="gpcs-button gpcs-button--quiet" @click="updateQuery({ propertyFilter: '', page: 1 })">{{ state.propertyFilter }} <span aria-hidden="true">×</span><span class="sr-only">{{ $t('catalog.Remove filter') }}</span></button>
+          <button type="button" class="gpcs-button gpcs-button--quiet" @click="clearFilters">{{ $t('part.Clear filters') }}</button>
+        </div>
+        <div class="gpcs-catalog-selection">
+          <label><input type="checkbox" :checked="allPageSelected" :indeterminate="somePageSelected" :disabled="loading || !items.length" @change="selectPage($event.target.checked)" />{{ $t('catalog.Select page') }}</label>
+          <template v-if="selectedPartIDs.length">
+            <strong>{{ $t('partSelectionExport.Selected count', { count: selectedPartIDs.length }) }}</strong>
+            <button type="button" class="gpcs-button gpcs-button--quiet" @click="selectedPartIDs = []">{{ $t('partSelectionExport.Clear selection') }}</button>
+            <button type="button" class="gpcs-button" @click="openExport">{{ $t('catalog.Export selected') }}</button>
+          </template>
+        </div>
+        <StatusNote v-if="loadError" kind="error" :title="$t(unsupportedFilter ? 'catalog.Unsupported filter' : 'searchBar.Failed to load results')"><template #actions><button v-if="!unsupportedFilter" class="gpcs-button" @click="retry">{{ $t('catalog.Retry') }}</button><button v-else class="gpcs-button" @click="clearFilters">{{ $t('part.Clear filters') }}</button></template></StatusNote>
+        <p v-else-if="loading" class="gpcs-catalog-loading">{{ $t('catalog.Loading') }}</p>
+        <template v-else>
+          <StatusNote v-if="limited" kind="partial" :title="$t('catalog.Limited title')">{{ $t('catalog.Limited description') }}</StatusNote>
+          <p v-else-if="mode === 'compatibility'" class="gpcs-catalog-compatibility">{{ $t('catalog.Compatibility search') }}</p>
+          <PartCatalogRow v-for="part in items" :key="part.ID" :part="part" :selected="selectedPartIDs.includes(String(part.ID))" @select="setPartSelected" />
+          <StatusNote v-if="!items.length" :title="$t(state.page > 1 ? 'catalog.Empty page' : 'searchBar.No items found')">
+            <template #actions><button v-if="state.page > 1" class="gpcs-button" @click="goPage(1)">{{ $t('catalog.First page') }}</button><button v-else-if="hasFilters" class="gpcs-button" @click="clearFilters">{{ $t('part.Clear filters') }}</button></template>
+          </StatusNote>
+        </template>
+        <nav class="gpcs-catalog-pagination" :aria-label="$t('catalog.Pagination')">
+          <button class="gpcs-button" :disabled="state.page <= 1 || loading" @click="goPage(state.page - 1)">{{ $t('catalog.Previous') }}</button>
+          <span>{{ $t('catalog.Page number', { page: state.page }) }}</span>
+          <button class="gpcs-button" :disabled="!hasNext || loading" @click="goPage(state.page + 1)">{{ $t('catalog.Next') }}</button>
+        </nav>
+      </section>
+    </div>
+    <BaseDrawer :open="filtersOpen" :title="$t('catalog.Filters')" @close="filtersOpen = false">
+      <PartCatalogFilters :key="filterDraftKey" :type="state.type" :property-filter="state.propertyFilter" @apply="applyFilters" />
+      <template #footer><button class="gpcs-button" @click="filtersOpen = false">{{ $t('catalog.Cancel') }}</button></template>
+    </BaseDrawer>
+    <BaseDrawer :open="exportOpen" :title="$t('catalog.Export selected')" @close="closeExport">
+      <div v-if="exportInitialized" class="gpcs-catalog-export"><p>{{ $t('catalog.Selection scope', { count: selectedPartIDs.length }) }}</p><PartSelectionExport ref="selectionExport" :rootPartIDs="selectedPartIDs" /></div>
+    </BaseDrawer>
+  </div>
+</template>

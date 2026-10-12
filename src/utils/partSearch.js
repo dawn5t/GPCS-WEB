@@ -14,7 +14,8 @@ export function clearPartSearchCache() {
     pageCache.clear();
 }
 
-async function fetchPartPage(filter, propertyFilter, pageIndex, pageSize) {
+async function fetchPartPage(filter, propertyFilter, pageIndex, pageSize, signal) {
+    signal?.throwIfAborted();
     const response = await axios.get('/api/part/view', {
         params: {
             filter: filter,
@@ -22,7 +23,8 @@ async function fetchPartPage(filter, propertyFilter, pageIndex, pageSize) {
             pageSize: pageSize,
             propertyFilter: propertyFilter
         },
-        timeout: PAGE_REQUEST_TIMEOUT
+        timeout: PAGE_REQUEST_TIMEOUT,
+        signal
     });
     return response.data.items || [];
 }
@@ -33,8 +35,13 @@ export async function collectPartPages({
     pageSize = DEFAULT_PAGE_SIZE,
     pageLimit = DEFAULT_PAGE_LIMIT,
     batchSize = DEFAULT_BATCH_SIZE,
-    onProgress = null
+    onProgress = null,
+    signal
 } = {}) {
+    // A cancelable caller owns its requests; never share its promise or results.
+    if (signal)
+        return collectPages(filter, propertyFilter, pageSize, pageLimit, batchSize,
+                            onProgress || (() => {}), signal);
     const key = cacheKey(filter, propertyFilter, pageSize, pageLimit);
     let entry = pageCache.get(key);
     if (!entry)
@@ -90,39 +97,36 @@ function updateEntry(entry, response) {
 }
 
 async function collectPages(filter, propertyFilter, pageSize, pageLimit, batchSize,
-                            onProgress) {
+                            onProgress, signal) {
+    signal?.throwIfAborted();
     const collectedItems = [];
     let truncated = true;
 
     for (let pageStart = 1; pageStart <= pageLimit; pageStart += batchSize)
     {
+        signal?.throwIfAborted();
         const pageEnd = Math.min(pageStart + batchSize - 1, pageLimit);
         const requests = [];
         for (let pageIndex = pageStart; pageIndex <= pageEnd; pageIndex++)
-            requests.push(fetchPartPage(filter, propertyFilter, pageIndex, pageSize));
+            requests.push(fetchPartPage(filter, propertyFilter, pageIndex, pageSize, signal));
 
         const pageResults = await Promise.allSettled(requests);
+        signal?.throwIfAborted();
+        // Even a failed tail page is a failed search, never proof of completion.
+        const failure = pageResults.find(result => result.status == 'rejected');
+        if (failure)
+            throw failure.reason;
         let reachedEnd = false;
         for (let index = 0; index < pageResults.length; index++)
         {
             const result = pageResults[index];
-            if (result.status == 'rejected')
-            {
-                const hasLaterItems = pageResults.slice(index + 1).some(laterResult =>
-                    laterResult.status == 'fulfilled' && laterResult.value.length > 0
-                );
-                if (collectedItems.length == 0 || hasLaterItems)
-                    throw result.reason;
-                reachedEnd = true;
-                break;
-            }
-
             collectedItems.push(...result.value);
             onProgress({
                 items: [...collectedItems],
                 truncated: false,
                 complete: false
             });
+            signal?.throwIfAborted();
             if (result.value.length < pageSize)
             {
                 reachedEnd = true;
@@ -156,8 +160,10 @@ export function shouldFilterPartsLocally(filter) {
 
 export async function searchPartItems(filter, {
     propertyFilter = '',
-    onProgress = null
+    onProgress = null,
+    signal
 } = {}) {
+    signal?.throwIfAborted();
     const criteria = parseFilter(filter);
     if (!propertyFilter &&
         criteria.length == 1 &&
@@ -166,7 +172,7 @@ export async function searchPartItems(filter, {
         criteria[0].value)
     {
         const response = await axios.get('/api/part/detail/' +
-                                         encodeURIComponent(criteria[0].value));
+                                         encodeURIComponent(criteria[0].value), {signal});
         return {items: [response.data], truncated: false, complete: true};
     }
 
@@ -177,6 +183,7 @@ export async function searchPartItems(filter, {
     });
     const response = await collectPartPages({
         propertyFilter: propertyFilter,
+        signal,
         onProgress: onProgress ? response => onProgress(filterResponse(response)) : null
     });
     return filterResponse(response);

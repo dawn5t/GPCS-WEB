@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { waitForCatalogReady } from './utils/catalogNavigation.js'
 
 import HomeView from './pages/HomeView.vue'
 import ContextView from './pages/ContextView.vue'
@@ -64,7 +65,9 @@ const routes = [
 export const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior(to, from, savedPosition) {
+  async scrollBehavior(to, from, savedPosition) {
+    if (to.path === '/part') await waitForCatalogReady();
+    if (router.currentRoute.value !== to) return;
     if (savedPosition) return savedPosition;
     if (to.hash) return { el: to.hash, top: 24 };
     if (to.path !== from.path) return { top: 0 };

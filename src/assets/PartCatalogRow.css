@@ -1,0 +1,84 @@
+.gpcs-part-row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: var(--space-3);
+    padding: var(--space-5) 0;
+    border-bottom: 1px solid var(--color-border-soft);
+}
+
+.gpcs-part-row__selection {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.gpcs-part-row__selection input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--color-text-primary);
+    cursor: pointer;
+}
+
+.gpcs-part-row__content { min-width: 0; }
+
+.gpcs-part-row__name {
+    display: inline-block;
+    padding: var(--space-2) 0;
+    color: var(--color-text-primary);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.5;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.gpcs-part-row__metadata {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    color: var(--color-text-secondary);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+}
+
+.gpcs-part-row__sequence {
+    display: grid;
+    gap: var(--space-1);
+    margin-top: var(--space-3);
+    color: var(--color-text-secondary);
+}
+
+.gpcs-part-row__sequence-label { font-size: 0.75rem; }
+.gpcs-part-row__sequence code {
+    font-family: var(--font-family-mono);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.gpcs-part-row__details {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-text-secondary);
+    font-size: 0.875rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.gpcs-part-row__name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.gpcs-part-row__details:hover { color: var(--color-text-primary); }
+.gpcs-part-row :is(a, input):focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+    box-shadow: none;
+}
+
+@media (max-width: 767px) {
+    .gpcs-part-row { grid-template-columns: 44px minmax(0, 1fr); column-gap: var(--space-2); }
+    .gpcs-part-row__details { grid-column: 2; justify-self: start; margin-top: var(--space-2); }
+}
