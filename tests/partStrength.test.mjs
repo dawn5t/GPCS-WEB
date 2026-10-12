@@ -1,0 +1,128 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { normalizeMeasurements, selectStrength } from '../src/utils/partStrength.js'
+
+const record = (value = 0.1302, extra = {}) => ({
+  measure: { name: 'strength', value, unit: 'RPU' },
+  environment: [
+    { name: 'strain', value: 'E. coli BW25113', unit: '' },
+    { name: 'medium', value: 'EZ Rich', unit: '' },
+    { name: 'time', value: 2, unit: 'h' },
+  ],
+  referenceID: 28,
+  calibrationID: null,
+  ...extra,
+})
+const part = (...entries) => ({ ID: 32, properties: { strength: entries } })
+
+test('legacy measurements preserve every condition and missing method without fabricating an identity', () => {
+  const raw = record()
+  raw.environment.push({ name: 'temperature', value: 30, unit: '°C', distribution: null })
+  const [measurement] = normalizeMeasurements(part(raw))
+  assert.equal(measurement.value, 0.1302)
+  assert.equal(measurement.unit, 'RPU')
+  assert.equal(measurement.strain, 'E. coli BW25113')
+  assert.equal(measurement.medium, 'EZ Rich')
+  assert.deepEqual(measurement.conditions, raw.environment)
+  assert.equal(measurement.methodID, null)
+  assert.equal(measurement.backendID, null)
+  assert.equal(measurement.identityScope, 'snapshot')
+  assert.equal(measurement.referenceID, 28)
+  assert.equal(measurement.raw, raw)
+})
+
+test('explicit selection keeps numeric zero and never silently chooses a first record', () => {
+  const measurements = normalizeMeasurements(part(record(0)))
+  assert.equal(selectStrength({ measurements }).state, 'missing')
+  const result = selectStrength({ measurements, selection: { measurementID: measurements[0].id } })
+  assert.equal(result.state, 'selected')
+  assert.equal(result.measurement.value, 0)
+  assert.equal(result.isStandard, false)
+})
+
+test('same conditions with different reference parts or units remain separate ambiguous measurements', () => {
+  const measurements = normalizeMeasurements(part(
+    record(0.1302),
+    record(0.2, { referenceID: 29 }),
+    record(0.3, { measure: { name: 'strength', value: 0.3, unit: 'RRU' } }),
+  ))
+  assert.equal(new Set(measurements.map((entry) => entry.id)).size, 3)
+  assert.equal(selectStrength({ measurements }).state, 'ambiguous')
+  const result = selectStrength({ measurements, selection: { measurementID: measurements[2].id } })
+  assert.equal(result.measurement.unit, 'RRU')
+  assert.equal(result.measurement.referenceID, 28)
+})
+
+test('identical measurements from distinct supplied provenance remain distinguishable', () => {
+  const first = { dataset: 'Experiment A', accession: 'measurement-10', contributors: ['Lab A'] }
+  const second = { dataset: 'Experiment B', accession: 'measurement-20', contributors: ['Lab B'] }
+  const measurements = normalizeMeasurements(part(record(0.1302, { provenance: first }), record(0.1302, { provenance: second }), record()))
+  assert.deepEqual(measurements[0].provenance, first)
+  assert.deepEqual(measurements[1].provenance, second)
+  assert.equal(measurements[2].provenance, undefined)
+  assert.notEqual(measurements[0].id, measurements[1].id)
+  assert.equal(selectStrength({ measurements }).state, 'ambiguous')
+  const result = selectStrength({ measurements, selection: { measurementID: measurements[1].id } })
+  assert.deepEqual(result.measurement.provenance, second)
+  assert.equal(result.measurement.referenceID, 28)
+})
+
+test('stale explicit selection cannot fall back to another record or a suggested default', () => {
+  const previous = normalizeMeasurements(part(record()))
+  const measurements = normalizeMeasurements(part(record(0.42)))
+  const result = selectStrength({ measurements, selection: { measurementID: previous[0].id }, profile: { approved: true, measurementID: measurements[0].id } })
+  assert.equal(result.state, 'missing')
+  assert.equal(result.reason, 'stale-selection')
+  assert.equal(result.measurement, null)
+})
+
+test('missing and invalid values never become zero or a selectable strength', () => {
+  for (const value of [null, undefined, '', 'not numeric', false, [], NaN, Infinity]) {
+    const measurements = normalizeMeasurements(part({ ...record(), measure: { value, unit: 'RPU' } }))
+    const result = selectStrength({ measurements, selection: { measurementID: measurements[0].id } })
+    assert.equal(result.state, 'missing')
+    assert.equal(result.reason, 'invalid-value')
+    assert.equal(result.measurement, null)
+  }
+  assert.deepEqual(normalizeMeasurements({}), [])
+})
+
+test('duplicate backend IDs cannot silently select one measurement', () => {
+  const measurements = normalizeMeasurements(part(record(1, { measurementID: 5 }), record(2, { measurementID: 5, referenceID: 29 })))
+  assert.equal(measurements[0].backendID, 5)
+  assert.equal(measurements[0].identityScope, 'backend')
+  assert.equal(selectStrength({ measurements, selection: { measurementID: measurements[0].id } }).state, 'ambiguous')
+})
+
+test('unvalidated defaults and profile claims never select or mark a record standard', () => {
+  const measurements = normalizeMeasurements(part(record()))
+  for (const profile of [null, {}, { default: true }, { approved: true, measurementID: measurements[0].id }]) {
+    assert.equal(selectStrength({ measurements, profile }).state, 'missing')
+    assert.equal(selectStrength({ measurements, profile, selection: { measurementID: measurements[0].id } }).isStandard, false)
+  }
+  assert.equal(selectStrength({ measurements: [] }).reason, 'no-valid-measurements')
+})
+
+test('bulk export checkbox changes do not invalidate the current snapshot selection', () => {
+  const source = part(record(), record(2))
+  const before = normalizeMeasurements(source)
+  source.properties.strength[0].selected = true
+  source.properties.strength[1].selected = false
+  const after = normalizeMeasurements(source)
+  assert.equal(selectStrength({ measurements: after, selection: { measurementID: before[0].id } }).state, 'selected')
+  assert.equal(after[0].raw.selected, true)
+})
+
+test('BCD8 fixture keeps its five values, units, hosts and times distinct', () => {
+  const measurements = normalizeMeasurements(part(
+    record(0.1302),
+    record(0.0613, { measure: { value: 0.0613, unit: 'RRU' }, environment: [{ name: 'strain', value: 'E. coli MG1655' }, { name: 'medium', value: 'M9(Gly)' }, { name: 'time', value: 5, unit: 'h' }] }),
+    record(0.0596, { measure: { value: 0.0596, unit: 'RRU' }, environment: [{ name: 'strain', value: 'K. oxytoca M5a1' }, { name: 'medium', value: 'M9(Gly)' }, { name: 'time', value: 5, unit: 'h' }] }),
+    record(0.3234, { measure: { value: 0.3234, unit: 'RRU' }, environment: [{ name: 'strain', value: 'R. tropici CIAT899' }, { name: 'medium', value: 'TY' }, { name: 'time', value: 17, unit: 'h' }] }),
+    record(0.0669, { measure: { value: 0.0669, unit: 'RRU' }, environment: [{ name: 'strain', value: 'E. coli DH10B' }, { name: 'medium', value: 'M9(Gly)' }, { name: 'time', value: 5, unit: 'h' }] }),
+  ))
+  assert.deepEqual(measurements.map(({ value, unit }) => [value, unit]), [[0.1302, 'RPU'], [0.0613, 'RRU'], [0.0596, 'RRU'], [0.3234, 'RRU'], [0.0669, 'RRU']])
+  assert.equal(selectStrength({ measurements }).state, 'ambiguous')
+  assert.equal(measurements[3].conditions[2].value, 17)
+  assert.ok(measurements.every((entry) => entry.methodID === null && entry.referenceID === 28))
+})

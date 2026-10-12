@@ -1,10 +1,12 @@
 <script>
 import axios from 'axios';
+import { escapeHtml, propertyLink, samePropertySelection } from '@/utils/propertyExportHtml.js';
 
 export default {
     data() {
         return {
-            cachedCalibrations: []
+            cachedCalibrations: [],
+            exportGeneration: 0,
         }
     },
     props: {
@@ -12,6 +14,13 @@ export default {
         properties: Array,
         urlPrefix: String
     },
+    watch: {
+        ID() { this.exportGeneration += 1; },
+        properties(next, previous) {
+            if (!samePropertySelection(next, previous)) this.exportGeneration += 1;
+        },
+    },
+    beforeUnmount() { this.exportGeneration += 1; },
     methods: {
         async fetchCalibration(ID) {
             for (const calibration of this.cachedCalibrations)
@@ -30,41 +39,42 @@ export default {
             return calibration;
         },
         async createRow(property, environmentNames) {
-            let referenceLink = this.urlPrefix + '/part/' + property.referenceID;
             let rowCells = `
                 <tr>
-                    <td>${property.measure.name}</td>
-                    <td>${property.measure.value}</td>
-                    <td>${property.measure.unit}</td>
-                    <td><a href="${referenceLink}" target="_blank">${property.referenceID || ''}</a></td>
+                    <td>${escapeHtml(property.measure.name)}</td>
+                    <td>${escapeHtml(property.measure.value)}</td>
+                    <td>${escapeHtml(property.measure.unit)}</td>
+                    <td>${propertyLink(this.urlPrefix, 'part', property.referenceID)}</td>
+                    <td>${propertyLink(this.urlPrefix, 'method', property.methodID)}</td>
+                    <td>${escapeHtml(property.provenance == null ? '' : typeof property.provenance === 'object' ? JSON.stringify(property.provenance) : property.provenance)}</td>
             `;
             if (property.calibrationID)
             {
                 const calibration = await this.fetchCalibration(property.calibrationID);
                 if (calibration)
                 {
-                    const partURLs = calibration.partIDs.map(
-                        ID => `<a href="${this.urlPrefix}/part/${ID}" target="_blank">${ID}</a>`
+                    const partURLs = (calibration.partIDs || []).map(
+                        ID => propertyLink(this.urlPrefix, 'part', ID)
                     ).join(', ');
-                    const contextURLs = calibration.contextIDs.map(
-                        ID => `<a href="${this.urlPrefix}/context/${ID}" target="_blank">${ID}</a>`
+                    const contextURLs = (calibration.contextIDs || []).map(
+                        ID => propertyLink(this.urlPrefix, 'context', ID)
                     ).join(', ');
-                    const experimentURLs = calibration.experimentIDs.map(
-                        ID => `<a href="${this.urlPrefix}/experiment/${ID}" target="_blank">${ID}</a>`
+                    const experimentURLs = (calibration.experimentIDs || []).map(
+                        ID => propertyLink(this.urlPrefix, 'experiment', ID)
                     ).join(', ');
                     rowCells += `
                         <td>${partURLs}</td>
                         <td>${contextURLs}</td>
                         <td>${experimentURLs}</td>
                     `;
-                }
+                } else rowCells += `<td colspan="3">Calibration ${escapeHtml(property.calibrationID)} (details unavailable)</td>`;
             }
             else
                 rowCells += '<td></td><td></td><td></td>';
             for (let name of environmentNames)
             {
                 let matchedQuantity = null;
-                for (let quantity of property.environment)
+                for (let quantity of (property.environment || []))
                 {
                     if (quantity.name == name)
                     {
@@ -73,7 +83,7 @@ export default {
                     }
                 }
                 if (matchedQuantity)
-                    rowCells += '<td>' + matchedQuantity.value + ' ' + matchedQuantity.unit + '</td>';
+                    rowCells += '<td>' + escapeHtml(matchedQuantity.value) + ' ' + escapeHtml(matchedQuantity.unit) + '</td>';
                 else
                     rowCells += '<td></td>';
             }
@@ -98,6 +108,8 @@ export default {
                     <th rowspan="2">Value</th>
                     <th rowspan="2">Unit</th>
                     <th rowspan="2">Reference Part</th>
+                    <th rowspan="2">Method</th>
+                    <th rowspan="2">Source</th>
                     <th class="table-header-calibration" colspan="3">
                         Calibration
                     </th>
@@ -110,7 +122,7 @@ export default {
                     <th class="table-header-calibration">Contexts</th>
                     <th class="table-header-calibration">Experiments</th>
                     ${environmentNames.map(name => `
-                        <th class="table-header-environment">${name}</th>
+                        <th class="table-header-environment">${escapeHtml(name)}</th>
                     `).join('')}
                 </tr>
             `;
@@ -127,6 +139,9 @@ export default {
             if (!this.properties || this.properties.length == 0) {
                 return;
             }
+            const generation = ++this.exportGeneration;
+            const partID = this.ID;
+            const properties = this.properties.slice();
         
             let htmlContent = `
 <!DOCTYPE html>
@@ -146,40 +161,41 @@ export default {
             padding: 8px;
         }
         th {
-            background-color: #F8F0F0;
+            background-color: #F3F4F5;
             white-space: nowrap;
         }
         tr:nth-child(even) {
             background-color: #F9F9F9;
         }
         .table-header-calibration {
-            background-color: #E8F0F8;
+            background-color: #F3F4F5;
         }
         .table-header-environment {
-            background-color: #F0F8F0;
+            background-color: #F3F4F5;
         }
     </style>
 </head>
 <body>
     <h2>
         Exported Properties for 
-        <a href="${this.urlPrefix}/part/${this.ID}" target="_blank">
-            Part ${this.ID}
+        <a href="${escapeHtml(this.urlPrefix)}/part/${encodeURIComponent(String(partID))}" target="_blank">
+            Part ${escapeHtml(partID)}
         </a>
     </h2>
     <table>
         <tbody>
-            ${await this.createTable(this.properties)}
+            ${await this.createTable(properties)}
         </tbody>
     </table>
     <p><em>Exported on: ${new Date().toLocaleString()}</em></p>
 </body>
 </html>`;
+            if (generation !== this.exportGeneration) return;
             const blob = new Blob([htmlContent], { type: 'text/html' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = 'GPCS-Part-Property-' + this.ID + '.html';
+            link.download = 'GPCS-Part-Property-' + partID + '.html';
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);

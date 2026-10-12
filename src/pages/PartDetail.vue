@@ -1,5 +1,13 @@
 <script>
 import axios from 'axios';
+import { markRaw } from 'vue';
+import PageHeader from '@/components/PageHeader.vue';
+import StatusNote from '@/components/StatusNote.vue';
+import StrengthSummary from '@/components/StrengthSummary.vue';
+import MeasurementSelector from '@/components/MeasurementSelector.vue';
+import SequenceFeatureViewer from '@/components/SequenceFeatureViewer.vue';
+import { normalizeMeasurements, selectStrength } from '@/utils/partStrength.js';
+import { normalizeFeatures } from '@/utils/sequenceFeatures.js';
 import MeasureCollectionTooltip from '/src/components/MeasureCollectionTooltip.vue';
 import CalibrationPreview from '@/components/CalibrationPreview.vue';
 import PartPreview from '/src/components/PartPreview.vue';
@@ -10,13 +18,29 @@ import PropertyExport from '@/components/PropertyExport.vue';
 export default {
     data() {
         return {
-            part: {}
+            part: {},
+            loading: true,
+            loadError: false,
+            requestGeneration: 0,
+            requestController: null,
+            strengthSelection: null,
+            selectorOpen: false,
+            selectedFeatureID: null,
+            exportError: false,
+            exportingCurrent: false,
+            exportAttempt: 0,
         };
     },
     created() {
         this.fetchItem();
     },
+    beforeUnmount() {
+        this.requestGeneration += 1;
+        this.exportAttempt += 1;
+        this.requestController?.abort();
+    },
     components: {
+        PageHeader, StatusNote, StrengthSummary, MeasurementSelector, SequenceFeatureViewer,
         MeasureCollectionTooltip, 
         CalibrationPreview, 
         PartPreview, 
@@ -28,6 +52,31 @@ export default {
         ID: String
     },
     computed: {
+        copy() {
+            return this.$i18n.locale === 'zh' ? {
+                loading: '正在读取元件…', error: '元件读取失败', retry: '重试',
+                sequence: '序列与标注', more: '更多属性与批量导出',
+                exportNote: '在下方选择需要导出的结果。此处选择不会改变上方显示的强度。',
+                selected: '已选结果', exportError: '导出失败，请重试。',
+            } : {
+                loading: 'Loading part…', error: 'Unable to load this part', retry: 'Retry',
+                sequence: 'Sequence and annotations', more: 'More properties and batch export',
+                exportNote: 'Select results to export below. These selections do not change the strength displayed above.',
+                selected: 'Selected results', exportError: 'Export failed. Please try again.',
+            };
+        },
+        measurements() { return normalizeMeasurements(this.part); },
+        strengthResult() {
+            return selectStrength({ measurements: this.measurements, selection: this.strengthSelection });
+        },
+        sequenceFeatures() { return normalizeFeatures(this.part); },
+        currentProperties() {
+            return this.strengthResult.measurement ? [this.strengthResult.measurement.raw] : [];
+        },
+        propertyGroups() {
+            return Object.fromEntries(Object.entries(this.part.properties || {}).map(([name, records]) =>
+                [name, Array.isArray(records) ? records.filter(record => record && typeof record === 'object' && record.measure) : []]));
+        },
         displayedPartType() {
             let _this = this;
             return function(typeName) {
@@ -43,7 +92,7 @@ export default {
             return this.selectedProperties().length;
         },
         totalPropertyCount() {
-            const properties = this.part.properties;
+            const properties = this.propertyGroups;
             if (!properties)
                 return 0;
             let count = 0;
@@ -56,16 +105,53 @@ export default {
         async fetchItem(ID = null) {
           if (!ID)
               ID = this.$props['ID'];
+          const generation = ++this.requestGeneration;
+          this.requestController?.abort();
+          this.requestController = markRaw(new AbortController());
+          this.part = {};
+          this.loading = true;
+          this.loadError = false;
+          this.selectorOpen = false;
+          this.strengthSelection = null;
+          this.selectedFeatureID = null;
+          this.exportError = false;
+          this.exportingCurrent = false;
+          this.exportAttempt += 1;
           try {
-              const response = await axios.get('/api/part/detail/' + ID);
+              const response = await axios.get('/api/part/detail/' + encodeURIComponent(ID), {
+                  signal: this.requestController.signal,
+              });
+              if (generation !== this.requestGeneration) return;
+              if (!response.data || typeof response.data !== 'object' || Array.isArray(response.data))
+                  throw new Error('Invalid part response');
               this.part = response.data;
           } catch (error) {
-              console.error('Error fetching part:', error);
+              if (generation === this.requestGeneration && !axios.isCancel(error))
+                  this.loadError = true;
+          } finally {
+              if (generation === this.requestGeneration) this.loading = false;
           }
+        },
+        applyStrength(selection) {
+            this.strengthSelection = selection;
+            this.selectorOpen = false;
+            this.exportError = false;
+            this.exportAttempt += 1;
+            this.exportingCurrent = false;
+        },
+        async exportCurrent() {
+            if (this.exportingCurrent || !this.currentProperties.length) return;
+            const generation = this.requestGeneration;
+            const attempt = ++this.exportAttempt;
+            this.exportError = false;
+            this.exportingCurrent = true;
+            try { await this.$refs.currentExport.exportHTML(); }
+            catch { if (generation === this.requestGeneration && attempt === this.exportAttempt) this.exportError = true; }
+            finally { if (generation === this.requestGeneration && attempt === this.exportAttempt) this.exportingCurrent = false; }
         },
         selectedProperties() {
             let selectedProperties = Array();
-            const properties = this.part.properties;
+            const properties = this.propertyGroups;
             if (!properties)
                 return selectedProperties;
             for (let name in properties)
@@ -109,11 +195,11 @@ export default {
         onPropertySelectionChanged(event, propertyName) {
             if (!this.part || !this.part.properties)
                 return;
-            for (let name in this.part.properties)
+            for (let name in this.propertyGroups)
             {
                 if (name == propertyName)
                 {
-                    for (let property of this.part.properties[name])
+                    for (let property of this.propertyGroups[name])
                         property.selected = event.target.checked;
                 }
             }
@@ -129,34 +215,35 @@ export default {
 </script>
 
 <template>
-<div class="detail-page">
-    <section class="detail-hero">
-        <div class="detail-heroMain">
-            <p class="detail-eyebrow">{{ $t('navigation.Parts') }}</p>
-            <h2>{{ part.name }}</h2>
-            <div class="detail-meta">
-                <span class="detail-chip">{{ $t('part.ID') }}: {{ part.ID }}</span>
-                <span class="detail-chip">{{ $t('part.Functionality') }}: {{ displayedPartType(part.functionality) }}</span>
-                <span class="detail-chip">{{ $t('part.Property') }}: {{ selectedPropertyCount }}/{{ totalPropertyCount }}</span>
-            </div>
-        </div>
+<div class="gpcs-part-detail" :aria-busy="loading">
+    <p v-if="loading" role="status">{{ copy.loading }}</p>
+    <StatusNote v-else-if="loadError" kind="error" :title="copy.error">
+        <template #actions><button class="gpcs-button" @click="fetchItem()">{{ copy.retry }}</button></template>
+    </StatusNote>
+    <template v-else>
+    <PageHeader :title="part.name || String(ID)" :eyebrow="$t('navigation.Parts')">
+        <p class="gpcs-part-detail__identity">{{ $t('part.ID') }} {{ part.ID }} · {{ displayedPartType(part.functionality) }}</p>
+    </PageHeader>
+
+    <StrengthSummary :state="strengthResult.state" :reason="strengthResult.reason" :measurement="strengthResult.measurement"
+        :is-standard="strengthResult.isStandard || false" @select="selectorOpen = true" @export-current="exportCurrent" />
+    <p v-if="exportError" role="alert">{{ copy.exportError }}</p>
+    <div hidden><PropertyExport ref="currentExport" :ID="part.ID" :properties="currentProperties" :urlPrefix="urlPrefix" /></div>
+    <MeasurementSelector :open="selectorOpen" :measurements="measurements" :selection="strengthSelection"
+        @apply="applyStrength" @cancel="selectorOpen = false" />
+
+    <section class="gpcs-part-detail__section gpcs-part-detail__sequence" aria-labelledby="part-sequence-title">
+        <h2 id="part-sequence-title">{{ copy.sequence }}</h2>
+        <SequenceFeatureViewer :sequence="part.sequence || ''" :features="sequenceFeatures"
+            :insert-start="part.insertStart" :insert-stop="part.insertStop"
+            :selected-feature-i-d="selectedFeatureID" @select-feature="selectedFeatureID = $event" />
     </section>
 
-    <section class="detail-section">
-        <h3>{{ $t('part.Sequence') }}</h3>
-        <div class="detail-sectionBody detail-sequenceCard">
-            <span class="sequence">
-            <span v-for="(character, index) in part.sequence" 
-                  :class="{'sequence-nonInsert': 
-                           index < part.insertStart || 
-                           index >= part.insertStop}">{{ character }}</span>
-            </span>
-        </div>
-    </section>
-
-    <section class="detail-section">
+    <details class="gpcs-part-detail__more">
+        <summary>{{ copy.more }}</summary>
+        <p>{{ copy.exportNote }}</p>
         <div class="detail-sectionHeader">
-            <h3>{{ $t('part.Property') }}</h3>
+            <p>{{ copy.selected }}: {{ selectedPropertyCount }} · {{ totalPropertyCount }}</p>
             <div class="detail-sideSummary">
                 <span class="detail-sideLabel">{{ $t('part.properties.Operation for the selected properties:') }}</span>
                 <div class="detail-exportAction">
@@ -167,7 +254,7 @@ export default {
         </div>
         <div class="detail-sectionBody">
             <ul class="list-property">
-                <li v-for="(propertyCollection, propertyName) in part.properties" :key="propertyName">
+                <li v-for="(propertyCollection, propertyName) in propertyGroups" :key="propertyName">
                 <section v-if="propertyCollection.length > 0" class="detail-propertyGroup">
                     <div class="detail-propertyHeader">
                         <h4>
@@ -194,7 +281,7 @@ export default {
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="property in propertyCollection">
+                            <tr v-for="(property, propertyIndex) in propertyCollection" :key="propertyIndex">
                                 <td>{{ property.measure.name }}</td>
                                 <td>{{ property.measure.value }}</td>
                                 <td>{{ property.measure.unit }}</td>
@@ -217,7 +304,8 @@ export default {
                                     <MeasureCollectionTooltip :conditions="property.environment" />
                                 </td>
                                 <td>
-                                    <input type="checkbox" class="input-checkbox" v-model="property.selected" />
+                                    <input type="checkbox" class="input-checkbox" v-model="property.selected"
+                                        :aria-label="`${copy.selected}: ${propertyName} ${propertyIndex + 1}, ${property.measure.value} ${property.measure.unit || ''}`" />
                                 </td>
                             </tr>
                         </tbody>
@@ -229,10 +317,10 @@ export default {
             <CalibrationPreview ref="calibrationPreview" />
             <PartPreview ref="partPreview" />
         </div>
-    </section>
+    </details>
 
-    <section class="detail-section">
-        <h3>{{ $t('part.Reference') }}</h3>
+    <section class="gpcs-part-detail__section">
+        <h2>{{ $t('part.Reference') }}</h2>
         <div class="detail-sectionBody">
             <ReferenceList :references="part.references" />
         </div>
@@ -255,5 +343,22 @@ export default {
             {{ $t('navigation.Calibrate') }}
         </button>
     </div>
+    </template>
 </div>
 </template>
+
+<style scoped>
+.gpcs-part-detail { display: grid; gap: 2rem; min-width: 0; padding-bottom: 2rem; }
+.gpcs-part-detail__identity { color: var(--color-text-secondary); }
+.gpcs-part-detail__section { display: grid; gap: 1rem; min-width: 0; border-top: 1px solid var(--color-border-soft); padding-top: 1.5rem; }
+.gpcs-part-detail__section h2 { font-size: 1.25rem; font-weight: 600; }
+.gpcs-part-detail__sequence { border-top: 0; padding-top: 0; }
+.gpcs-part-detail__more { min-width: 0; border-block: 1px solid var(--color-border-soft); padding-block: .5rem; }
+.gpcs-part-detail__more summary { cursor: pointer; padding-block: .75rem; font-weight: 600; }
+.gpcs-part-detail__more > p { margin-block: .75rem 1rem; color: var(--color-text-secondary); }
+.gpcs-part-detail__more .detail-sectionHeader { margin-bottom: 1rem; }
+.gpcs-part-detail__more .detail-propertyGroup { border: 0; border-radius: 0; padding: 1rem 0; background: transparent; box-shadow: none; }
+.gpcs-part-detail__more .detail-propertyHeader { margin-bottom: .5rem; }
+.gpcs-part-detail :deep(.table-measure th), .gpcs-part-detail :deep(.table-measure td) { background: white; }
+.gpcs-part-detail :deep(a) { overflow-wrap: anywhere; }
+</style>
