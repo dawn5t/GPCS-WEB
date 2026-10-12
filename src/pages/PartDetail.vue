@@ -57,12 +57,12 @@ export default {
                 loading: '正在读取元件…', error: '元件读取失败', retry: '重试',
                 sequence: '序列与标注', more: '更多属性与批量导出',
                 exportNote: '在下方选择需要导出的结果。此处选择不会改变上方显示的强度。',
-                selected: '已选结果', exportError: '导出失败，请重试。',
+                selected: '已选结果', total: '全部结果', exportError: '导出失败，请重试。',
             } : {
                 loading: 'Loading part…', error: 'Unable to load this part', retry: 'Retry',
                 sequence: 'Sequence and annotations', more: 'More properties and batch export',
                 exportNote: 'Select results to export below. These selections do not change the strength displayed above.',
-                selected: 'Selected results', exportError: 'Export failed. Please try again.',
+                selected: 'Selected results', total: 'All results', exportError: 'Export failed. Please try again.',
             };
         },
         measurements() { return normalizeMeasurements(this.part); },
@@ -222,7 +222,7 @@ export default {
     </StatusNote>
     <template v-else>
     <PageHeader :title="part.name || String(ID)" :eyebrow="$t('navigation.Parts')">
-        <p class="gpcs-part-detail__identity">{{ $t('part.ID') }} {{ part.ID }} · {{ displayedPartType(part.functionality) }}</p>
+        <div class="gpcs-part-detail__identity"><span>{{ $t('part.ID') }} {{ part.ID }}</span><span v-if="part.functionality">{{ displayedPartType(part.functionality) }}</span></div>
     </PageHeader>
 
     <StrengthSummary :state="strengthResult.state" :reason="strengthResult.reason" :measurement="strengthResult.measurement"
@@ -243,7 +243,7 @@ export default {
         <summary>{{ copy.more }}</summary>
         <p>{{ copy.exportNote }}</p>
         <div class="detail-sectionHeader">
-            <p>{{ copy.selected }}: {{ selectedPropertyCount }} · {{ totalPropertyCount }}</p>
+            <div class="gpcs-part-detail__counts"><span>{{ copy.selected }}: {{ selectedPropertyCount }}</span><span>{{ copy.total }}: {{ totalPropertyCount }}</span></div>
             <div class="detail-sideSummary">
                 <span class="detail-sideLabel">{{ $t('part.properties.Operation for the selected properties:') }}</span>
                 <div class="detail-exportAction">
@@ -349,7 +349,7 @@ export default {
 
 <style scoped>
 .gpcs-part-detail { display: grid; gap: 2rem; min-width: 0; padding-bottom: 2rem; }
-.gpcs-part-detail__identity { color: var(--color-text-secondary); }
+.gpcs-part-detail__identity, .gpcs-part-detail__counts { display: flex; flex-wrap: wrap; gap: 8px 24px; color: var(--color-text-secondary); }
 .gpcs-part-detail__section { display: grid; gap: 1rem; min-width: 0; border-top: 1px solid var(--color-border-soft); padding-top: 1.5rem; }
 .gpcs-part-detail__section h2 { font-size: 1.25rem; font-weight: 600; }
 .gpcs-part-detail__sequence { border-top: 0; padding-top: 0; }

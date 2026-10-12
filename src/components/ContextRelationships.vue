@@ -322,7 +322,7 @@ export default {
                                     </RouterLink>
                                     <span v-else>
                                         {{ item.partID }}
-                                        ·
+                                        —
                                         {{ $t(
                                             'contextRelationships.Missing entity',
                                         ) }}
@@ -428,7 +428,7 @@ export default {
                                             </RouterLink>
                                             <span v-else>
                                                 {{ partLink.partID }}
-                                                ·
+                                                —
                                                 {{ $t(
                                                     'contextRelationships.Missing entity',
                                                 ) }}
@@ -470,7 +470,7 @@ export default {
                             </RouterLink>
                             <span v-else>
                                 {{ item.experimentID }}
-                                ·
+                                —
                                 {{ $t(
                                     'contextRelationships.Missing entity',
                                 ) }}
@@ -508,7 +508,7 @@ export default {
                             </RouterLink>
                             <span v-else>
                                 {{ item.methodID }}
-                                ·
+                                —
                                 {{ $t(
                                     'contextRelationships.Missing entity',
                                 ) }}
