@@ -2,6 +2,8 @@
 import axios from 'axios';
 import { markRaw } from 'vue';
 import PageHeader from '@/components/PageHeader.vue';
+import SectionNav from '@/components/SectionNav.vue';
+import BiologicalBackground from '@/components/BiologicalBackground.vue';
 import StatusNote from '@/components/StatusNote.vue';
 import StrengthSummary from '@/components/StrengthSummary.vue';
 import MeasurementSelector from '@/components/MeasurementSelector.vue';
@@ -40,7 +42,7 @@ export default {
         this.requestController?.abort();
     },
     components: {
-        PageHeader, StatusNote, StrengthSummary, MeasurementSelector, SequenceFeatureViewer,
+        PageHeader, SectionNav, BiologicalBackground, StatusNote, StrengthSummary, MeasurementSelector, SequenceFeatureViewer,
         MeasureCollectionTooltip, 
         CalibrationPreview, 
         PartPreview, 
@@ -58,14 +60,20 @@ export default {
                 sequence: '序列与标注', more: '更多属性与批量导出',
                 exportNote: '在下方选择需要导出的结果。此处选择不会改变上方显示的强度。',
                 selected: '已选结果', total: '全部结果', exportError: '导出失败，请重试。',
+                strength: '测量强度', background: '生物背景', references: '参考资料', relationships: '关联数据',
             } : {
                 loading: 'Loading part…', error: 'Unable to load this part', retry: 'Retry',
                 sequence: 'Sequence and annotations', more: 'More properties and batch export',
                 exportNote: 'Select results to export below. These selections do not change the strength displayed above.',
                 selected: 'Selected results', total: 'All results', exportError: 'Export failed. Please try again.',
+                strength: 'Measured strength', background: 'Biological background', references: 'References', relationships: 'Related data',
             };
         },
         measurements() { return normalizeMeasurements(this.part); },
+        sections() {
+            return ['strength', 'sequence', 'background', 'references', 'relationships'].map(name =>
+                ({ id: `part-${name}`, label: this.copy[name] }));
+        },
         strengthResult() {
             return selectStrength({ measurements: this.measurements, selection: this.strengthSelection });
         },
@@ -102,6 +110,9 @@ export default {
         }
     },
     methods: {
+        focusSection(id) {
+            this.$nextTick(() => document.getElementById(id)?.focus({ preventScroll: true }));
+        },
         async fetchItem(ID = null) {
           if (!ID)
               ID = this.$props['ID'];
@@ -130,6 +141,14 @@ export default {
                   this.loadError = true;
           } finally {
               if (generation === this.requestGeneration) this.loading = false;
+          }
+          await this.$nextTick();
+          if (generation !== this.requestGeneration || this.loadError) return;
+          const section = this.sections.find(item => `#${item.id}` === this.$route.hash);
+          if (section) {
+              const target = document.getElementById(section.id);
+              target?.focus({ preventScroll: true });
+              target?.scrollIntoView({ block: 'start' });
           }
         },
         applyStrength(selection) {
@@ -225,14 +244,16 @@ export default {
         <div class="gpcs-part-detail__identity"><span>{{ $t('part.ID') }} {{ part.ID }}</span><span v-if="part.functionality">{{ displayedPartType(part.functionality) }}</span></div>
     </PageHeader>
 
-    <StrengthSummary :state="strengthResult.state" :reason="strengthResult.reason" :measurement="strengthResult.measurement"
+    <StrengthSummary id="part-strength" tabindex="-1" :state="strengthResult.state" :reason="strengthResult.reason" :measurement="strengthResult.measurement"
         :is-standard="strengthResult.isStandard || false" @select="selectorOpen = true" @export-current="exportCurrent" />
     <p v-if="exportError" role="alert">{{ copy.exportError }}</p>
     <div hidden><PropertyExport ref="currentExport" :ID="part.ID" :properties="currentProperties" :urlPrefix="urlPrefix" /></div>
     <MeasurementSelector :open="selectorOpen" :measurements="measurements" :selection="strengthSelection"
         @apply="applyStrength" @cancel="selectorOpen = false" />
 
-    <section class="gpcs-part-detail__section gpcs-part-detail__sequence" aria-labelledby="part-sequence-title">
+    <SectionNav :items="sections" @select="focusSection" />
+
+    <section id="part-sequence" tabindex="-1" class="gpcs-part-detail__section gpcs-part-detail__sequence" aria-labelledby="part-sequence-title">
         <h2 id="part-sequence-title">{{ copy.sequence }}</h2>
         <SequenceFeatureViewer :sequence="part.sequence || ''" :features="sequenceFeatures"
             :insert-start="part.insertStart" :insert-stop="part.insertStop"
@@ -319,14 +340,18 @@ export default {
         </div>
     </details>
 
-    <section class="gpcs-part-detail__section">
-        <h2>{{ $t('part.Reference') }}</h2>
-        <div class="detail-sectionBody">
-            <ReferenceList :references="part.references" />
-        </div>
+    <section id="part-background" tabindex="-1" class="gpcs-part-detail__section" aria-labelledby="part-background-title">
+        <h2 id="part-background-title">{{ copy.background }}</h2>
+        <BiologicalBackground :note="part.note" />
+    </section>
+
+    <section id="part-references" tabindex="-1" class="gpcs-part-detail__section" aria-labelledby="part-references-title">
+        <h2 id="part-references-title">{{ copy.references }}</h2>
+        <ReferenceList :references="part.references" />
     </section>
 
     <PartRelationships
+        id="part-relationships" tabindex="-1"
         :ID="ID"
         :part="part" />
 
@@ -361,4 +386,6 @@ export default {
 .gpcs-part-detail__more .detail-propertyHeader { margin-bottom: .5rem; }
 .gpcs-part-detail :deep(.table-measure th), .gpcs-part-detail :deep(.table-measure td) { background: white; }
 .gpcs-part-detail :deep(a) { overflow-wrap: anywhere; }
+.gpcs-part-detail :deep([id^='part-']) { scroll-margin-top: 6rem; }
+.gpcs-part-detail > [tabindex='-1']:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 6px; }
 </style>
