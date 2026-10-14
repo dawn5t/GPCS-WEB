@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import PageHeader from '@/components/PageHeader.vue';
+import PartTypeGlyph from '@/components/PartTypeGlyph.vue';
 import '@/assets/HomeView.css';
 
 const router = useRouter();
@@ -36,6 +37,7 @@ function search() {
 
     <section class="gpcs-home__types" :aria-label="$t('home.Browse by type')">
       <RouterLink v-for="type in types" :key="type" :to="{path:'/part', query:{filter:`functionality#${type}`}}" class="gpcs-home__type">
+        <PartTypeGlyph :type="type" />
         <strong>{{ type }}</strong><span>{{ $t(`home.types.${type}`) }}</span>
       </RouterLink>
     </section>
