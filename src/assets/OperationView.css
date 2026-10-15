@@ -1,14 +1,20 @@
-.operation-view {
-    border: 1px solid #666666;
-    padding: 0 0.5em;
-    width: 100%;
-}
-
-.operation-list li {
-    margin: 0.5em auto 0.5em 1em;
-}
-
-.operation-description {
-    max-width: 60em;
-    word-wrap: break-word;
-}
+.operation-view { min-width: 0; max-width: 100%; }
+.operation-list { margin: 0; padding-left: 2rem; max-width: 80ch; }
+.operation-list > li { padding: 0 0 24px 12px; margin: 0 0 24px; border-bottom: 1px solid var(--color-border-soft); }
+.operation-list > li:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+.operation-list > li::marker { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+.operation-name { margin: 0 0 12px; font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+.operation-description { min-width: 0; line-height: 1.8; overflow-wrap: anywhere; }
+.operation-description :first-child { margin-top: 0; }
+.operation-description :last-child { margin-bottom: 0; }
+.operation-description p, .operation-description ul, .operation-description ol { margin: 0 0 1em; }
+.operation-description ul, .operation-description ol { padding-left: 1.5em; }
+.operation-description img { display: block; max-width: 100%; height: auto; max-height: 28rem; object-fit: contain; margin: 1em 0; }
+.operation-description figure { margin: 1em 0; max-width: 100%; }
+.operation-description a[href] { text-decoration: underline; text-underline-offset: .2em; }
+.operation-description pre, .operation-description table { max-width: 100%; overflow-x: auto; }
+.operation-description pre { padding: 1rem; border: 1px solid var(--color-border-soft); }
+.operation-description table { display: block; border-collapse: collapse; }
+.operation-description th, .operation-description td { padding: .5em .75em; border: 1px solid var(--color-border-soft); text-align: left; }
+.operation-description h3, .operation-description h4, .operation-description h5, .operation-description h6 { font-size: 1rem; margin: 1.5em 0 .5em; }
+.operation-description blockquote { margin: 1em 0; padding-left: 1em; border-left: 2px solid var(--color-border-soft); color: var(--color-text-secondary); }

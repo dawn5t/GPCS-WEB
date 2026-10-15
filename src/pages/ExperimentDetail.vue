@@ -1,248 +1,115 @@
 <script>
-import axios from 'axios';
-import MeasureCollectionTooltip from '/src/components/MeasureCollectionTooltip.vue';
-import ReferenceList from '/src/components/ReferenceList.vue';
-import ContextPreview from '/src/components/ContextPreview.vue';
-import PartPreview from '/src/components/PartPreview.vue';
-
-import '@/assets/ExperimentSelectionExport.css';
+import PageHeader from '@/components/PageHeader.vue';
+import SectionNav from '@/components/SectionNav.vue';
+import StatusNote from '@/components/StatusNote.vue';
+import MeasureCollectionTooltip from '@/components/MeasureCollectionTooltip.vue';
+import ReferenceList from '@/components/ReferenceList.vue';
+import ContextPreview from '@/components/ContextPreview.vue';
+import PartPreview from '@/components/PartPreview.vue';
+import { objectDetailPage } from '@/utils/objectDetailPage.js';
+import '@/assets/ObjectDetail.css';
 
 export default {
-    data() {
-        return {
-            experiment: {},
-            method: null
-        };
-    },
-    created() {
-        this.fetchItem();
-    },
-    watch: {
-        ID() {
-            this.fetchItem();
-        },
-    },
+    mixins: [objectDetailPage('experiment')],
+    components: { PageHeader, SectionNav, StatusNote, MeasureCollectionTooltip, ReferenceList, ContextPreview, PartPreview },
     computed: {
+        experiment() { return this.detailState.item; },
+        method() { return this.detailState.method; },
+        records() { return Array.isArray(this.experiment.records) ? this.experiment.records : []; },
+        conditions() { return Array.isArray(this.experiment.globalEnvironment) ? this.experiment.globalEnvironment : []; },
+        sections() { return ['records', 'conditions', 'references'].map(name => ({ id: 'experiment-' + name, label: this.copy[name] })); },
         associationCounts() {
-            const records = this.experiment.records ?? [];
-            const contextIDs = new Set(
-                records.map(record => record.contextID)
-                    .filter(ID => ID !== null && ID !== undefined),
-            );
-            const partIDs = new Set(
-                records.flatMap(record => record.partIDs ?? [])
-                    .filter(ID => ID !== null && ID !== undefined),
-            );
             return {
-                records: records.length,
-                contexts: contextIDs.size,
-                parts: partIDs.size,
-                methods: this.experiment.methodID ? 1 : 0,
+                records: this.records.length,
+                contexts: new Set(this.records.map(record => record.contextID).filter(this.hasObjectID)).size,
+                parts: new Set(this.records.flatMap(record => record.partIDs ?? []).filter(this.hasObjectID)).size,
+                methods: this.hasObjectID(this.experiment.methodID) ? 1 : 0,
             };
         },
     },
-    components: {
-        MeasureCollectionTooltip, 
-        ContextPreview, 
-        PartPreview, 
-        ReferenceList
-    },
-    props: {
-        ID: String
-    },
     methods: {
-        async fetchItem() {
-            this.experiment = {};
-            this.method = null;
-            try {
-                const response = await axios.get('/api/experiment/detail/' + 
-                                                this.$props['ID']);
-                this.experiment = response.data;
-            } catch (error) {
-                console.error('Error fetching experiment:', error);
-            }
-            if (this.experiment.methodID)
-                await this.fetchMethod(this.experiment.methodID);
+        fetchMethod() { return this.detailLoader.loadMethod(); },
+        hidePreviews() { this.$refs.contextPreview?.hide(); this.$refs.partPreview?.hide(); },
+        showPreview(event, ID, name) {
+            const preview = this.$refs[name];
+            const container = this.$refs.recordsContainer;
+            if (!preview || !container) return;
+            const target = event.currentTarget.getBoundingClientRect();
+            const bounds = container.getBoundingClientRect();
+            const left = Math.max(0, Math.min(target.left - bounds.left, bounds.width - Math.min(360, bounds.width)));
+            preview.show(ID, left, target.bottom - bounds.top + 4);
         },
-        async fetchMethod(ID) {
-            try {
-                const response = await axios.get(
-                    '/api/method/detail/' + ID,
-                );
-                this.method = response.data;
-            } catch (error) {
-                console.error('Error fetching method:', error);
-            }
-        },
-        showContextPreview(event, ID) {
-            const preview = this.$refs.contextPreview;
-            let target = event.target;
-            let positionX = -20;
-            let positionY = target.offsetHeight + 2;
-            while (target && target != this.$refs.recordTable)
-            {
-                positionX += target.offsetLeft;
-                positionY += target.offsetTop;
-                target = target.offsetParent;
-            }
-            if (preview)
-                preview.show(ID, positionX, positionY);
-        },
-        showPartPreview(event, ID) {
-            const preview = this.$refs.partPreview;
-            let target = event.target;
-            let positionX = -20;
-            let positionY = target.offsetHeight + 2;
-            while (target && target != this.$refs.recordTable)
-            {
-                positionX += target.offsetLeft;
-                positionY += target.offsetTop;
-                target = target.offsetParent;
-            }
-            if (preview)
-                preview.show(ID, positionX, positionY);
-        }
-    }
+    },
 };
 </script>
 
 <template>
-<div class="detail-page">
-    <section class="detail-hero">
-        <div class="detail-heroMain">
-            <p class="detail-eyebrow">{{ $t('navigation.Experiments') }}</p>
-            <h2>{{ experiment.name }}</h2>
-            <div class="detail-meta">
-                <span class="detail-chip">{{ $t('experiment.ID') }}: {{ experiment.ID }}</span>
-                <span class="detail-chip">{{ $t('experiment.Date') }}: {{ experiment.date }}</span>
-                <span class="detail-chip">{{ $t('experiment.Author') }}: {{ experiment.author }}</span>
-            </div>
-        </div>
-        <div class="detail-sideSummary">
-            <span class="detail-sideLabel">{{ $t('experiment.Method') }}</span>
-            <RouterLink v-if="experiment.methodID && method" 
-                :to="{name: 'method', params: {ID: experiment.methodID}}">
-                {{ method.name }}
-            </RouterLink>
-            <span v-else>{{ $t('experiment.None') }}</span>
-        </div>
-    </section>
-
-    <section class="detail-section">
-        <h3>{{ $t('experiment.Association summary') }}</h3>
-        <div class="detail-sectionBody">
-            <div class="experiment-associationSummary">
-                <div
-                    v-for="name in [
-                        'records',
-                        'contexts',
-                        'parts',
-                        'methods',
-                    ]"
-                    :key="name"
-                    class="experiment-associationCard">
-                    <span>
-                        {{ $t(`experiment.Association counts.${name}`) }}
-                    </span>
-                    <strong>{{ associationCounts[name] }}</strong>
+<div class="object-detail" :aria-busy="detailState.status === 'loading'">
+    <PageHeader :title="experiment.name || copy.experiment" :eyebrow="copy.experiment">
+        <dl class="object-detail__metadata">
+            <div><dt>{{ $t('experiment.ID') }}</dt><dd>{{ experiment.ID ?? ID }}</dd></div>
+            <template v-if="detailState.status === 'ready'">
+                <div><dt>{{ $t('experiment.Date') }}</dt><dd>{{ experiment.date || '—' }}</dd></div>
+                <div><dt>{{ $t('experiment.Author') }}</dt><dd>{{ experiment.author || '—' }}</dd></div>
+            </template>
+        </dl>
+        <template #actions>
+            <RouterLink v-if="detailState.status === 'ready'" class="gpcs-button gpcs-button--secondary" :to="{ name: 'experimentUpdate', params: { ID } }">{{ $t('navigation.Edit') }}</RouterLink>
+        </template>
+    </PageHeader>
+    <p v-if="detailState.status === 'loading'" role="status">{{ copy.loading }}</p>
+    <StatusNote v-else-if="detailState.status === 'error'" kind="error" :title="copy.error">
+        <template #actions><button class="gpcs-button" @click="fetchItem">{{ copy.retry }}</button></template>
+    </StatusNote>
+    <StatusNote v-else-if="detailState.status === 'empty'" :title="copy.empty" />
+    <template v-else-if="detailState.status === 'ready'">
+        <SectionNav :items="sections" @select="focusSection" />
+        <section id="experiment-records" class="object-detail__section" tabindex="-1" aria-labelledby="experiment-records-title">
+            <h2 id="experiment-records-title">{{ copy.records }}</h2>
+            <ul class="object-detail__associations" :aria-label="$t('experiment.Association summary')">
+                <li v-for="(count, name) in associationCounts" :key="name">{{ $t('experiment.Association counts.' + name) }}<strong>{{ count }}</strong></li>
+            </ul>
+            <p class="object-detail__note">{{ $t('experiment.Association note') }}</p>
+            <div ref="recordsContainer" class="object-detail__records">
+                <div v-if="records.length" class="object-detail__table-scroll" tabindex="0" role="region" :aria-label="copy.records" @scroll="hidePreviews">
+                    <table class="object-detail__table">
+                        <thead><tr>
+                            <th v-for="name in ['Sample ID', 'Name', 'Value', 'Unit', 'Context', 'Part', 'Environment']" :key="name" scope="col">{{ $t('experiment.record.' + name) }}</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr v-for="(record, index) in records" :key="record.ID ?? index">
+                                <td>{{ record.sampleID }}</td><td>{{ record.name }}</td><td>{{ record.value }}</td><td>{{ record.unit }}</td>
+                                <td><RouterLink v-if="hasObjectID(record.contextID)" :to="{ name: 'context', params: { ID: record.contextID } }" @mouseover="showPreview($event, record.contextID, 'contextPreview')" @mouseleave="$refs.contextPreview?.blur()">{{ record.contextID }}</RouterLink></td>
+                                <td><span v-for="(partID, partIndex) in record.partIDs" :key="partIndex"><span v-if="partIndex">, </span><RouterLink v-if="hasObjectID(partID)" :to="{ name: 'part', params: { ID: partID } }" @mouseover="showPreview($event, partID, 'partPreview')" @mouseleave="$refs.partPreview?.blur()">{{ partID }}</RouterLink></span></td>
+                                <td><MeasureCollectionTooltip :conditions="record.environment || []" /></td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
+                <p v-else class="object-detail__empty">{{ copy.noRecords }}</p>
+                <ContextPreview :key="'context-' + ID" ref="contextPreview" />
+                <PartPreview :key="'part-' + ID" ref="partPreview" />
             </div>
-            <p class="experiment-associationNote">
-                {{ $t('experiment.Association note') }}
-            </p>
-        </div>
-    </section>
-
-    <section class="detail-section">
-        <h3>{{ $t('experiment.Global setup') }}</h3>
-        <div class="detail-sectionBody">
-            <div v-if="experiment.globalEnvironment && experiment.globalEnvironment.length > 0" class="table-scroll">
-                <table class="table-measure table-measure-autoWidth">
-                <thead>
-                    <tr>
-                        <th>{{ $t('measure.Name') }}</th>
-                        <th>{{ $t('measure.Value') }}</th>
-                        <th>{{ $t('measure.Unit') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr v-for="measure in experiment.globalEnvironment">
-                        <td>{{ measure.name }}</td>
-                        <td>{{ measure.value }}</td>
-                        <td>{{ measure.unit }}</td>
-                    </tr>
-                </tbody>
-                </table>
+        </section>
+        <section id="experiment-conditions" class="object-detail__section" tabindex="-1" aria-labelledby="experiment-conditions-title">
+            <h2 id="experiment-conditions-title">{{ copy.conditions }}</h2>
+            <div class="object-detail__method" :aria-busy="detailState.methodStatus === 'loading'">
+                <h3>{{ copy.method }}</h3>
+                <p v-if="detailState.methodStatus === 'loading'" role="status">{{ copy.methodLoading }}</p>
+                <StatusNote v-else-if="detailState.methodStatus === 'error'" kind="error" :title="copy.methodError"><template #actions><button class="gpcs-button" @click="fetchMethod">{{ copy.retry }}</button></template></StatusNote>
+                <RouterLink v-else-if="method" :to="{ name: 'method', params: { ID: experiment.methodID } }">{{ method.name || experiment.methodID }}</RouterLink>
+                <p v-else class="object-detail__empty">{{ hasObjectID(experiment.methodID) ? copy.methodUnavailable : copy.methodMissing }}</p>
             </div>
-            <p v-else class="detail-emptyState">{{ $t('experiment.None') }}</p>
-        </div>
-    </section>
-
-    <section class="detail-section">
-        <h3>{{ $t('experiment.Records') }}</h3>
-        <div class="detail-sectionBody table-scroll">
-            <table class="table-measure" ref="recordTable">
-            <thead>
-                <tr>
-                    <th>{{ $t('experiment.record.Sample ID') }}</th>
-                    <th>{{ $t('experiment.record.Name') }}</th>
-                    <th>{{ $t('experiment.record.Value') }}</th>
-                    <th>{{ $t('experiment.record.Unit') }}</th>
-                    <th>{{ $t('experiment.record.Context') }}</th>
-                    <th>{{ $t('experiment.record.Part') }}</th>
-                    <th>{{ $t('experiment.record.Environment') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr v-for="record in experiment.records" :key="record.ID">
-                    <td>{{ record.sampleID }}</td>
-                    <td>{{ record.name }}</td>
-                    <td>{{ record.value }}</td>
-                    <td>{{ record.unit }}</td>
-                    <td>
-                        <RouterLink v-if="record.contextID" 
-                            :to="{name: 'context', params: {ID: record.contextID}}" 
-                            @mouseover="showContextPreview($event, record.contextID)" 
-                            @mouseleave="this.$refs.contextPreview.blur()">
-                        {{ record.contextID }}
-                        </RouterLink>
-                    </td>
-                    <td>
-                        <span v-for="(ID, index) in record.partIDs">
-                            <span v-if="index">,</span>
-                            <RouterLink v-if="ID" :to="{name: 'part', params: {ID: ID}}" 
-                                @mouseover="showPartPreview($event, ID)" 
-                                @mouseleave="this.$refs.partPreview.blur()">
-                                {{ ID }}    
-                            </RouterLink>
-                        </span>
-                    </td>
-                    <td>
-                        <MeasureCollectionTooltip :conditions="record.environment" />
-                    </td>
-                </tr>
-            </tbody>
-            <ContextPreview ref="contextPreview" />
-            <PartPreview ref="partPreview" />
-            </table>
-        </div>
-    </section>
-
-    <section class="detail-section">
-        <h3>{{ $t('experiment.Reference') }}</h3>
-        <div class="detail-sectionBody">
+            <dl v-if="conditions.length" class="object-detail__conditions">
+                <div v-for="(measure, index) in conditions" :key="index"><dt>{{ measure.name }}</dt><dd>{{ measure.value }} <span v-if="measure.unit">{{ measure.unit }}</span></dd></div>
+            </dl>
+            <p v-else class="object-detail__empty">{{ copy.noConditions }}</p>
+        </section>
+        <section id="experiment-references" class="object-detail__section" tabindex="-1" aria-labelledby="experiment-references-title">
+            <h2 id="experiment-references-title">{{ copy.references }}</h2>
             <ReferenceList :references="experiment.references" />
-        </div>
-    </section>
-
-    <div class="buttonGroup">
-        <button @click="this.$router.back()">
-            << {{ $t('navigation.Back') }}
-        </button>
-        <button @click="this.$router.push({name: 'experimentUpdate', 
-                                           params: { ID: this.ID }})">
-            {{ $t('navigation.Edit') }}
-        </button>
-    </div>
+        </section>
+    </template>
+    <div class="object-detail__actions"><button class="gpcs-button gpcs-button--secondary" @click="$router.back()">{{ $t('navigation.Back') }}</button></div>
 </div>
 </template>

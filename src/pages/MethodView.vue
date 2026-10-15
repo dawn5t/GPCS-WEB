@@ -1,20 +1,16 @@
 <template>
-<div class="list-page">
+<div class="list-page object-catalog" :aria-busy="listLoading">
     <section class="list-headerCard">
-        <div class="list-headerIntro">
-            <p class="list-eyebrow">{{ $t('navigation.Methods') }}</p>
-            <h2>{{ $t('method.Method') }}</h2>
-            <p class="list-summary">
-                {{ $t('searchBar.List summary', { count: pagination.itemCount, shown: currentItemCount }) }}
-            </p>
-        </div>
+        <PageHeader :title="$t('method.Method')" :eyebrow="$t('navigation.Methods')">
+            <p v-if="!listLoading && !loadError" class="list-summary">{{ $t('searchBar.List summary', { count: pagination.itemCount, shown: currentItemCount }) }}</p>
+        </PageHeader>
         <div class="list-toolbar">
             <SearchBar ref="searchBar" :searchType="'method'" :defaultField="'name'" 
                        :fields="{ID: 'ID', name: 'Name', date: 'Date', author: 'Author'}" 
                        @submit="search" />
             <div class="list-toolbarAction">
-                <RouterLink to="/upload/method">
-                    <button class="button-upload" @click="uploadClicked">{{ $t('method.Upload') }}</button>
+                <RouterLink class="gpcs-button" to="/upload/method" @click.capture="uploadClicked">
+                    {{ $t('method.Upload') }}
                 </RouterLink>
             </div>
         </div>
@@ -24,17 +20,19 @@
         :pageSize="pageSize" @changed="fetchList" />
 
     <section class="list-tableSection">
-        <div v-if="loadError" class="list-errorNotice">
+        <p v-if="listLoading" role="status" class="list-emptyState">{{ catalogCopy.loading }}</p>
+        <div v-else-if="loadError" role="alert" class="list-errorNotice">
             {{ $t('searchBar.Failed to load results') }}
+            <button type="button" @click="fetchList(pageIndex)">{{ catalogCopy.retry }}</button>
         </div>
-        <div v-else-if="hasItems" class="table-scroll">
+        <div v-else-if="hasItems" class="table-scroll" tabindex="0" role="region" :aria-label="$t(entityLabelKey)">
             <table class="table-view">
             <thead>
                 <tr>
-                    <th>{{ $t('method.ID') }}</th>
-                    <th>{{ $t('method.Name') }}</th>
-                    <th>{{ $t('method.Date') }}</th>
-                    <th>{{ $t('method.Author') }}</th>
+                    <th scope="col">{{ $t('method.ID') }}</th>
+                    <th scope="col">{{ $t('method.Name') }}</th>
+                    <th scope="col">{{ $t('method.Date') }}</th>
+                    <th scope="col">{{ $t('method.Author') }}</th>
                 </tr>
             </thead>
             <tbody>

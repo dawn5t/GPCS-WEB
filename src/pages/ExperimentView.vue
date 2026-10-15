@@ -1,34 +1,27 @@
 <template>
-<div class="list-page">
+<div class="list-page object-catalog" :aria-busy="listLoading">
     <section class="list-headerCard">
-        <div class="list-headerIntro">
-            <p class="list-eyebrow">{{ $t('navigation.Experiments') }}</p>
-            <h2>{{ $t('experiment.Experiment') }}</h2>
-            <p class="list-summary">
-                {{ $t('searchBar.List summary', { count: pagination.itemCount, shown: currentItemCount }) }}
-            </p>
-        </div>
+        <PageHeader :title="$t('experiment.Experiment')" :eyebrow="$t('navigation.Experiments')">
+            <p v-if="!listLoading && !loadError" class="list-summary">{{ $t('searchBar.List summary', { count: pagination.itemCount, shown: currentItemCount }) }}</p>
+        </PageHeader>
         <div class="list-toolbar">
             <div class="list-toolbarPrimary">
-                <div class="button-filter" 
-                    :class="environmentFilterEnabled ? 'button-filter-enabled' : ''"
+                <button type="button" class="catalog-condition-toggle" :aria-expanded="environmentFilterEnabled" aria-controls="experiment-condition-filters"
                     @click="toggleEnvironmentFilter">
-                    <IconFilter />
-                </div>
+                    <IconFilter aria-hidden="true" />{{ catalogCopy.conditions }}
+                </button>
                 <SearchBar ref="searchBar" :searchType="'experiment'" :defaultField="'name'" 
                     :fields="{ID: 'ID', name: 'Name', date: 'Date', author: 'Author', 
                               contextID: 'Context ID', partID: 'Part ID'}" 
                     :allowEmpty="true" @submit="search" />
             </div>
             <div class="list-toolbarAction">
-                <RouterLink to="/upload/experiment">
-                    <button class="button-upload" @click="uploadClicked">
-                        {{ $t('experiment.Upload') }}
-                    </button>
+                <RouterLink class="gpcs-button" to="/upload/experiment" @click.capture="uploadClicked">
+                    {{ $t('experiment.Upload') }}
                 </RouterLink>
             </div>
         </div>
-        <div v-show="environmentFilterEnabled" class="list-filtersPanel">
+        <div id="experiment-condition-filters" v-show="environmentFilterEnabled" class="list-filtersPanel">
             <AdvancedFilter ref="advancedFilter" 
                 :fieldCustomizable="true" 
                 :fieldNamePlaceholder="$t('experiment.Enter a condition name')" 
@@ -57,10 +50,12 @@
         :pageSize="pageSize" @changed="fetchList" />
 
     <section class="list-tableSection">
-        <div v-if="loadError" class="list-errorNotice">
+        <p v-if="listLoading" role="status" class="list-emptyState">{{ catalogCopy.loading }}</p>
+        <div v-else-if="loadError" role="alert" class="list-errorNotice">
             {{ $t('searchBar.Failed to load results') }}
+            <button type="button" @click="fetchList(pageIndex)">{{ catalogCopy.retry }}</button>
         </div>
-        <div v-else-if="hasItems" class="table-scroll">
+        <div v-else-if="hasItems" class="table-scroll" tabindex="0" role="region" :aria-label="$t(entityLabelKey)">
             <table class="table-view">
             <thead>
                 <tr>
@@ -79,11 +74,11 @@
                             </span>
                         </label>
                     </th>
-                    <th>{{ $t('experiment.ID') }}</th>
-                    <th>{{ $t('experiment.Name') }}</th>
-                    <th>{{ $t('experiment.Date') }}</th>
-                    <th>{{ $t('experiment.Author') }}</th>
-                    <th>{{ $t('experiment.RecordCount') }}</th>
+                    <th scope="col">{{ $t('experiment.ID') }}</th>
+                    <th scope="col">{{ $t('experiment.Name') }}</th>
+                    <th scope="col">{{ $t('experiment.Date') }}</th>
+                    <th scope="col">{{ $t('experiment.Author') }}</th>
+                    <th scope="col">{{ $t('experiment.RecordCount') }}</th>
                 </tr>
             </thead>
             <tbody>

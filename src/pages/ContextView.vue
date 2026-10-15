@@ -1,44 +1,37 @@
 <template>
-<div class="list-page">
+<div class="list-page object-catalog" :aria-busy="listLoading">
     <section class="list-headerCard">
-        <div class="list-headerIntro">
-            <p class="list-eyebrow">{{ $t('navigation.Contexts') }}</p>
-            <h2>{{ $t('context.Context') }}</h2>
-            <p class="list-summary">
-                {{ $t('searchBar.List summary', { count: pagination.itemCount, shown: currentItemCount }) }}
-            </p>
-        </div>
+        <PageHeader :title="$t('context.Context')" :eyebrow="$t('navigation.Contexts')">
+            <p v-if="!listLoading && !loadError" class="list-summary">{{ $t('searchBar.List summary', { count: pagination.itemCount, shown: currentItemCount }) }}</p>
+        </PageHeader>
         <div class="list-toolbar">
             <SearchBar ref="searchBar" :searchType="'context'" :defaultField="'name'" 
                        :fields="{ID: 'ID', name: 'Name', contextType: 'Type', 
                                  host: 'Host', partID: 'Part ID'}" 
                        @submit="search" />
             <div class="list-toolbarAction">
-                <RouterLink to="/upload/context">
-                    <button class="button-upload" @click="uploadClicked">{{ $t('context.Upload') }}</button>
+                <RouterLink class="gpcs-button" to="/upload/context" @click.capture="uploadClicked">
+                    {{ $t('context.Upload') }}
                 </RouterLink>
             </div>
         </div>
-        <div class="list-filtersPanel context-facetPanel">
+        <details class="list-filtersPanel context-facetPanel catalog-facets" @toggle="onFacetToggle">
+            <summary>{{ catalogCopy.filters }}</summary>
+            <p v-if="facetsLoading" role="status">{{ catalogCopy.loading }}</p>
+            <p v-if="facetsError" role="alert">{{ $t('searchBar.Failed to load results') }} <button type="button" @click="loadFacetOptions">{{ catalogCopy.retry }}</button></p>
             <div class="context-filterGroup">
                 <span class="context-filterLabel">{{ $t('context.Filter by type') }}</span>
                 <ul class="list-filter context-facetList">
-                    <li v-for="typeName in displayedTypeOptions" :key="typeName"
-                        class="list-filter-item"
-                        :class="{ 'list-filter-selectedItem': selectedTypes.includes(typeName) }"
-                        @click="toggleTypeFilter(typeName)">
-                        {{ displayedContextType(typeName) }}
+                    <li v-for="typeName in displayedTypeOptions" :key="typeName">
+                        <button type="button" :aria-pressed="selectedTypes.includes(typeName)" @click="toggleTypeFilter(typeName)">{{ displayedContextType(typeName) }}</button>
                     </li>
                 </ul>
             </div>
             <div class="context-filterGroup">
                 <span class="context-filterLabel">{{ $t('context.Filter by host') }}</span>
                 <ul class="list-filter context-facetList">
-                    <li v-for="hostName in hostOptions" :key="hostName"
-                        class="list-filter-item"
-                        :class="{ 'list-filter-selectedItem': selectedHosts.includes(hostName) }"
-                        @click="toggleHostFilter(hostName)">
-                        {{ hostName }}
+                    <li v-for="hostName in hostOptions" :key="hostName">
+                        <button type="button" :aria-pressed="selectedHosts.includes(hostName)" @click="toggleHostFilter(hostName)">{{ hostName }}</button>
                     </li>
                 </ul>
             </div>
@@ -51,10 +44,10 @@
                     {{ $t('context.Clear filters') }}
                 </button>
             </div>
-            <p v-if="facetResultsMayBeIncomplete" class="list-filterNotice">
+            <p v-if="facetResultsMayBeIncomplete || facetOptionsIncomplete" class="list-filterNotice">
                 {{ $t('context.Filter results may be incomplete') }}
             </p>
-        </div>
+        </details>
     </section>
 
     <section
@@ -77,10 +70,12 @@
         :pageSize="pageSize" @changed="fetchList" />
 
     <section class="list-tableSection">
-        <div v-if="loadError" class="list-errorNotice">
+        <p v-if="listLoading" role="status" class="list-emptyState">{{ catalogCopy.loading }}</p>
+        <div v-else-if="loadError" role="alert" class="list-errorNotice">
             {{ $t('searchBar.Failed to load results') }}
+            <button type="button" @click="fetchList(pageIndex)">{{ catalogCopy.retry }}</button>
         </div>
-        <div v-else-if="hasItems" class="table-scroll">
+        <div v-else-if="hasItems" class="table-scroll" tabindex="0" role="region" :aria-label="$t(entityLabelKey)">
             <table class="table-view">
             <thead>
                 <tr>
@@ -99,10 +94,10 @@
                             </span>
                         </label>
                     </th>
-                    <th>{{ $t('context.ID') }}</th>
-                    <th>{{ $t('context.Name') }}</th>
-                    <th>{{ $t('context.Type') }}</th>
-                    <th>{{ $t('context.Host') }}</th>
+                    <th scope="col">{{ $t('context.ID') }}</th>
+                    <th scope="col">{{ $t('context.Name') }}</th>
+                    <th scope="col">{{ $t('context.Type') }}</th>
+                    <th scope="col">{{ $t('context.Host') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -180,6 +175,11 @@ export default {
             entityType: 'context',
             entityLabelKey: 'navigation.Contexts',
             contextFetchSequence: 0,
+            facetsLoaded: false,
+            facetsLoading: false,
+            facetsError: false,
+            facetOptionsIncomplete: false,
+            disposed: false,
             contextFilterFetchPageLimit: 50,
             facetResultsMayBeIncomplete: false,
             contextTypeOptions: ['replication', 'transcription', 'tranlsation', 'other'],
@@ -250,6 +250,8 @@ export default {
         },
         async fetchList(pageIndex = 1) {
             const requestSequence = ++this.contextFetchSequence;
+            this.listLoading = true;
+            this.loadError = false;
             const usesLocalFacetPagination = Boolean(this.filter) ||
                                              this.selectedTypes.length > 0 ||
                                              this.selectedHosts.length > 0;
@@ -300,14 +302,29 @@ export default {
                     this.pageIndex = pageIndex;
                 }
                 console.error('Error fetching contexts:', error);
+            } finally {
+                if (requestSequence === this.contextFetchSequence) this.listLoading = false;
             }
         },
+        onFacetToggle(event) {
+            if (event.target.open && !this.facetsLoaded && !this.facetsLoading) this.loadFacetOptions();
+        },
         async loadFacetOptions() {
+            if (this.facetsLoading) return;
+            this.facetsLoading = true;
+            this.facetsError = false;
             try {
                 const response = await this.fetchContextPages('');
+                if (this.disposed) return;
                 this.mergeFacetOptions(response.items);
+                this.facetOptionsIncomplete = response.truncated;
+                this.facetsLoaded = true;
             } catch (error) {
+                if (this.disposed) return;
+                this.facetsError = true;
                 console.error('Error loading context filter options:', error);
+            } finally {
+                if (!this.disposed) this.facetsLoading = false;
             }
         },
         async fetchContextPages(filter) {
@@ -415,7 +432,7 @@ export default {
     mounted() {
         this.searchBar = this.$refs.searchBar;
         this.lastFilterKey = this.activeFilterKey;
-        this.loadFacetOptions();
-    }
+    },
+    beforeUnmount() { this.disposed = true; this.contextFetchSequence += 1; }
 }
 </script>

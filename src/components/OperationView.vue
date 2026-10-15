@@ -1,26 +1,16 @@
 <script>
 
-import { marked } from 'marked';
+import { renderSafeNote } from '@/utils/safeRichText.js';
 import '/src/assets/OperationView.css';
-
-function escapeHtml(text) {
-    return text
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#39;');
-}
 
 export default {
     props: {
-        operations: Object
+        operations: [Array, Object]
     },
     computed: {
         markdown() {
             return function(text) {
-                // Escape raw HTML before markdown parsing to prevent unsafe HTML injection.
-                return marked.parse(escapeHtml(text || ''));
+                return renderSafeNote(text);
             }
         }
     }
@@ -30,8 +20,8 @@ export default {
 <template>
 <div class="operation-view">
     <ol class="operation-list">
-        <li v-for="(step, index) in operations">
-            <div>{{ step.name }}</div>
+        <li v-for="(step, index) in operations" :key="index">
+            <h3 class="operation-name">{{ step.name }}</h3>
             <div class="operation-description" v-html="markdown(step.description)"></div>
         </li>
     </ol>

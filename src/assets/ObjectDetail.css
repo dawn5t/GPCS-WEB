@@ -1,0 +1,34 @@
+.object-detail { display: grid; gap: 24px; min-width: 0; color: var(--color-text-primary); }
+.object-detail .gpcs-page-header { padding-bottom: 24px; border-bottom: 1px solid var(--color-border-soft); }
+.object-detail__metadata { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 0; font-size: .875rem; }
+.object-detail__metadata > div { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.object-detail__metadata dt { color: var(--color-text-secondary); }
+.object-detail__metadata dd { margin: 0; overflow-wrap: anywhere; }
+.object-detail__section { min-width: 0; padding: 8px 0 24px; border-bottom: 1px solid var(--color-border-soft); scroll-margin-top: 96px; }
+.object-detail__section h2 { margin: 0 0 20px; font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
+.object-detail__section:focus { outline: none; }
+.object-detail__section:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 6px; }
+.object-detail__empty, .object-detail__note { color: var(--color-text-secondary); font-size: .875rem; margin: 0; }
+.object-detail__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.object-detail__associations { display: flex; flex-wrap: wrap; gap: 10px 24px; list-style: none; margin: 0 0 12px; padding: 0; font-size: .875rem; }
+.object-detail__associations strong { margin-left: 8px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.object-detail__method { margin-bottom: 24px; }
+.object-detail__method h3 { margin: 0 0 10px; font-size: 1rem; font-weight: 600; }
+.object-detail__table-scroll { max-width: 100%; overflow-x: auto; }
+.object-detail__table-scroll:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.object-detail__table { width: 100%; border-collapse: collapse; font-size: .875rem; text-align: left; }
+.object-detail__table th, .object-detail__table td { padding: 12px 14px; border-bottom: 1px solid var(--color-border-soft); vertical-align: top; }
+.object-detail__table th { color: var(--color-text-secondary); font-weight: 500; white-space: nowrap; }
+.object-detail__table td { min-width: 5rem; max-width: 24rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.object-detail__records { position: relative; }
+.object-detail__records .tooltip-preview { max-width: min(360px, 100%); box-sizing: border-box; overflow-wrap: anywhere; }
+.object-detail__conditions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 20px 32px; margin: 0; }
+.object-detail__conditions dt { color: var(--color-text-secondary); font-size: .875rem; }
+.object-detail__conditions dd { margin: 6px 0 0; overflow-wrap: anywhere; }
+.object-detail .gpcs-page-header__title { overflow-wrap: anywhere; }
+@media (max-width: 599px) {
+    .object-detail { gap: 20px; }
+    .object-detail__metadata { gap: 8px 20px; }
+    .object-detail__section { scroll-margin-top: 80px; }
+    .object-detail__table th, .object-detail__table td { padding: 10px; }
+}

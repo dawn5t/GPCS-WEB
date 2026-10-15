@@ -1,86 +1,66 @@
 <script>
-import axios from 'axios';
+import PageHeader from '@/components/PageHeader.vue';
+import SectionNav from '@/components/SectionNav.vue';
+import StatusNote from '@/components/StatusNote.vue';
 import ContextRelationships from '@/components/ContextRelationships.vue';
-import ReferenceList from '/src/components/ReferenceList.vue';
-import UnitTree from '/src/components/UnitTree.vue';
+import ReferenceList from '@/components/ReferenceList.vue';
+import BiologicalBackground from '@/components/BiologicalBackground.vue';
+import UnitTree from '@/components/UnitTree.vue';
+import { objectDetailPage } from '@/utils/objectDetailPage.js';
+import '@/assets/ObjectDetail.css';
 
 export default {
-    data() {
-        return {
-            context: {}
-        };
+    mixins: [objectDetailPage('context')],
+    components: { PageHeader, SectionNav, StatusNote, ContextRelationships, ReferenceList, BiologicalBackground, UnitTree },
+    computed: {
+        context() { return this.detailState.item; },
+        hasNote() { return typeof this.context.note === 'string' && this.context.note.trim(); },
+        sections() {
+            return ['structure', ...(this.hasNote ? ['note'] : []), 'references', 'relationships']
+                .map(name => ({ id: 'context-' + name, label: this.copy[name] }));
+        },
     },
-    created() {
-        this.fetchItem();
-    },
-    components: {
-        ContextRelationships,
-        UnitTree,
-        ReferenceList
-    },
-    props: {
-        ID: String
-    },
-    methods: {
-        async fetchItem(ID = null) {
-            if (!ID)
-                ID = this.$props['ID'];
-            try {
-                const response = await axios.get('/api/context/detail/' + ID);
-                this.context = response.data;
-            } catch (error) {
-                console.error('Error fetching context:', error);
-            }
-        }
-    },
-    watch: {
-        ID(newVal, oldVal) {
-            if (newVal && newVal !== oldVal)
-                this.fetchItem(newVal);
-        }
-    }
 };
 </script>
 
 <template>
-<div class="detail-page">
-    <section class="detail-hero">
-        <div class="detail-heroMain">
-            <p class="detail-eyebrow">{{ $t('navigation.Contexts') }}</p>
-            <h2>{{ context.name }}</h2>
-            <div class="detail-meta">
-                <span class="detail-chip">{{ $t('context.ID') }}: {{ context.ID }}</span>
-                <span class="detail-chip">{{ $t('context.Type') }}: {{ context.type }}</span>
-                <span class="detail-chip">{{ $t('context.Host') }}: {{ context.host }}</span>
-            </div>
-        </div>
-    </section>
-
-    <section class="detail-section">
-        <h3>{{ $t('context.Features') }}</h3>
-        <div class="detail-sectionBody">
-            <UnitTree v-if="context.unit" :root="context.unit" />
-            <p v-else class="detail-emptyState">{{ $t('experiment.None') }}</p>
-        </div>
-    </section>
-
-    <section class="detail-section">
-        <h3>{{ $t('context.Reference') }}</h3>
-        <div class="detail-sectionBody">
+<div class="object-detail" :aria-busy="detailState.status === 'loading'">
+    <PageHeader :title="context.name || copy.context" :eyebrow="copy.context">
+        <dl class="object-detail__metadata">
+            <div><dt>{{ $t('context.ID') }}</dt><dd>{{ context.ID ?? ID }}</dd></div>
+            <template v-if="detailState.status === 'ready'">
+                <div><dt>{{ $t('context.Type') }}</dt><dd>{{ context.type || '—' }}</dd></div>
+                <div><dt>{{ $t('context.Host') }}</dt><dd>{{ context.host || '—' }}</dd></div>
+            </template>
+        </dl>
+        <template #actions>
+            <RouterLink v-if="detailState.status === 'ready'" class="gpcs-button gpcs-button--secondary" :to="{ name: 'contextUpdate', params: { ID } }">{{ $t('navigation.Edit') }}</RouterLink>
+        </template>
+    </PageHeader>
+    <p v-if="detailState.status === 'loading'" role="status">{{ copy.loading }}</p>
+    <StatusNote v-else-if="detailState.status === 'error'" kind="error" :title="copy.error">
+        <template #actions><button class="gpcs-button" @click="fetchItem">{{ copy.retry }}</button></template>
+    </StatusNote>
+    <StatusNote v-else-if="detailState.status === 'empty'" :title="copy.empty" />
+    <template v-else-if="detailState.status === 'ready'">
+        <SectionNav :items="sections" @select="focusSection" />
+        <section id="context-structure" class="object-detail__section" tabindex="-1" aria-labelledby="context-structure-title">
+            <h2 id="context-structure-title">{{ copy.structure }}</h2>
+            <UnitTree v-if="context.unit" :key="pageGeneration" :root="context.unit" />
+            <p v-else class="object-detail__empty">{{ copy.noStructure }}</p>
+        </section>
+        <section v-if="hasNote" id="context-note" class="object-detail__section" tabindex="-1" aria-labelledby="context-note-title">
+            <h2 id="context-note-title">{{ copy.note }}</h2>
+            <BiologicalBackground :note="context.note" />
+        </section>
+        <section id="context-references" class="object-detail__section" tabindex="-1" aria-labelledby="context-references-title">
+            <h2 id="context-references-title">{{ copy.references }}</h2>
             <ReferenceList :references="context.references" />
-        </div>
-    </section>
-
-    <ContextRelationships :ID="ID" />
-
-    <div class="buttonGroup">
-        <button @click="this.$router.back()">
-            << {{ $t('navigation.Back') }}
-        </button>
-        <button @click="this.$router.push({name: 'contextUpdate', 
-                                           params: { ID: this.ID }})">
-            {{ $t('navigation.Edit') }}
-        </button>
-    </div>
+        </section>
+        <section id="context-relationships" class="object-detail__section" tabindex="-1" :aria-label="copy.relationships">
+            <ContextRelationships :key="ID" :ID="ID" />
+        </section>
+    </template>
+    <div class="object-detail__actions"><button class="gpcs-button gpcs-button--secondary" @click="$router.back()">{{ $t('navigation.Back') }}</button></div>
 </div>
 </template>

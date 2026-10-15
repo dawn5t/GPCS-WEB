@@ -1,74 +1,54 @@
 <script>
-import axios from 'axios';
-import OperationView from '/src/components/OperationView.vue';
-import ReferenceList from '/src/components/ReferenceList.vue';
+import PageHeader from '@/components/PageHeader.vue';
+import SectionNav from '@/components/SectionNav.vue';
+import StatusNote from '@/components/StatusNote.vue';
+import OperationView from '@/components/OperationView.vue';
+import ReferenceList from '@/components/ReferenceList.vue';
+import { objectDetailPage } from '@/utils/objectDetailPage.js';
+import '@/assets/ObjectDetail.css';
 
 export default {
-    data() {
-        return {
-            method: {}
-        };
+    mixins: [objectDetailPage('method')],
+    components: { PageHeader, SectionNav, StatusNote, OperationView, ReferenceList },
+    computed: {
+        method() { return this.detailState.item; },
+        sections() { return ['steps', 'references'].map(name => ({ id: 'method-' + name, label: this.copy[name] })); },
+        hasSteps() { return this.method.operations && Object.keys(this.method.operations).length > 0; },
     },
-    created() {
-        this.fetchItem();
-    },
-    components: {
-        OperationView, 
-        ReferenceList
-    },
-    props: {
-        ID: String
-    },
-    methods: {
-        async fetchItem() {
-          try {
-              const response = await axios.get('/api/method/detail/' + 
-                                               this.$props['ID']);
-              this.method = response.data;
-          } catch (error) {
-              console.error('Error fetching method:', error);
-          }
-        }
-    }
 };
 </script>
 
 <template>
-<div class="detail-page">
-    <section class="detail-hero">
-        <div class="detail-heroMain">
-            <p class="detail-eyebrow">{{ $t('navigation.Methods') }}</p>
-            <h2>{{ method.name }}</h2>
-            <div class="detail-meta">
-                <span class="detail-chip">{{ $t('method.ID') }}: {{ method.ID }}</span>
-                <span class="detail-chip">{{ $t('method.Date') }}: {{ method.date }}</span>
-                <span class="detail-chip">{{ $t('method.Author') }}: {{ method.author }}</span>
-            </div>
-        </div>
-    </section>
-
-    <section class="detail-section">
-        <h3>{{ $t('method.Operating steps') }}</h3>
-        <div class="detail-sectionBody">
-            <OperationView :operations="method.operations" />
-        </div>
-    </section>
-
-    <section class="detail-section">
-        <h3>{{ $t('context.Reference') }}</h3>
-        <div class="detail-sectionBody">
+<div class="object-detail" :aria-busy="detailState.status === 'loading'">
+    <PageHeader :title="method.name || copy.method" :eyebrow="copy.method">
+        <dl class="object-detail__metadata">
+            <div><dt>{{ $t('method.ID') }}</dt><dd>{{ method.ID ?? ID }}</dd></div>
+            <template v-if="detailState.status === 'ready'">
+                <div><dt>{{ $t('method.Date') }}</dt><dd>{{ method.date || '—' }}</dd></div>
+                <div><dt>{{ $t('method.Author') }}</dt><dd>{{ method.author || '—' }}</dd></div>
+            </template>
+        </dl>
+        <template #actions>
+            <RouterLink v-if="detailState.status === 'ready'" class="gpcs-button gpcs-button--secondary" :to="{ name: 'methodUpdate', params: { ID } }">{{ $t('navigation.Edit') }}</RouterLink>
+        </template>
+    </PageHeader>
+    <p v-if="detailState.status === 'loading'" role="status">{{ copy.loading }}</p>
+    <StatusNote v-else-if="detailState.status === 'error'" kind="error" :title="copy.error">
+        <template #actions><button class="gpcs-button" @click="fetchItem">{{ copy.retry }}</button></template>
+    </StatusNote>
+    <StatusNote v-else-if="detailState.status === 'empty'" :title="copy.empty" />
+    <template v-else-if="detailState.status === 'ready'">
+        <SectionNav :items="sections" @select="focusSection" />
+        <section id="method-steps" class="object-detail__section" tabindex="-1" aria-labelledby="method-steps-title">
+            <h2 id="method-steps-title">{{ copy.steps }}</h2>
+            <OperationView v-if="hasSteps" :operations="method.operations" />
+            <p v-else class="object-detail__empty">{{ copy.noSteps }}</p>
+        </section>
+        <section id="method-references" class="object-detail__section" tabindex="-1" aria-labelledby="method-references-title">
+            <h2 id="method-references-title">{{ copy.references }}</h2>
             <ReferenceList :references="method.references" />
-        </div>
-    </section>
-
-    <div class="buttonGroup">
-        <button @click="this.$router.back()">
-            << {{ $t('navigation.Back') }}
-        </button>
-        <button @click="this.$router.push({name: 'methodUpdate', 
-                                           params: { ID: this.ID }})">
-            {{ $t('navigation.Edit') }}
-        </button>
-    </div>
+        </section>
+    </template>
+    <div class="object-detail__actions"><button class="gpcs-button gpcs-button--secondary" @click="$router.back()">{{ $t('navigation.Back') }}</button></div>
 </div>
 </template>

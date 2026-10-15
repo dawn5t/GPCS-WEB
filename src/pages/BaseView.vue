@@ -1,8 +1,11 @@
 <script>
 import axios from 'axios';
+import PageHeader from '@/components/PageHeader.vue';
+import '@/assets/ObjectCatalog.css';
 import { collectViewPages, hasActiveExtraParameters } from '@/utils/viewSearch.js';
 
 export default {
+    components: { PageHeader },
     data() {
         return {
             entityType: '',
@@ -16,6 +19,7 @@ export default {
             deferInitialFetch: false,
             fetchSequence: 0,
             loadError: false,
+            listLoading: false,
             resultsMayBeIncomplete: false,
             searchBar: null
         };
@@ -24,9 +28,12 @@ export default {
         if (!this.deferInitialFetch)
             this.fetchList();
     },
+    beforeUnmount() { this.fetchSequence += 1; },
     methods: {
         async fetchList(pageIndex = 1) {
             const requestSequence = ++this.fetchSequence;
+            this.listLoading = true;
+            this.loadError = false;
             let params = {
                 filter: this.filter, 
                 pageIndex: pageIndex, 
@@ -78,6 +85,8 @@ export default {
                     this.pageIndex = pageIndex;
                 }
                 console.error('Error fetching items:', error);
+            } finally {
+                if (requestSequence === this.fetchSequence) this.listLoading = false;
             }
         },
         getFilterString() {
@@ -99,15 +108,20 @@ export default {
             this.pageIndex = 1;
             await this.fetchList(this.pageIndex);
         },
-        uploadClicked() {
+        uploadClicked(event) {
             if (!this.$requiresLogin('upload'))
             {
+                event?.preventDefault();
                 alert('Please log in before uploading.');
                 this.$redirectToLogin();
             }
         }
     },
     computed: {
+        catalogCopy() {
+            return this.$i18n.locale === 'zh' ? { loading: '正在读取目录…', retry: '重试', filters: '类型与宿主筛选', conditions: '条件筛选' }
+                : { loading: 'Loading catalog…', retry: 'Retry', filters: 'Filter by type and host', conditions: 'Filter conditions' };
+        },
         hasItems() {
             return this.items.length > 0;
         },
