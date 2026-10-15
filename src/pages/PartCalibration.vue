@@ -1,50 +1,51 @@
 <template>
-<div class="form-page">
-    <section class="form-headerCard">
-        <div>
-            <p class="form-eyebrow">{{ $t('calibration.Calibration') }}</p>
-            <h2>{{ $t('calibration.Calibrating Part Properties') }}</h2>
+<div class="form-page calibration-page">
+    <PageHeader :title="$t('calibration.Calibrating Part Properties')" :eyebrow="$t('calibration.Calibration')" />
+    <p class="calibration-boundary">{{ copy.boundary }}</p>
+    <form class="form-layout" novalidate @submit.prevent="submit" :aria-busy="isSubmitting">
+        <div v-if="errors.length" class="calibration-errors" role="alert" tabindex="-1">
+            <h2>{{ copy.correct }}</h2>
+            <ul><li v-for="(error, index) in errors" :key="index"><a :href="'#'+error.id" @click.prevent="focusField(error.id)">{{ error.message }}</a></li></ul>
         </div>
-        <p class="form-summary">{{ $t('calibration.Form summary') }}</p>
-    </section>
-
-    <form class="form-layout" @submit.prevent="submit">
+        <fieldset id="calibration-options" tabindex="-1" class="calibration-fields" :disabled="isSubmitting">
+            <legend class="sr-only">{{ $t('calibration.Calibration') }}</legend>
         <section class="form-section calibration-stepSection">
             <div class="calibration-stepHeader">
-                <span class="detail-chip">01</span>
-                <h3>{{ $t('calibration.Basic information') }}</h3>
+                <h2>{{ $t('calibration.Basic information') }}</h2>
             </div>
             <div class="calibration-grid">
                 <div>
                     <label class="form-field-label" for="name">{{ $t('calibration.Name') }}</label>
-                    <input type="text" id="name" v-model="name" required />
+                    <input type="text" id="name" v-model="name" required :aria-invalid="!!fieldError('name')" :aria-describedby="fieldError('name') ? 'name-error' : undefined" />
+                    <p v-if="fieldError('name')" id="name-error" class="calibration-field-error">{{ fieldError('name') }}</p>
                 </div>
                 <div>
                     <label class="form-field-label" for="author">{{ $t('calibration.Author') }}</label>
-                    <input type="text" id="author" v-model="author" required />
+                    <input type="text" id="author" v-model="author" required :aria-invalid="!!fieldError('author')" :aria-describedby="fieldError('author') ? 'author-error' : undefined" />
+                    <p v-if="fieldError('author')" id="author-error" class="calibration-field-error">{{ fieldError('author') }}</p>
                 </div>
             </div>
         </section>
 
         <section class="form-section calibration-stepSection">
             <div class="calibration-stepHeader">
-                <span class="detail-chip">02</span>
-                <h3>{{ $t('calibration.Select parts') }}</h3>
+                <h2>{{ $t('calibration.Select parts') }}</h2>
             </div>
             <div class="calibration-grid">
                 <div>
-                    <label class="form-field-label" for="partID">{{ $t('calibration.Target part') }}</label>
-                    <ComboSearch inputId="partID" v-model="currentPartID" required 
-                        :placeholder="$t('calibration.Search part by name')" 
-                        :searchPrefix="'/api/part/view'" 
+                    <label class="form-field-label" for="partID-mask">{{ $t('calibration.Target part') }}</label>
+                    <ComboSearch inputId="partID" :label="$t('calibration.Target part')" :clearSelectionOnInput="true" v-model="currentPartID" required :invalid="!!fieldError('partID')" :errorId="fieldError('partID') ? 'partID-error' : undefined"
+                        :placeholder="$t('calibration.Search part by name')"
+                        :searchPrefix="'/api/part/view'"
                         @selected="onPartSelected" />
+                    <p v-if="fieldError('partID')" id="partID-error" class="calibration-field-error">{{ fieldError('partID') }}</p>
                 </div>
                 <div>
-                    <label class="form-field-label" for="referencePartID">
+                    <label class="form-field-label" for="referencePartID-mask">
                         {{ $t('calibration.Reference part') }}
                     </label>
-                    <ComboSearch inputId="referencePartID" v-model="referencePartID"
-                        :placeholder="$t('calibration.Search part by name')" 
+                    <ComboSearch inputId="referencePartID" :label="$t('calibration.Reference part')" :clearSelectionOnInput="true" v-model="referencePartID"
+                        :placeholder="$t('calibration.Search part by name')"
                         :searchPrefix="'/api/part/view'"
                         @selected="onReferencePartSelected" />
                 </div>
@@ -53,16 +54,16 @@
 
         <section class="form-section calibration-stepSection">
             <div class="calibration-stepHeader">
-                <span class="detail-chip">03</span>
-                <h3>{{ $t('calibration.Source experiments') }}</h3>
+                <h2>{{ $t('calibration.Source experiments') }}</h2>
             </div>
-            <label class="form-field-label" for="experimentID">
+            <label class="form-field-label" for="experimentID-mask">
                 {{ $t('calibration.Source experiments') }}
             </label>
-            <ComboSearch inputId="experimentID" 
-                :placeholder="$t('calibration.Search experiment by name')" 
-                :searchPrefix="'/api/experiment/view'" required 
+            <ComboSearch inputId="experimentID" :label="$t('calibration.Source experiments')" :invalid="!!fieldError('experimentID')" :errorId="fieldError('experimentID') ? 'experimentID-error' : undefined"
+                :placeholder="$t('calibration.Search experiment by name')"
+                :searchPrefix="'/api/experiment/view'" required
                 @selected="onExperimentSelected" />
+            <p v-if="fieldError('experimentID')" id="experimentID-error" class="calibration-field-error">{{ fieldError('experimentID') }}</p>
             <ul v-if="experiments.length > 0" class="list-selected calibration-selectionList">
                 <li v-for="experiment in experiments" :key="experiment.ID">
                     <RouterLink target="_blank"
@@ -74,18 +75,19 @@
                         @click="removeExperiment(experiment.ID)">
                         {{ $t('calibration.Remove') }}
                     </button>
+                    <span v-if="measureRequests[String(experiment.ID)]" role="status">{{ copy.loading }}</span>
+                    <span v-if="measureErrors[String(experiment.ID)]" role="alert">{{ copy.failed }} <button type="button" @click="fetchExperimentMeasures(experiment.ID)">{{ copy.retry }}</button></span>
                 </li>
             </ul>
         </section>
 
-        <section class="form-section calibration-stepSection" v-show="experimentIDs.length > 0">
+        <section id="calibration-measures" tabindex="-1" class="form-section calibration-stepSection" v-show="experimentIDs.length > 0">
             <div class="calibration-stepHeader">
-                <span class="detail-chip">04</span>
-                <h3>{{ $t('calibration.Source measures') }}</h3>
+                <h2>{{ $t('calibration.Source measures') }}</h2>
             </div>
             <ul v-if="sourceMeasures.length > 0" class="list-selected calibration-optionGrid">
                 <li v-for="(name, index) in sourceMeasures" :key="index">
-                    <input type="checkbox" v-model="measureSelected[name]" 
+                    <input type="checkbox" v-model="measureSelected[name]"
                         :id="'measure-' + index"/>
                     <label :for="'measure-' + index">{{ name }}</label>
                 </li>
@@ -93,251 +95,63 @@
             <div v-else class="detail-emptyState">
                 {{ $t('calibration.(No measures available)') }}
             </div>
+            <p v-if="fieldError('calibration-measures')" class="calibration-field-error">{{ fieldError('calibration-measures') }}</p>
         </section>
-        
-        <section class="form-section calibration-stepSection" v-if="currentPartID">
+
+        <section id="calibration-property" tabindex="-1" class="form-section calibration-stepSection" v-if="currentPartID !== '' && currentPartID != null">
+            <p v-if="propertiesLoading" role="status">{{ copy.loading }}</p>
+            <p v-if="propertiesError" role="alert">{{ copy.failed }} <button type="button" @click="fetchPartProperties(currentPartID)">{{ copy.retry }}</button></p>
             <div class="calibration-stepHeader">
-                <span class="detail-chip">05</span>
-                <h3>{{ $t('calibration.Target properties') }}</h3>
+                <h2>{{ $t('calibration.Target properties') }}</h2>
             </div>
             <div class="list-selected calibration-optionGrid">
                 <ul>
                     <li v-for="(name, index) in partProperties" :key="index">
-                        <input type="radio" name="propertySelection" 
-                            @change="onPropertySelectionChanged($event, name)" 
-                            :id="'partProperty-' + index" 
+                        <input type="radio" name="propertySelection"
+                            @change="onPropertySelectionChanged($event, name)"
+                            :id="'partProperty-' + index" :checked="!customizingProperty && !!propertySelected[name]"
                             :required="!customizingProperty" />
                         <label :for="'partProperty-' + index">{{ name }}</label>
                     </li>
                     <li class="calibration-customProperty">
-                        <input type="radio" name="propertySelection" 
-                            @change="customizingProperty=$event.target.checked" 
-                            id="partProperty-customized" />
+                        <input type="radio" name="propertySelection"
+                            @change="customizingProperty=$event.target.checked"
+                            id="partProperty-customized" :checked="customizingProperty" />
                         <label for="partProperty-customized">
                             {{ $t('calibration.Customized property') }}
                         </label>
-                        <input type="text" v-model="customizedPropertyName" 
-                            id="customizedPropertyName" 
-                            :disabled="!customizingProperty" 
+                        <label for="customizedPropertyName" class="sr-only">{{ copy.custom }}</label><input type="text" v-model="customizedPropertyName"
+                            id="customizedPropertyName"
+                            :disabled="!customizingProperty"
                             :required="customizingProperty" />
                     </li>
                 </ul>
             </div>
+            <p v-if="fieldError('calibration-property')" class="calibration-field-error">{{ fieldError('calibration-property') }}</p>
         </section>
 
-        <div v-if="status" class="form-status" :class="'form-status-' + statusKind">
+        <div v-if="status" :role="statusKind === 'error' ? 'alert' : 'status'" class="form-status" :class="'form-status-' + statusKind">
             {{ status }}
         </div>
 
         <div class="buttonGroup">
             <button type="button" @click="this.$router.back()">
-                << {{ $t('navigation.Back') }}
+                {{ $t('navigation.Back') }}
             </button>
             <button type="submit" :disabled="isSubmitting">
                 {{ $t('calibration.Start calibration') }}
             </button>
         </div>
+        </fieldset>
+        <p v-if="isSubmitting" role="status">{{ copy.saving }}</p>
     </form>
 </div>
 </template>
 
 <script>
-import axios from 'axios';
+import PageHeader from '@/components/PageHeader.vue';
 import ComboSearch from '@/components/ComboSearch.vue';
-
-export default {
-    components: {
-        ComboSearch
-    },
-    props: {
-        partID: [Number, String]
-    },
-    data() {
-        return {
-            name: '',
-            author: '',
-            currentPartID: '',
-            referencePartID: '',
-            experimentIDs: [],
-            experiments: [],
-            experimentMeasures: {},
-            measureSelected: {},
-            sourceMeasures: [],
-            partProperties: [],
-            propertySelected: {},
-            customizingProperty: false,
-            customizedPropertyName: '',
-            isSubmitting: false,
-            status: '',
-            statusKind: 'info'
-        };
-    },
-    methods: {
-        setStatus(message = '', kind = 'info') {
-            this.status = message;
-            this.statusKind = kind;
-        },
-        async fetchExperimentMeasures(ID) {
-            try {
-                const response = 
-                    await axios.get('/api/experiment/viewMeasures/' + ID);
-                this.experimentMeasures[ID] = response.data.names;
-                this.updateExperimentMeasures();
-            } catch (error) {
-                console.error('Error fetching experiment measures:', error);
-                this.setStatus(this.$t('calibration.Failed to load experiment measures'),
-                               'error');
-            }
-        },
-        async fetchPartProperties(ID) {
-            try {
-                const response = 
-                    await axios.get('/api/part/viewProperties/' + ID);
-                this.partProperties = response.data.names;
-            } catch (error) {
-                console.error('Error fetching experiment measures:', error);
-                this.setStatus(this.$t('calibration.Failed to load part properties'),
-                               'error');
-            }
-        },
-        removeExperiment(ID) {
-            for (let i=0; i<this.experimentIDs.length; i++)
-            {
-                if (this.experimentIDs[i] == ID)
-                {
-                    this.experimentIDs.splice(i, 1);
-                    break;
-                }
-            }
-            for (let i=0; i<this.experiments.length; i++)
-            {
-                if (this.experiments[i].ID == ID)
-                {
-                    this.experiments.splice(i, 1);
-                    break;
-                }
-            }
-            if (ID in this.experimentMeasures)
-                delete this.experimentMeasures[ID];
-            this.updateExperimentMeasures();
-        },
-        updateName(partID) {
-            if (!this.name)
-                this.name = 'Calibration for part ' + partID;
-        },
-        updateExperimentMeasures() {
-            // Calculate unique measures across experiments
-            let newMeasures = [];
-            for (let ID in this.experimentMeasures)
-            {
-                for (let measure of this.experimentMeasures[ID])
-                {
-                    if (!newMeasures.includes(measure))
-                        newMeasures.push(measure);
-                }
-            }
-
-            // Remove invalid measures
-            for (let i=0; i<this.sourceMeasures.length; i++)
-            {
-                if (!newMeasures.includes(this.sourceMeasures[i]))
-                {
-                    this.sourceMeasures.splice(i, 1);
-                    i--;
-                }
-            }
-
-            // Append new measures
-            for (let measure of newMeasures)
-            {
-                if (!this.sourceMeasures.includes(measure))
-                    this.sourceMeasures.push(measure);
-            }
-        },
-        onPartSelected(part) {
-            this.currentPartID = part.ID;
-            this.updateName(this.currentPartID);
-            this.fetchPartProperties(this.currentPartID);
-        },
-        onReferencePartSelected(part) {
-            this.referencePartID = part.ID;
-        },
-        onExperimentSelected(experiment) {
-            if (this.experimentIDs.includes(experiment.ID))
-                return;
-            this.experimentIDs.push(experiment.ID);
-            this.experiments.push({
-                ID: experiment.ID, 
-                name: experiment.name
-            });
-            this.fetchExperimentMeasures(experiment.ID);
-        },
-        onPropertySelectionChanged(event, name) {
-            const checked = event.target.checked
-            this.propertySelected[name] = checked;
-            this.customizingProperty = !checked;
-        },
-        async submit() {
-            let measureNames = [];
-            for (let measure of this.sourceMeasures)
-            {
-                if (this.measureSelected[measure])
-                    measureNames.push(measure);
-            }
-
-            let propertyName = '';
-            if (this.customizingProperty && this.customizedPropertyName)
-                propertyName = this.customizedPropertyName.trim();
-            else
-            {
-                for (let property of this.partProperties)
-                {
-                    if (this.propertySelected[property])
-                    {
-                        propertyName = property;
-                        break;
-                    }
-                }
-            }
-
-            const data = {
-                name: this.name,
-                author: this.author,
-                partID: this.currentPartID,
-                referencePartID: this.referencePartID || null,
-                experimentIDs: this.experimentIDs,
-                measureNames: measureNames,
-                propertyName: propertyName
-            };
-            
-            this.setStatus('');
-            this.isSubmitting = true;
-            try {
-                const response = 
-                    await axios.post('/api/calibration/calibrate', data);
-                if (response.data.message.length > 0)
-                    this.setStatus(this.$t('calibration.Error: _message_',
-                                           {message: response.data.message}),
-                                   'error');
-                else
-                    this.setStatus(this.$t('calibration.Part calibrated successfully'),
-                                   'success');
-            } catch (error) {
-                console.error('Error submitting data:', error);
-                this.setStatus(this.$t('calibration.Failed to launch calibration'),
-                               'error');
-            }
-            this.isSubmitting = false;
-        }
-    },
-    mounted() {
-        const currentPartID = parseInt(this.$props['partID']);
-        if (!Number.isNaN(currentPartID))
-        {
-            this.currentPartID = currentPartID;
-            this.fetchPartProperties(currentPartID);
-            this.updateName(currentPartID);
-        }
-    }
-};
+import { calibrationPage } from '@/utils/calibrationPage.js';
+import '@/assets/PartCalibration.css';
+export default { components: { PageHeader, ComboSearch }, mixins: [calibrationPage] };
 </script>

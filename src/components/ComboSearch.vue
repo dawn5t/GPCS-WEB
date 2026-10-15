@@ -2,13 +2,14 @@
 <div class="comboSearch-component">
     <div v-show="!selecting" class="comboSearch-inputMask">
         <input class="comboSearch-inputText" type="text" readonly 
-            :id="inputId + '-mask'" :value="displayedText" @focus="showDropdown" 
-            :required="required" />
-        <span v-show="displayedText" class="comboSearch-input-clear" 
-            @click="inputCleared">×</span>
+            :id="inputId + '-mask'" :value="displayedText" @focus="showDropdown" :aria-label="label || placeholder"
+            :required="required" :aria-invalid="invalid" :aria-describedby="errorId" />
+        <button v-show="displayedText" type="button" class="comboSearch-input-clear" :aria-label="$i18n.locale === 'zh' ? '清除选择' : 'Clear selection'"
+            @click="inputCleared">×</button>
     </div>
     <input v-show="selecting" class="comboSearch-input" type="text" ref="input" 
-        v-model="searchText" :id="inputId" :placeholder="placeholder" 
+        v-model="searchText" :id="inputId" :placeholder="placeholder" :aria-label="label || placeholder"
+        :aria-invalid="invalid" :aria-describedby="errorId"
         @input="inputChanged" @focus="showDropdown" @blur="hideDropdown" 
         @keydown.enter.prevent="selectOption" />
     <div v-if="selecting" class="comboSearch-dropdown" @click="hideDropdown">
@@ -38,6 +39,10 @@ import { collectPartPages } from '@/utils/partSearch.js';
 export default {
     props: {
         inputId: String,
+        label: String,
+        invalid: Boolean,
+        errorId: String,
+        clearSelectionOnInput: Boolean,
         modelValue: [Number, String],
         placeholder: String,
         required: Boolean,
@@ -163,10 +168,12 @@ export default {
             this.loading = false;
         },
         inputChanged() {
+            if (this.clearSelectionOnInput) this.$emit('update:modelValue', '');
             this.debounceFetch(this.searchText);
         },
         inputCleared() {
             this.searchText = '';
+            this.displayedText = '';
             this.$emit('update:modelValue', '');
         },
         selectItem(item) {
