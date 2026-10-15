@@ -1,132 +1,110 @@
 <script>
 import axios from 'axios';
+import BaseUpload from './BaseUpload.vue';
+import { copyFormValue } from '@/utils/objectForm.js';
+import { clearPartSearchCache } from '@/utils/partSearch.js';
 
 export default {
-    props: {
-        ID: String
-    },
+    extends: BaseUpload,
+    props: { ID: String },
     data() {
         return {
-            entityType: '',
-            metadataInput: null,
-            metadataSpecs: [],
-            isSubmitting: false,
-            status: '',
-            statusKind: 'info',
-            validationErrors: {},
-            validationMessage: '',
-            item: {}
+            item: {}, itemLoading: false, itemReady: false, itemError: '', itemRequest: 0,
+            readbackLoading: false, readbackError: '', readbackItem: null, readbackRequest: 0,
+            savedID: null, saveRequest: 0
         };
     },
+    computed: {
+        formReady() { return this.itemReady && this.metadataReady && !this.formLoading && !this.loadError; },
+        formLoading() { return this.itemLoading || this.metadataLoading; },
+        formBusy() { return this.isSubmitting || this.formLoading || this.readbackLoading || Boolean(this.readbackError); },
+        loadError() { return this.itemError || this.metadataLoadError; }
+    },
     methods: {
-        resetValidationState() {
-            this.validationErrors = {};
-            this.validationMessage = '';
-        },
-        setStatus(message = '', kind = 'info') {
-            this.status = message;
-            this.statusKind = kind;
-        },
         async fetchItem() {
+            const request = ++this.itemRequest, id = this.ID;
+            this.metadataRequest++; this.metadataLoading = false; this.metadataReady = false;
+            this.itemLoading = true; this.itemReady = false; this.itemError = ''; this.metadataLoadError = '';
             try {
-                const response = await axios.get('/api/' + this.entityType + 
-                                                 '/detail/' + this.ID);
+                const response = await axios.get('/api/' + this.entityType + '/detail/' + id, { headers: { 'Accept-Language': this.$i18n.locale } });
+                if (this.disposed || request !== this.itemRequest || id !== this.ID) return;
                 this.item = response.data;
+                this.itemReady = true;
+                await this.fetchMetadataSpecs(false);
             } catch (error) {
-                console.error('Error fetching item:', error);
-                this.setStatus(this.$t('update.Failed to load item details'),
-                               'error');
-                return;
+                if (!this.disposed && request === this.itemRequest && id === this.ID) this.itemError = this.$t('update.Failed to load item details');
+            } finally {
+                if (!this.disposed && request === this.itemRequest && id === this.ID) this.itemLoading = false;
             }
-            await this.fetchMetadataSpecs();
         },
-        async fetchMetadataSpecs(preserveValues = false) {
-            const config = {headers: {'Accept-Language': this.$i18n.locale}};
-            const url = '/api/' + this.entityType + '/specs/update/' + this.ID;
+        fetchMetadataSpecs(preserveValues = false) {
+            return this.loadMetadata('/api/' + this.entityType + '/specs/update/' + this.ID, preserveValues);
+        },
+        retryLoad() { return this.itemReady ? this.fetchMetadataSpecs(true) : this.fetchItem(); },
+        async retryReadback() {
+            if (!this.savedID || this.readbackLoading) return;
+            return this.readSavedItem(this.savedID);
+        },
+        async readSavedItem(id) {
+            const request = ++this.readbackRequest;
+            this.readbackLoading = true; this.readbackError = '';
             try {
-                const response = await axios.get(url, config);
-                this.metadataSpecs = response.data;
+                const response = await axios.get('/api/' + this.entityType + '/detail/' + id, { headers: { 'Accept-Language': this.$i18n.locale } });
+                if (this.disposed || request !== this.readbackRequest || id !== this.ID) return;
+                this.readbackItem = response.data;
+                this.setStatus(this.formText('Saved. The current record was read back successfully.', '已保存，并已成功回读当前记录。'), 'success');
             } catch (error) {
-                console.error('Error fetching metadata', error);
-                this.setStatus(this.$t('update.Failed to load metadata specifications'),
-                               'error');
-                return;
+                if (this.disposed || request !== this.readbackRequest || id !== this.ID) return;
+                this.readbackError = this.formText('Saved, but the current record could not be read back. Retry reading to confirm the saved state. Your update will not be submitted again.', '已保存，但未能回读当前记录。请重试读取以确认保存状态，不会重复提交更新。');
+                this.setStatus('', 'info');
+            } finally {
+                if (!this.disposed && request === this.readbackRequest && id === this.ID) this.readbackLoading = false;
             }
-            if (this.metadataInput)
-                for (const entry of this.metadataSpecs)
-                {
-                    if (preserveValues && entry.ID in this.metadataInput.values)
-                        continue;
-                    this.metadataInput.values[entry.ID] = entry.default;
-                }
-        },
-        validateMetadata() {
-            this.resetValidationState();
-            if (!(this.metadataInput && this.metadataInput.values))
-                return false;
-
-            const metadata = this.metadataInput.values;
-            let missingEntry = null;
-            for (const entry of this.metadataSpecs)
-            {
-                if (entry.mandatory && !metadata[entry.ID])
-                {
-                    this.validationErrors[entry.ID] = true;
-                    if (!missingEntry)
-                        missingEntry = entry;
-                }
-            }
-            if (!missingEntry)
-                return true;
-
-            this.validationMessage = this.$t('upload.Missing mandatory field: _entryName_', 
-                                             {entryName: missingEntry.name});
-            this.setStatus(this.validationMessage, 'error');
-            return false;
         },
         async submit() {
-            if (!this.validateMetadata())
-                return;
-            
-            let metadata = [];
-            for (const ID in this.metadataInput.values)
-                metadata.push({ID: ID, value: this.metadataInput.values[ID]});
-            
-            this.isSubmitting = true;
-            let data = {
-                ID: this.ID, 
-                metadata: metadata,
-                references: this.item.references || []
-            };
+            if (this.isSubmitting || this.readbackLoading || this.readbackError || !this.formReady || !this.validateMetadata()) return;
+            const id = this.ID, request = ++this.saveRequest;
+            const data = { ID: id, metadata: this.metadataPayload(), references: copyFormValue(this.item.references || []) };
+            if (this.entityType === 'method') data.operations = copyFormValue(this.item.operations || []);
+            this.isSubmitting = true; this.savedID = null; this.readbackItem = null; this.readbackError = '';
+            this.setStatus(this.formText('Saving…', '正在保存…'));
             try {
-                const response = await axios.post('/api/' + this.entityType + 
-                                                  '/update', data);
-                if (response.data.message.length > 0)
-                    this.setStatus(this.$t('update.Error: _message_', 
-                                           {message: response.data.message}),
-                                   'error');
-                else
-                    this.setStatus(this.$t('update.Item updated successfully'),
-                                   'success');
+                const response = await axios.post('/api/' + this.entityType + '/update', data);
+                if (this.disposed || request !== this.saveRequest || id !== this.ID) return;
+                if (typeof response.data?.message !== 'string') {
+                    this.setStatus(this.formText('The server returned an unexpected response. Check the record before submitting again.', '服务器返回格式异常，请核对记录后再决定是否重新提交。'), 'error');
+                    return;
+                }
+                if (response.data.message) {
+                    this.setStatus(this.$t('update.Error: _message_', { message: response.data.message }), 'error');
+                    return;
+                }
+                this.savedID = id;
+                if (this.entityType === 'part') clearPartSearchCache();
+                this.setStatus(this.formText('Saved. Reading the current record…', '已保存，正在回读当前记录…'));
+                await this.readSavedItem(id);
             } catch (error) {
-                console.error('Error submitting data:', error);
-                this.setStatus(this.$t('update.Failed to update the item'),
-                               'error');
+                if (!this.disposed && request === this.saveRequest && id === this.ID) this.setStatus(this.$t('update.Failed to update the item'), 'error');
             } finally {
-                this.isSubmitting = false;
+                if (!this.disposed && request === this.saveRequest && id === this.ID) this.isSubmitting = false;
             }
         }
     },
-    mounted() {
-        this.fetchItem();
-    },
+    mounted() { this.fetchItem(); },
+    beforeUnmount() { this.itemRequest++; this.readbackRequest++; this.saveRequest++; },
     watch: {
+        ID(newVal, oldVal) {
+            if (newVal === oldVal) return;
+            this.saveRequest++; this.readbackRequest++; this.isSubmitting = false; this.readbackLoading = false;
+            this.savedID = null; this.readbackItem = null; this.readbackError = ''; this.item = {};
+            if (this.metadataInput) this.metadataInput.values = {};
+            this.resetValidationState(); this.setStatus(''); this.fetchItem();
+        },
         '$i18n.locale'(newVal, oldVal) {
-            if (newVal === oldVal || !this.metadataInput)
-                return;
-            this.resetValidationState();
-            this.setStatus('');
-            this.fetchMetadataSpecs(true);
+            if (newVal === oldVal) return;
+            if (this.itemReady) this.fetchMetadataSpecs(true);
+            else this.fetchItem();
+            if (this.savedID) this.readSavedItem(this.savedID);
         }
     }
 };

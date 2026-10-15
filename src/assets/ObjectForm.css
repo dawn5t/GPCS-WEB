@@ -1,0 +1,40 @@
+/* Form-only scope: the catalog and detail surfaces keep their own layout. */
+.object-form-page { max-width: 1080px; margin: 0 auto; gap: 24px; }
+.object-form-page .form-layout, .object-form-page .object-form-fields { display: grid; gap: 20px; min-width: 0; }
+.object-form-page .object-form-fields { padding: 0; margin: 0; border: 0; }
+.object-form-page .form-section { width: 100%; min-width: 0; margin: 0; padding: 24px; border: 1px solid var(--color-border-soft); border-radius: 8px; background: #fff; box-shadow: none; }
+.object-form-page .form-stepHeader { gap: 12px; margin-bottom: 8px; }
+.object-form-page .form-stepIndex { width: 26px; height: 26px; flex: 0 0 26px; border: 1px solid var(--color-border-soft); border-radius: 50%; background: #fff; color: var(--color-text-primary); font-size: 12px; font-weight: 600; }
+.object-form-page h2 { font-size: 16px; margin: 0 0 12px; }
+.object-form-page p { line-height: 1.65; }
+.object-form-page .object-form-note p, .object-form-page .object-form-submit p { font-size: 14px; color: var(--color-text-secondary); margin: 0; }
+.object-form-page .object-form-feedback { display: grid; gap: 12px; border: 1px solid var(--color-border-soft); padding: 18px 24px; border-radius: 8px; background: #fff; }
+.object-form-page .object-form-feedback p { margin: 0; }
+.object-form-page .object-form-feedback button { margin-top: 10px; }
+.object-form-page .object-form-errors { margin: 0; padding-left: 20px; }
+.object-form-page .metadata-grid { gap: 20px; }
+.object-form-page .form-metadata-item { padding: 0; border: 0; border-radius: 0; background: #fff; box-shadow: none; }
+.object-form-page .form-metadata-item-invalid { box-shadow: none; }
+.object-form-page .form-field-label { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.object-form-page .form-requiredMark { color: var(--color-text-secondary); }
+.object-form-page .metadata-optionalGroup { border-radius: 6px; background: #fff; }
+.object-form-page .metadata-optionalGroup summary { font-size: 14px; font-weight: 600; }
+.object-form-page .metadata-longText { max-height: 18rem; font-size: 13px; }
+.object-form-page input:not([type="checkbox"]), .object-form-page select, .object-form-page textarea { width: 100%; border-radius: 5px; background-color: #fff; box-shadow: none; }
+.object-form-page input[type="file"] { padding: 10px; }
+.object-form-page .object-form-field-error { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--color-text-primary); }
+.object-form-page [aria-invalid="true"] { outline: 1px solid var(--color-text-secondary); outline-offset: 1px; }
+.object-form-page .form-fileCard, .object-form-page .form-templatePanel, .object-form-page .form-idBadge, .object-form-page .fileSelector-empty, .object-form-page .file-entry, .object-form-page .form-inlineAlert { background: #fff; border-color: var(--color-border-soft); box-shadow: none; color: var(--color-text-primary); }
+.object-form-page .form-templatePanel { border-left: 1px solid var(--color-border-soft); }
+.object-form-page .form-idBadge { font-family: var(--font-family-mono); font-weight: 500; border: 1px solid var(--color-border-soft); border-radius: 4px; }
+.object-form-page .edit-reference-item input { min-width: 0; }
+.object-form-page .list-editable .list-container { flex: 1; min-width: 0; }
+.object-form-page .list-editable li.selected { background: #f4f4f4; }
+.object-form-page .buttonGroup { justify-content: flex-end; padding: 0; margin: 0; }
+.object-form-page .buttonGroup button { min-width: 100px; }
+.object-form-page fieldset:disabled { opacity: .65; }
+@media (max-width: 640px) {
+ .object-form-page { gap: 16px; }
+ .object-form-page .form-section, .object-form-page .object-form-feedback { padding: 16px; }
+ .object-form-page .buttonGroup { flex-wrap: wrap; }
+}
