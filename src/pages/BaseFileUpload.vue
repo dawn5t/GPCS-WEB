@@ -143,6 +143,9 @@ export default {
         }
     },
     computed: {
+        acceptedSuffixes() {
+            return this.fileTypes.find(type => type.name === this.selectedFileType)?.acceptedSuffixes || [];
+        },
         defaultSuffixes() {
             for (let type of this.fileTypes)
             {

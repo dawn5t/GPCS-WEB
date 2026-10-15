@@ -2,6 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeFeatures, toDisplayRange, getFeatureSequence, complementSequence, reverseComplement, assignFeatureLanes, clipFeatureTracks } from '../src/utils/sequenceFeatures.js';
 
+test('partial, stale, incompatible versions and sequence hashes cannot be mapped or copied', () => {
+    const part = { sequence: 'ACGTACGT', featuresVersion: 1, sequenceSha256: 'current', featureCoordinateSystem: 'zero-based-half-open' };
+    for (const record of [
+        { status: 'partial' }, { status: 'stale' }, { sequenceSha256: 'old' },
+    ]) {
+        const [feature] = normalizeFeatures({ ...part, features: [{ start: 0, stop: 4, ...record }] });
+        assert.equal(feature.mappable, false);
+        assert.equal(getFeatureSequence(part.sequence, feature), null);
+    }
+    assert.equal(normalizeFeatures({ ...part, featuresVersion: 2, features: [{ start: 0, stop: 4 }] })[0].mappable, false);
+    assert.equal(normalizeFeatures({ ...part, features: [{ start: 0, stop: 4, status: 'imported', sequenceSha256: 'current' }] })[0].mappable, true);
+});
+
 test('an explicitly declared six-base feature keeps offsets and displays inclusive bases', () => {
     const raw = { id: 'rbs', label: 'RBS', start: 4, stop: 10, strand: 1, status: 'curated' };
     const [feature] = normalizeFeatures({ sequence: 'ACGTACGTACGT', featureCoordinateSystem: 'zero-based-half-open', features: [raw] });

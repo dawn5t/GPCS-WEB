@@ -8,6 +8,7 @@ import StatusNote from '@/components/StatusNote.vue';
 import StrengthSummary from '@/components/StrengthSummary.vue';
 import MeasurementSelector from '@/components/MeasurementSelector.vue';
 import SequenceFeatureViewer from '@/components/SequenceFeatureViewer.vue';
+import PartOriginalFiles from '@/components/PartOriginalFiles.vue';
 import { normalizeMeasurements, selectStrength } from '@/utils/partStrength.js';
 import { normalizeFeatures } from '@/utils/sequenceFeatures.js';
 import MeasureCollectionTooltip from '/src/components/MeasureCollectionTooltip.vue';
@@ -48,7 +49,7 @@ export default {
         PartPreview, 
         ReferenceList,
         PropertyExport,
-        PartRelationships
+        PartRelationships, PartOriginalFiles
     },
     props: {
         ID: String
@@ -258,6 +259,7 @@ export default {
         <SequenceFeatureViewer :sequence="part.sequence || ''" :features="sequenceFeatures"
             :insert-start="part.insertStart" :insert-stop="part.insertStop"
             :selected-feature-i-d="selectedFeatureID" @select-feature="selectedFeatureID = $event" />
+        <PartOriginalFiles :part-i-d="part.ID" :source-files="part.sourceFiles || []" />
     </section>
 
     <details class="gpcs-part-detail__more">

@@ -3,7 +3,7 @@ export function toDisplayRange({ start, stop }) {
     return { start: start + 1, end: stop, length: stop - start };
 }
 
-/** Modern features are a future adapter contract, not inferred from historical regions. */
+/** Features v1 carry explicit coordinates; historical regions remain unverified. */
 export function normalizeFeatures(part = {}) {
     part = part ?? {};
     const modern = Array.isArray(part.features);
@@ -27,7 +27,11 @@ export function normalizeFeatures(part = {}) {
         const supportedOrder = segments.every((segment, i) => i === 0 || segment.start >= segments[i - 1].stop);
         if (!supportedOrder) diagnostics.push('unsupported-compound-order');
         if (!validSequence) diagnostics.push('non-iupac-sequence');
-        const blockedStatus = ['unverified', 'invalid', 'stale'].includes(String(record.status ?? '').toLowerCase());
+        const unsupportedVersion = part.featuresVersion != null && part.featuresVersion !== 1;
+        const hashMismatch = !!(part.sequenceSha256 && record.sequenceSha256 && part.sequenceSha256 !== record.sequenceSha256);
+        if (unsupportedVersion) diagnostics.push('unsupported-feature-version');
+        if (hashMismatch) diagnostics.push('sequence-hash-mismatch');
+        const blockedStatus = unsupportedVersion || hashMismatch || ['unverified', 'invalid', 'stale', 'partial'].includes(String(record.status ?? '').toLowerCase());
         if (blockedStatus) diagnostics.push('source-status-unverified');
         let id = String(record.id ?? record.ID ?? `${modern ? 'feature' : 'region'}-${index}`);
         if (usedIDs.has(id)) {

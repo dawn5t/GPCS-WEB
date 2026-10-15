@@ -35,8 +35,12 @@ export default {
             this.$refs.fileInput.click();
         },
         inputFileChanged(event) {
-            for (let file of event.target.files)
-                this.files.push(file);
+            const suffixes = (this.suffix || '').split(',').map(value => value.trim().toLowerCase());
+            for (let file of event.target.files) {
+                if (suffixes.some(suffix => file.name.toLowerCase().endsWith(suffix)))
+                    this.files.push(file);
+            }
+            event.target.value = '';
             this.$emit('changed');
         },
         removeFile(index) {

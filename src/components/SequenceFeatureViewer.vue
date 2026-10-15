@@ -33,6 +33,7 @@ let copyGeneration = 0;
 const copy = computed(() => locale.value === 'zh' ? {
     whole: '复制完整序列', empty: '暂无序列', noFeatures: '暂无序列标注',
     unverified: '部分标注的坐标尚未确认，或暂不支持精确定位；可在标注列表查看原始记录。',
+    stale: '序列已修改，原有标注已失效。旧记录保留在标注列表中，重新核验前不会显示在图谱上。',
     window: '显示位置', total: '序列长度', previous: '上一段', next: '下一段', jump: '跳转到碱基', go: '跳转',
     invalidJump: '请输入序列范围内的整数位置（从 1 开始）。', annotations: '标注列表', unnamed: '未命名标注',
     verified: '可定位', raw: '原始坐标', unmapped: '未定位', unknown: '方向未知',
@@ -43,6 +44,7 @@ const copy = computed(() => locale.value === 'zh' ? {
 } : {
     whole: 'Copy full sequence', empty: 'No sequence available', noFeatures: 'No sequence annotations',
     unverified: 'Some annotations have unverified coordinates or cannot be mapped exactly. Their raw records are available in the annotation list.',
+    stale: 'The sequence has changed and previous annotations are stale. Original records remain in the list and are not mapped until reviewed.',
     window: 'Showing positions', total: 'Sequence length', previous: 'Previous window', next: 'Next window', jump: 'Jump to base', go: 'Go',
     invalidJump: 'Enter an integer position within the sequence, starting at 1.', annotations: 'Annotation list', unnamed: 'Unnamed annotation',
     verified: 'Mapped', raw: 'Raw coordinates', unmapped: 'Not mapped', unknown: 'Unknown strand',
@@ -60,6 +62,7 @@ const selectedColor = computed(() => featureColor(selectedFeature.value?.type));
 const windowStop = computed(() => Math.min(props.sequence.length, windowStart.value + WINDOW_SIZE));
 const validDNA = computed(() => /^[ACGTRYSWKMBDHVN]+$/i.test(props.sequence));
 const hasUnmapped = computed(() => props.features.some(feature => !feature.mappable));
+const hasStale = computed(() => props.features.some(feature => feature.sourceStatus === 'stale'));
 const insertRange = computed(() => ({ start: props.insertStart ?? 0, stop: props.insertStop ?? props.sequence.length }));
 const hasInsert = computed(() => (props.insertStart !== undefined || props.insertStop !== undefined)
     && Number.isSafeInteger(insertRange.value.start) && Number.isSafeInteger(insertRange.value.stop)
@@ -203,7 +206,8 @@ onBeforeUnmount(() => { disposed = true; observer?.disconnect(); copyGeneration 
         <p v-if="!sequence.length" class="sequence-viewer__note">{{ copy.empty }}</p>
         <template v-else>
             <p class="sequence-viewer__note">{{ validDNA ? copy.hint : copy.rawHint }} <span v-if="hasInsert">{{ copy.inserted }}</span></p>
-            <p v-if="hasUnmapped" class="sequence-viewer__note sequence-viewer__unmapped">{{ copy.unverified }}</p>
+            <p v-if="hasStale" class="sequence-viewer__note sequence-viewer__unmapped">{{ copy.stale }}</p>
+            <p v-else-if="hasUnmapped" class="sequence-viewer__note sequence-viewer__unmapped">{{ copy.unverified }}</p>
             <p v-if="!features.length" class="sequence-viewer__note sequence-viewer__empty-features">{{ copy.noFeatures }}</p>
             <ul v-if="featureTypes.length" class="sequence-feature-legend" :aria-label="copy.legend">
                 <li v-for="type in featureTypes" :key="type"><span :style="{ backgroundColor: featureColor(type) }" aria-hidden="true"></span>{{ type === 'other' ? copy.other : type }}</li>

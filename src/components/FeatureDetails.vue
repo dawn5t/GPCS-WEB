@@ -17,6 +17,8 @@ const copy = computed(() => locale.value === 'zh' ? {
     unknownNote: '方向未知，仅可复制参考方向序列。',
     diagnostics: {
         'source-status-unverified': '原始记录标记为未确认、无效或已过期，暂不进行精确定位或片段复制。',
+        'unsupported-feature-version': '暂不支持此标注格式版本。',
+        'sequence-hash-mismatch': '此标注对应的序列与当前序列不同，暂不进行定位或片段复制。',
         'coordinate-system-unverified': '数据未声明坐标约定，仅展示原始记录；不进行精确定位或片段复制。',
         'invalid-range': '坐标必须是序列范围内的整数，且终点大于起点。',
         'unsupported-compound-order': '分段重叠或顺序不明确，暂不进行精确定位或片段复制。',
@@ -34,6 +36,8 @@ const copy = computed(() => locale.value === 'zh' ? {
     unknownNote: 'Strand is unknown. Only reference-direction copying is available.',
     diagnostics: {
         'source-status-unverified': 'The source marks this record unverified, invalid or stale. Exact mapping and fragment copying are unavailable.',
+        'unsupported-feature-version': 'This annotation format version is not supported.',
+        'sequence-hash-mismatch': 'This annotation belongs to a different sequence. Mapping and fragment copying are unavailable.',
         'coordinate-system-unverified': 'No coordinate convention was declared. Raw records are shown without exact mapping or fragment copying.',
         'invalid-range': 'Coordinates must be integers within the sequence, with the end greater than the start.',
         'unsupported-compound-order': 'Segments overlap or their order is ambiguous. Exact mapping and fragment copying are unavailable.',

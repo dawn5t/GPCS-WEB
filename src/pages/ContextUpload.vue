@@ -26,7 +26,7 @@
                 <span class="form-stepIndex">2</span>
                 <h3>{{ $t('upload.Select the file(s) to upload') }}</h3>
             </div>
-            <FileUploader ref="fileUploader" 
+            <FileUploader ref="fileUploader" :key="selectedFileType" :acceptedSuffixes="acceptedSuffixes"
                 :fileSuffixes="defaultSuffixes" 
                 :multipleFiles="includeMultipleFiles" 
                 :templates="fileTemplates" 
