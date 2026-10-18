@@ -1,5 +1,3 @@
-import JSZip from 'jszip';
-
 const UTF8_BOM = '\uFEFF';
 
 const LIMITATIONS = [
@@ -333,6 +331,7 @@ export async function createExportArchive(snapshot, {
     scope,
     relationshipCoverage,
   });
+  const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
   for (const [name, content] of files)
     zip.file(name, content);

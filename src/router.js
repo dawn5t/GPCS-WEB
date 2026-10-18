@@ -2,29 +2,29 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { waitForCatalogReady } from './utils/catalogNavigation.js'
 
 import HomeView from './pages/HomeView.vue'
-import ContextView from './pages/ContextView.vue'
-import ExperimentView from './pages/ExperimentView.vue'
-import MethodView from './pages/MethodView.vue'
-import PartView from './pages/PartView.vue'
-import AdvancedSearchView from './pages/AdvancedSearchView.vue'
-import DataExport from './pages/DataExport.vue'
+const ContextView = () => import('./pages/ContextView.vue')
+const ExperimentView = () => import('./pages/ExperimentView.vue')
+const MethodView = () => import('./pages/MethodView.vue')
+const PartView = () => import('./pages/PartView.vue')
+const AdvancedSearchView = () => import('./pages/AdvancedSearchView.vue')
+const DataExport = () => import('./pages/DataExport.vue')
 
-import ContextDetail from './pages/ContextDetail.vue'
-import ExperimentDetail from './pages/ExperimentDetail.vue'
-import MethodDetail from './pages/MethodDetail.vue'
-import PartDetail from './pages/PartDetail.vue'
+const ContextDetail = () => import('./pages/ContextDetail.vue')
+const ExperimentDetail = () => import('./pages/ExperimentDetail.vue')
+const MethodDetail = () => import('./pages/MethodDetail.vue')
+const PartDetail = () => import('./pages/PartDetail.vue')
 
-import ContextUpload from './pages/ContextUpload.vue'
-import ExperimentUpload from './pages/ExperimentUpload.vue'
-import MethodUpload from './pages/MethodUpload.vue'
-import PartUpload from './pages/PartUpload.vue'
+const ContextUpload = () => import('./pages/ContextUpload.vue')
+const ExperimentUpload = () => import('./pages/ExperimentUpload.vue')
+const MethodUpload = () => import('./pages/MethodUpload.vue')
+const PartUpload = () => import('./pages/PartUpload.vue')
 
-import ContextUpdate from './pages/ContextUpdate.vue'
-import ExperimentUpdate from './pages/ExperimentUpdate.vue'
-import MethodUpdate from './pages/MethodUpdate.vue'
-import PartUpdate from './pages/PartUpdate.vue'
+const ContextUpdate = () => import('./pages/ContextUpdate.vue')
+const ExperimentUpdate = () => import('./pages/ExperimentUpdate.vue')
+const MethodUpdate = () => import('./pages/MethodUpdate.vue')
+const PartUpdate = () => import('./pages/PartUpdate.vue')
 
-import PartCalibration from './pages/PartCalibration.vue'
+const PartCalibration = () => import('./pages/PartCalibration.vue')
 
 const routes = [
   { path: '/', component: HomeView },
