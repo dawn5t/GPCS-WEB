@@ -1,238 +1,131 @@
 .export-page {
   display: grid;
-  gap: var(--space-4);
+  gap: 24px;
   width: 100%;
+  min-width: 0;
 }
 
-.export-hero,
+.export-page .gpcs-page-header { margin-bottom: 0; }
+
 .export-panel {
   display: grid;
-  gap: var(--space-3);
-  padding: var(--space-5);
+  gap: 20px;
+  min-width: 0;
+  padding: 24px;
   border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: var(--shadow-card);
+  border-radius: 8px;
+  background: #fff;
 }
 
-.export-hero {
-  border-color: rgba(191, 208, 195, 0.9);
-  background:
-    radial-gradient(circle at top right, rgba(229, 241, 248, 0.78), transparent 28%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(243, 248, 244, 0.98) 100%);
-}
-
-.export-eyebrow,
-.export-statusLabel {
-  color: var(--color-brand-default);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.export-hero h2 {
-  font-size: clamp(1.7rem, 4vw, 2.45rem);
-  font-weight: 800;
-  line-height: 1.08;
-}
-
-.export-summary,
-.export-panel p,
-.export-downloadRow span {
-  color: var(--color-text-secondary);
-}
+.export-panel h2 { font-size: 1.125rem; font-weight: 600; }
+.export-panel h3 { font-size: 1rem; font-weight: 600; }
+.export-panel h4 { font-size: .9375rem; font-weight: 600; }
+.export-panel p, .export-downloadRow span { color: var(--color-text-secondary); }
+.export-panel :is(p, li, h2, h3, h4, span, a, button) { overflow-wrap: anywhere; }
 
 .export-limitations {
   display: grid;
-  gap: var(--space-2);
-  padding-left: var(--space-5);
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
   list-style: disc;
   color: var(--color-text-secondary);
 }
 
-.export-limitations li {
-  padding-left: var(--space-1);
-}
-
-.export-actions,
-.export-downloadRow,
-.export-statusHeader {
+.export-actions, .export-downloadRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: 12px;
 }
 
-.export-actions button,
-.export-downloadRow .button-upload {
+.export-actions button, .export-downloadRow a {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
   width: auto;
+  max-width: 100%;
+  min-height: 44px;
   margin: 0;
-  padding: 0.75rem 1.15rem;
-  font-weight: 700;
+  padding: 10px 16px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--color-text-primary);
+  font-size: .9375rem;
+  font-weight: 500;
+  text-align: center;
+  line-height: 1.5;
+  white-space: normal;
+  text-decoration: none;
 }
 
-.export-actions button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.export-primaryButton {
+.export-actions button:disabled { cursor: not-allowed; opacity: .55; }
+.export-page .export-primaryButton {
   border-color: var(--color-brand-default);
   background: var(--color-brand-default);
   color: var(--color-text-inverse);
 }
-
-.export-primaryButton:hover:not(:disabled) {
+.export-page .export-primaryButton:hover:not(:disabled) {
+  border-color: var(--color-brand-hover);
   background: var(--color-brand-hover);
   color: var(--color-text-inverse);
 }
-
-.export-statusHeader {
-  justify-content: space-between;
+.export-page :is(button, a):focus-visible {
+  outline: 2px solid var(--color-brand-default);
+  outline-offset: 3px;
+  box-shadow: none;
 }
-
-.export-statusBadge {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.2rem;
-  padding: 0.35rem 0.8rem;
-  border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-pill);
-  font-weight: 700;
-}
-
-.export-status-info {
-  background: var(--color-bg-subtle);
-  color: var(--color-text-secondary);
-}
-
-.export-status-success {
-  border-color: rgba(47, 143, 98, 0.26);
-  background: rgba(217, 239, 225, 0.92);
-  color: var(--color-brand-hover);
-}
-
-.export-status-warning {
-  border-color: rgba(160, 112, 32, 0.28);
-  background: var(--color-warning-soft);
-  color: #7a4e12;
-}
-
-.export-status-error {
-  border-color: rgba(203, 78, 61, 0.25);
-  background: rgba(253, 231, 228, 0.96);
-  color: #97382b;
-}
-
-.export-progressBlock {
-  display: grid;
-  gap: var(--space-2);
-}
-
+.export-statusLabel { margin-bottom: 4px; font-size: .8125rem; }
+.export-progressBlock { display: grid; gap: 8px; min-width: 0; }
 .export-progressBlock progress {
   width: 100%;
-  height: 0.85rem;
+  height: 12px;
   accent-color: var(--color-brand-default);
 }
-
+.export-progressBlock label { color: var(--color-text-primary); }
+.export-progressBlock p { font-size: .875rem; }
 .export-countGrid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-3);
+  border-top: 1px solid var(--color-border-soft);
+  border-bottom: 1px solid var(--color-border-soft);
+  gap: 16px;
+  padding: 16px 0;
 }
-
-.export-countCard {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-md);
-  background: rgba(246, 250, 247, 0.86);
-}
-
-.export-countCard span {
-  color: var(--color-text-secondary);
-  font-size: 0.88rem;
-}
-
-.export-countCard strong {
-  color: var(--color-text-primary);
-  font-size: 1.45rem;
-}
-
-.export-notice {
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--color-border-soft);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-subtle);
-}
-
-.export-notice-success {
-  border-color: rgba(47, 143, 98, 0.26);
-  background: rgba(217, 239, 225, 0.92);
-  color: var(--color-brand-hover);
-}
-
-.export-notice-warning {
-  border-color: rgba(160, 112, 32, 0.28);
-  background: var(--color-warning-soft);
-  color: #7a4e12;
-}
-
-.export-notice-error {
-  border-color: rgba(203, 78, 61, 0.25);
-  background: rgba(253, 231, 228, 0.96);
-  color: #97382b;
-}
-
-.export-failures {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.export-failureGroup {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid rgba(160, 112, 32, 0.24);
-  border-radius: var(--radius-md);
-  background: rgba(255, 249, 235, 0.7);
-}
-
+.export-countCard { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.export-countCard span { color: var(--color-text-secondary); font-size: .875rem; }
+.export-countCard strong { color: var(--color-text-primary); font-size: 1.375rem; font-weight: 600; }
+.export-notice { color: var(--color-text-primary); overflow-wrap: anywhere; }
+.export-failures { display: grid; gap: 16px; min-width: 0; }
+.export-failureGroup { display: grid; gap: 8px; min-width: 0; }
 .export-failureGroup ul {
   display: grid;
-  gap: var(--space-1);
-  padding-left: var(--space-5);
+  gap: 4px;
+  padding-left: 20px;
+  margin: 0;
   list-style: disc;
   color: var(--color-text-secondary);
 }
-
-.export-downloadRow {
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--color-border-soft);
+.export-downloadRow { padding-top: 20px; border-top: 1px solid var(--color-border-soft); }
+.export-downloadRow span { min-width: 0; font-family: var(--font-family-mono); font-size: .8125rem; }
+.export-liveStatus {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
-
-@media (max-width: 900px) {
-  .export-countGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 720px) {
-  .export-hero,
-  .export-panel {
-    padding: var(--space-4);
-  }
-
-  .export-countGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .export-actions button,
-  .export-downloadRow,
-  .export-downloadRow .button-upload {
-    width: 100%;
-  }
+  .export-panel { padding: 20px; }
+  .export-countGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .export-panel { padding: 16px; }
+  .export-actions { align-items: stretch; }
+  .export-actions button, .export-downloadRow a { width: 100%; }
 }

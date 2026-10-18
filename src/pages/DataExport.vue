@@ -1,5 +1,6 @@
 <script>
 import axios from 'axios';
+import PageHeader from '@/components/PageHeader.vue';
 
 import '@/assets/DataExport.css';
 import { collectGpcsExport } from '@/utils/gpcsDataExport.js';
@@ -14,6 +15,7 @@ const EMPTY_COUNTS = Object.freeze({
 });
 
 export default {
+    components: { PageHeader },
     data() {
         return {
             state: 'idle',
@@ -27,11 +29,40 @@ export default {
             result: null,
             errorMessage: '',
             controller: null,
+            runGeneration: 0,
+            disposed: false,
+            cancelledPackaging: false,
             downloadUrl: '',
             downloadFileName: '',
         };
     },
     computed: {
+        copy() {
+            return this.$i18n.locale.startsWith('zh') ? {
+                scope: '只读导出，仅在点击“开始导出”后读取数据，不会修改数据库。',
+                originals: '原始上传文件不在此 ZIP 中；如详情页提供原文件下载，可在那里单独下载。',
+                retry: '重新导出',
+                incomplete: '数据不完整，可下载',
+                downloadIncomplete: '下载不完整的 ZIP',
+                packaging: '取消后将丢弃打包结果；已开始的 ZIP 压缩可能仍会在后台完成。',
+                discarded: '已取消下载。后台压缩可能仍在完成，其结果将被丢弃。',
+            } : {
+                scope: 'Read-only export. Data is collected only after you select Start export; the database is not changed.',
+                originals: 'Uploaded originals are excluded from this ZIP. Download them separately from detail pages where available.',
+                retry: 'Export again',
+                incomplete: 'Incomplete data, available to download',
+                downloadIncomplete: 'Download incomplete ZIP',
+                packaging: 'Cancelling discards the result. ZIP compression already in progress may continue in the background.',
+                discarded: 'Download cancelled. Background compression may still finish; its result will be discarded.',
+            };
+        },
+        startLabel() {
+            return ['failed', 'cancelled', 'ready', 'ready-incomplete'].includes(this.state)
+                ? this.copy.retry : this.$t('dataExport.Start');
+        },
+        downloadLabel() {
+            return this.state === 'ready-incomplete' ? this.copy.downloadIncomplete : this.$t('dataExport.Download');
+        },
         isRunning() {
             return this.state === 'collecting' || this.state === 'packaging';
         },
@@ -45,6 +76,7 @@ export default {
             return Math.min(this.progress.completed, this.progressMax);
         },
         stateLabel() {
+            if (this.state === 'ready-incomplete') return this.copy.incomplete;
             return this.$t(`dataExport.states.${this.state}`);
         },
         progressLabel() {
@@ -72,22 +104,19 @@ export default {
                 .filter(([, failures]) => failures.length > 0)
                 .map(([name, failures]) => ({ name, failures }));
         },
-        statusClass() {
-            if (this.state === 'ready')
-                return 'export-status-success';
-            if (this.state === 'ready-incomplete')
-                return 'export-status-warning';
-            if (this.state === 'failed')
-                return 'export-status-error';
-            return 'export-status-info';
-        },
     },
     beforeUnmount() {
-        if (this.isRunning)
-            this.controller?.abort();
+        this.disposed = true;
+        this.invalidateRun();
         this.clearDownload();
     },
     methods: {
+        invalidateRun() {
+            // JSZip cannot be aborted: invalidate every callback before aborting collection.
+            this.runGeneration++;
+            this.controller?.abort();
+            this.controller = null;
+        },
         clearDownload() {
             if (this.downloadUrl)
                 URL.revokeObjectURL(this.downloadUrl);
@@ -98,6 +127,7 @@ export default {
             this.clearDownload();
             this.result = null;
             this.errorMessage = '';
+            this.cancelledPackaging = false;
             this.counts = { ...EMPTY_COUNTS };
             this.progress = {
                 stage: '',
@@ -128,18 +158,24 @@ export default {
             };
         },
         async startExport() {
-            if (this.isRunning)
+            if (this.isRunning || this.disposed)
                 return;
+            const generation = ++this.runGeneration;
             this.resetRun();
             this.state = 'collecting';
-            this.controller = new AbortController();
+            const controller = new AbortController();
+            this.controller = controller;
+            const isCurrent = () => !this.disposed && generation === this.runGeneration;
 
             try {
                 const snapshot = await collectGpcsExport({
                     client: axios,
-                    signal: this.controller.signal,
-                    onProgress: progress => this.updateCollectionProgress(progress),
+                    signal: controller.signal,
+                    onProgress: progress => {
+                        if (isCurrent() && this.state === 'collecting') this.updateCollectionProgress(progress);
+                    },
                 });
+                if (!isCurrent()) return;
                 this.counts = {
                     experiments: snapshot.experiments.length,
                     records: snapshot.records.length,
@@ -156,6 +192,7 @@ export default {
                 };
                 const archive = await createExportArchive(snapshot, {
                     onProgress: percent => {
+                        if (!isCurrent() || this.state !== 'packaging') return;
                         this.progress = {
                             stage: 'packaging',
                             completed: percent,
@@ -164,8 +201,7 @@ export default {
                         };
                     },
                 });
-                if (this.controller.signal.aborted)
-                    throw Object.assign(new Error('Export cancelled'), { name: 'AbortError' });
+                if (!isCurrent()) return;
 
                 this.result = archive;
                 this.setFinalCounts(archive.manifest);
@@ -175,6 +211,7 @@ export default {
                     ? 'ready'
                     : 'ready-incomplete';
             } catch (error) {
+                if (!isCurrent()) return;
                 if (error?.name === 'AbortError') {
                     this.state = 'cancelled';
                     this.errorMessage = '';
@@ -184,11 +221,16 @@ export default {
                     this.errorMessage = error?.message || String(error);
                 }
             } finally {
-                this.controller = null;
+                if (isCurrent()) this.controller = null;
             }
         },
         cancelExport() {
-            this.controller?.abort();
+            if (!this.isRunning) return;
+            this.cancelledPackaging = this.state === 'packaging';
+            this.invalidateRun();
+            this.clearDownload();
+            this.state = 'cancelled';
+            this.errorMessage = '';
         },
         failureLabel(name) {
             const key = `dataExport.failureGroups.${name}`;
@@ -200,43 +242,39 @@ export default {
 
 <template>
 <div class="export-page">
-    <section class="export-hero">
-        <p class="export-eyebrow">{{ $t('navigation.Data export') }}</p>
-        <h2>{{ $t('dataExport.Title') }}</h2>
-        <p class="export-summary">{{ $t('dataExport.Summary') }}</p>
-    </section>
+    <PageHeader :title="$t('dataExport.Title')" :eyebrow="$t('navigation.Data export')" :description="$t('dataExport.Summary')" />
 
     <section class="export-panel">
-        <h3>{{ $t('dataExport.Scope title') }}</h3>
+        <h2>{{ $t('dataExport.Scope title') }}</h2>
+        <p>{{ copy.scope }}</p>
         <ul class="export-limitations">
-            <li>{{ $t('dataExport.Limitation original files') }}</li>
+            <li>{{ copy.originals }}</li>
             <li>{{ $t('dataExport.Limitation plasmid reconstruction') }}</li>
             <li>{{ $t('dataExport.Limitation page lifetime') }}</li>
         </ul>
         <div class="export-actions">
-            <button class="export-primaryButton" :disabled="isRunning" @click="startExport">
-                {{ $t('dataExport.Start') }}
+            <button type="button" class="export-primaryButton" :disabled="isRunning" @click="startExport">
+                {{ startLabel }}
             </button>
-            <button v-if="isRunning" @click="cancelExport">
+            <button v-if="isRunning" type="button" @click="cancelExport">
                 {{ $t('dataExport.Cancel') }}
             </button>
         </div>
     </section>
 
-    <section v-if="showProgress" class="export-panel" aria-live="polite">
+    <p class="export-liveStatus" role="status" aria-live="polite" aria-atomic="true">{{ stateLabel }}</p>
+    <section v-if="showProgress" class="export-panel" aria-labelledby="export-status-title">
         <div class="export-statusHeader">
             <div>
                 <p class="export-statusLabel">{{ $t('dataExport.Status') }}</p>
-                <h3>{{ stateLabel }}</h3>
+                <h2 id="export-status-title">{{ stateLabel }}</h2>
             </div>
-            <span class="export-statusBadge" :class="statusClass">
-                {{ stateLabel }}
-            </span>
         </div>
 
         <div v-if="isRunning" class="export-progressBlock">
-            <progress :value="progressValue" :max="progressMax"></progress>
-            <p>{{ progressLabel }}</p>
+            <label for="export-progress">{{ progressLabel }}</label>
+            <progress id="export-progress" :value="progressValue" :max="progressMax"></progress>
+            <p v-if="state === 'packaging'">{{ copy.packaging }}</p>
         </div>
 
         <div class="export-countGrid">
@@ -262,16 +300,16 @@ export default {
             </div>
         </div>
 
-        <div v-if="state === 'ready'" class="export-notice export-notice-success">
+        <div v-if="state === 'ready'" class="export-notice">
             {{ $t('dataExport.Complete message') }}
         </div>
-        <div v-else-if="state === 'ready-incomplete'" class="export-notice export-notice-warning">
+        <div v-else-if="state === 'ready-incomplete'" class="export-notice">
             {{ $t('dataExport.Incomplete message') }}
         </div>
         <div v-else-if="state === 'cancelled'" class="export-notice">
-            {{ $t('dataExport.Cancelled message') }}
+            {{ cancelledPackaging ? copy.discarded : $t('dataExport.Cancelled message') }}
         </div>
-        <div v-else-if="state === 'failed'" class="export-notice export-notice-error">
+        <div v-else-if="state === 'failed'" class="export-notice" role="alert">
             {{ $t('dataExport.Failed message', { message: errorMessage }) }}
         </div>
 
@@ -288,8 +326,8 @@ export default {
         </div>
 
         <div v-if="downloadUrl" class="export-downloadRow">
-            <a class="button-upload" :href="downloadUrl" :download="downloadFileName">
-                {{ $t('dataExport.Download') }}
+            <a class="export-primaryButton" :href="downloadUrl" :download="downloadFileName">
+                {{ downloadLabel }}
             </a>
             <span>{{ downloadFileName }}</span>
         </div>
