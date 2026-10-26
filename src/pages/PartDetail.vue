@@ -83,7 +83,7 @@ export default {
             return selectStrength({ measurements: this.measurements, displayDefault: this.part.strengthDisplayDefault });
         },
         canRestoreDefaultStrength() {
-            return this.strengthSelection !== null && this.defaultStrengthResult.reason === 'display-default';
+            return this.strengthSelection !== null && ['display-default', 'first-valid-default'].includes(this.defaultStrengthResult.reason);
         },
         appliedStrengthSelection() {
             return this.strengthSelection ?? (this.strengthResult.measurement

@@ -32,7 +32,11 @@ const draftID = ref(null)
 const hostKey = (measurement) => JSON.stringify(measurement.strain ?? null)
 const hosts = computed(() => [...new Map(props.measurements.map((measurement) => [hostKey(measurement), measurement.strain])).entries()])
 const options = computed(() => props.measurements.filter((measurement) => hostKey(measurement) === draftHost.value))
-const draftResult = computed(() => selectStrength({ measurements: props.measurements, selection: draftID.value === null ? null : { measurementID: draftID.value }, profile: props.profile }))
+// A cleared draft requires a new choice; page-level defaults must not submit
+// a measurement from another host while the user is changing conditions.
+const draftResult = computed(() => draftID.value === null
+  ? { state: 'missing', measurement: null, reason: 'selection-required' }
+  : selectStrength({ measurements: props.measurements, selection: { measurementID: draftID.value }, profile: props.profile }))
 
 function restoreApplied() {
   const applied = selectStrength({ measurements: props.measurements, selection: props.selection, profile: props.profile })

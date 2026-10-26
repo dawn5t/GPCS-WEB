@@ -51,8 +51,8 @@ export function normalizeMeasurements(part) {
   })
 }
 
-/** Display defaults come from the versioned detail response. They select an
- * existing measurement; they never certify a scientific standard. */
+/** Explicit choices and configured defaults take precedence. Otherwise show
+ * the first valid measurement in the existing order, without certifying it. */
 export function selectStrength({ measurements = [], selection = null, displayDefault = null, profile: _profile } = {}) {
   const records = Array.isArray(measurements) ? measurements : []
   const matches = selection ? records.filter((measurement) => measurement.id === selection.measurementID) : []
@@ -61,6 +61,9 @@ export function selectStrength({ measurements = [], selection = null, displayDef
   if (match?.valid) return { state: 'selected', measurement: match, isStandard: false, reason: 'explicit-selection' }
   if (match) return { state: 'missing', measurement: null, isStandard: false, reason: 'invalid-value' }
   if (selection && !match) return { state: 'missing', measurement: null, isStandard: false, reason: 'stale-selection' }
+  if (displayDefault != null && displayDefault.version !== 1) {
+    return { state: 'missing', measurement: null, isStandard: false, reason: 'default-unavailable' }
+  }
   if (!selection && displayDefault?.version === 1) {
     if (displayDefault.status === 'selected') {
       const defaults = typeof displayDefault.measurementID === 'string'
@@ -72,8 +75,7 @@ export function selectStrength({ measurements = [], selection = null, displayDef
     if (displayDefault.status === 'ambiguous') return { state: 'ambiguous', measurement: null, isStandard: false, reason: 'default-ambiguous' }
     if (['missing', 'invalid'].includes(displayDefault.status)) return { state: 'missing', measurement: null, isStandard: false, reason: 'default-unavailable' }
   }
-  if (!selection && records.filter((measurement) => measurement.valid).length > 1) {
-    return { state: 'ambiguous', measurement: null, isStandard: false, reason: 'multiple-measurements' }
-  }
-  return { state: 'missing', measurement: null, isStandard: false, reason: records.some((measurement) => measurement.valid) ? 'selection-required' : 'no-valid-measurements' }
+  const firstValid = records.find(measurement => measurement.valid)
+  if (firstValid) return { state: 'selected', measurement: firstValid, isStandard: false, reason: 'first-valid-default' }
+  return { state: 'missing', measurement: null, isStandard: false, reason: 'no-valid-measurements' }
 }

@@ -31,23 +31,23 @@ test('legacy measurements preserve every condition and missing method without fa
   assert.equal(measurement.raw, raw)
 })
 
-test('explicit selection keeps numeric zero and never silently chooses a first record', () => {
+test('first valid default and explicit selection both keep numeric zero', () => {
   const measurements = normalizeMeasurements(part(record(0)))
-  assert.equal(selectStrength({ measurements }).state, 'missing')
+  assert.equal(selectStrength({ measurements }).measurement.value, 0)
   const result = selectStrength({ measurements, selection: { measurementID: measurements[0].id } })
   assert.equal(result.state, 'selected')
   assert.equal(result.measurement.value, 0)
   assert.equal(result.isStandard, false)
 })
 
-test('same conditions with different reference parts or units remain separate ambiguous measurements', () => {
+test('default display does not merge measurements with different references or units', () => {
   const measurements = normalizeMeasurements(part(
     record(0.1302),
     record(0.2, { referenceID: 29 }),
     record(0.3, { measure: { name: 'strength', value: 0.3, unit: 'RRU' } }),
   ))
   assert.equal(new Set(measurements.map((entry) => entry.id)).size, 3)
-  assert.equal(selectStrength({ measurements }).state, 'ambiguous')
+  assert.equal(selectStrength({ measurements }).measurement, measurements[0])
   const result = selectStrength({ measurements, selection: { measurementID: measurements[2].id } })
   assert.equal(result.measurement.unit, 'RRU')
   assert.equal(result.measurement.referenceID, 28)
@@ -61,7 +61,7 @@ test('identical measurements from distinct supplied provenance remain distinguis
   assert.deepEqual(measurements[1].provenance, second)
   assert.equal(measurements[2].provenance, undefined)
   assert.notEqual(measurements[0].id, measurements[1].id)
-  assert.equal(selectStrength({ measurements }).state, 'ambiguous')
+  assert.equal(selectStrength({ measurements }).measurement, measurements[0])
   const result = selectStrength({ measurements, selection: { measurementID: measurements[1].id } })
   assert.deepEqual(result.measurement.provenance, second)
   assert.equal(result.measurement.referenceID, 28)
@@ -94,10 +94,11 @@ test('duplicate backend IDs cannot silently select one measurement', () => {
   assert.equal(selectStrength({ measurements, selection: { measurementID: measurements[0].id } }).state, 'ambiguous')
 })
 
-test('unvalidated defaults and profile claims never select or mark a record standard', () => {
+test('unvalidated profile claims cannot override the first valid default or certify a standard', () => {
   const measurements = normalizeMeasurements(part(record()))
   for (const profile of [null, {}, { default: true }, { approved: true, measurementID: measurements[0].id }]) {
-    assert.equal(selectStrength({ measurements, profile }).state, 'missing')
+    assert.equal(selectStrength({ measurements, profile }).reason, 'first-valid-default')
+    assert.equal(selectStrength({ measurements, profile }).isStandard, false)
     assert.equal(selectStrength({ measurements, profile, selection: { measurementID: measurements[0].id } }).isStandard, false)
   }
   assert.equal(selectStrength({ measurements: [] }).reason, 'no-valid-measurements')
@@ -122,7 +123,7 @@ test('BCD8 fixture keeps its five values, units, hosts and times distinct', () =
     record(0.0669, { measure: { value: 0.0669, unit: 'RRU' }, environment: [{ name: 'strain', value: 'E. coli DH10B' }, { name: 'medium', value: 'M9(Gly)' }, { name: 'time', value: 5, unit: 'h' }] }),
   ))
   assert.deepEqual(measurements.map(({ value, unit }) => [value, unit]), [[0.1302, 'RPU'], [0.0613, 'RRU'], [0.0596, 'RRU'], [0.3234, 'RRU'], [0.0669, 'RRU']])
-  assert.equal(selectStrength({ measurements }).state, 'ambiguous')
+  assert.equal(selectStrength({ measurements }).measurement, measurements[0])
   assert.equal(measurements[3].conditions[2].value, 17)
   assert.ok(measurements.every((entry) => entry.methodID === null && entry.referenceID === 28))
 })
@@ -158,4 +159,20 @@ test('unknown contracts, missing default targets and duplicate content never cho
   assert.notEqual(selectStrength({ measurements: normalizeMeasurements(part({ ...source, measurementIdentityScope: undefined })), displayDefault }).state, 'selected')
   assert.equal(selectStrength({ measurements, displayDefault: {version: 1, status: 'ambiguous'} }).reason, 'default-ambiguous')
   assert.equal(selectStrength({ measurements, displayDefault: {version: 1, status: 'missing'} }).reason, 'default-unavailable')
+})
+
+test('unconfigured defaults skip invalid values in existing order and restore after a manual choice', () => {
+  const measurements = normalizeMeasurements(part(
+    record(null), record(false), record('1'), record(NaN), record(Infinity), record(0), record(10),
+  ))
+  for (const displayDefault of [null, { version: 1, status: 'unconfigured' }]) {
+    const automatic = selectStrength({ measurements, displayDefault })
+    assert.equal(automatic.reason, 'first-valid-default')
+    assert.equal(automatic.measurement, measurements[5])
+    assert.equal(automatic.isStandard, false)
+    const manual = selectStrength({ measurements, displayDefault, selection: { measurementID: measurements[6].id } })
+    assert.equal(manual.measurement.value, 10)
+    assert.equal(selectStrength({ measurements, displayDefault, selection: null }).measurement, automatic.measurement)
+  }
+  assert.equal(selectStrength({ measurements: measurements.slice(0, 5) }).reason, 'no-valid-measurements')
 })

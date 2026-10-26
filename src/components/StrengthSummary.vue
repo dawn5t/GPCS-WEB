@@ -59,7 +59,7 @@ const hasProvenance = computed(() => provenance.value !== null && provenance.val
     <template v-if="selected">
       <p class="strength-summary__caption">{{ copy.title }}</p>
       <p class="strength-summary__value"><strong>{{ measurement.value }}</strong> <span>{{ display(measurement.unit) }}</span></p>
-      <p class="strength-summary__context">{{ isStandard ? copy.standard : reason === 'display-default' ? copy.displayDefault : copy.selected }}</p>
+      <p class="strength-summary__context">{{ isStandard ? copy.standard : ['display-default', 'first-valid-default'].includes(reason) ? copy.displayDefault : copy.selected }}</p>
       <dl class="strength-summary__details" :aria-label="copy.conditions">
         <div v-if="!measurement.conditions.some((entry) => entry?.name === 'strain')"><dt>{{ copy.strain }}</dt><dd>{{ copy.unavailable }}</dd></div>
         <div v-if="!measurement.conditions.some((entry) => entry?.name === 'medium')"><dt>{{ copy.medium }}</dt><dd>{{ copy.unavailable }}</dd></div>
