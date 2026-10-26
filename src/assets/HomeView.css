@@ -32,6 +32,6 @@
   .gpcs-home__query { min-width: 0; }
   .gpcs-home__form > button { min-width: 66px; }
   .gpcs-home__types { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
-  .gpcs-home__type .part-type-glyph { width: 112px; height: 62px; margin-bottom: 6px; }
+  .gpcs-home__type .part-type-glyph { width: 72px; height: 72px; margin-bottom: 6px; }
   .gpcs-home__collections { grid-template-columns: 1fr; gap: 24px; }
 }
