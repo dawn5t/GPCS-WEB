@@ -35,7 +35,7 @@ export function normalizeMeasurements(part) {
     return {
       id: backendID === null ? `snapshot:${snapshot}:${index}` : `measurement:${typeof backendID}:${backendID}`,
       backendID,
-      identityScope: backendID === null ? 'snapshot' : 'backend',
+      identityScope: backendID === null ? 'snapshot' : raw?.measurementIdentityScope === 'content' ? 'content' : 'backend',
       value,
       valid: typeof value === 'number' && Number.isFinite(value),
       unit: raw?.measure?.unit ?? '',
@@ -51,9 +51,9 @@ export function normalizeMeasurements(part) {
   })
 }
 
-/** Only an explicit record selection is supported. Profiles have no approved API
- * contract yet, so caller-supplied defaults never select or certify a record. */
-export function selectStrength({ measurements = [], selection = null, profile: _profile } = {}) {
+/** Display defaults come from the versioned detail response. They select an
+ * existing measurement; they never certify a scientific standard. */
+export function selectStrength({ measurements = [], selection = null, displayDefault = null, profile: _profile } = {}) {
   const records = Array.isArray(measurements) ? measurements : []
   const matches = selection ? records.filter((measurement) => measurement.id === selection.measurementID) : []
   if (matches.length > 1) return { state: 'ambiguous', measurement: null, isStandard: false, reason: 'duplicate-id' }
@@ -61,6 +61,17 @@ export function selectStrength({ measurements = [], selection = null, profile: _
   if (match?.valid) return { state: 'selected', measurement: match, isStandard: false, reason: 'explicit-selection' }
   if (match) return { state: 'missing', measurement: null, isStandard: false, reason: 'invalid-value' }
   if (selection && !match) return { state: 'missing', measurement: null, isStandard: false, reason: 'stale-selection' }
+  if (!selection && displayDefault?.version === 1) {
+    if (displayDefault.status === 'selected') {
+      const defaults = typeof displayDefault.measurementID === 'string'
+        ? records.filter(record => record.identityScope === 'content' && record.backendID === displayDefault.measurementID) : []
+      if (defaults.length > 1) return { state: 'ambiguous', measurement: null, isStandard: false, reason: 'default-ambiguous' }
+      if (defaults.length === 1 && defaults[0].valid) return { state: 'selected', measurement: defaults[0], isStandard: false, reason: 'display-default' }
+      return { state: 'missing', measurement: null, isStandard: false, reason: 'default-unavailable' }
+    }
+    if (displayDefault.status === 'ambiguous') return { state: 'ambiguous', measurement: null, isStandard: false, reason: 'default-ambiguous' }
+    if (['missing', 'invalid'].includes(displayDefault.status)) return { state: 'missing', measurement: null, isStandard: false, reason: 'default-unavailable' }
+  }
   if (!selection && records.filter((measurement) => measurement.valid).length > 1) {
     return { state: 'ambiguous', measurement: null, isStandard: false, reason: 'multiple-measurements' }
   }

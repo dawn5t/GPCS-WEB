@@ -126,3 +126,36 @@ test('BCD8 fixture keeps its five values, units, hosts and times distinct', () =
   assert.equal(measurements[3].conditions[2].value, 17)
   assert.ok(measurements.every((entry) => entry.methodID === null && entry.referenceID === 28))
 })
+
+test('a versioned server display default selects one content identity without certifying a standard', () => {
+  const measurements = normalizeMeasurements(part(
+    record(0, { measurementID: 'content-v1:zero', measurementIdentityScope: 'content' }),
+    record(0.0669, { measurementID: 'content-v1:other', measurementIdentityScope: 'content' }),
+  ))
+  const displayDefault = { version: 1, status: 'selected', ruleID: 'display-rule', measurementID: 'content-v1:zero' }
+  const result = selectStrength({ measurements, displayDefault })
+  assert.equal(result.state, 'selected')
+  assert.equal(result.reason, 'display-default')
+  assert.equal(result.measurement.value, 0)
+  assert.equal(result.measurement.identityScope, 'content')
+  assert.equal(result.isStandard, false)
+  assert.equal(selectStrength({ measurements, displayDefault, selection: { measurementID: measurements[1].id } }).measurement.value, 0.0669)
+  assert.equal(selectStrength({ measurements, displayDefault, selection: { measurementID: 'stale' } }).reason, 'stale-selection')
+})
+
+test('unknown contracts, missing default targets and duplicate content never choose a first result', () => {
+  const source = record(1, { measurementID: 'content-v1:one', measurementIdentityScope: 'content' })
+  const measurements = normalizeMeasurements(part(source))
+  for (const displayDefault of [
+    {}, { version: 2, status: 'selected', measurementID: 'content-v1:one' },
+    { version: '1', status: 'selected', measurementID: 'content-v1:one' },
+    { version: 1, status: 'invalid', measurementID: 'content-v1:one' },
+    { version: 1, status: 'selected', measurementID: 'missing' },
+    { version: 1, status: 'selected', measurementID: null },
+  ]) assert.notEqual(selectStrength({ measurements, displayDefault }).state, 'selected')
+  const displayDefault = { version: 1, status: 'selected', ruleID: 'r', measurementID: 'content-v1:one' }
+  assert.equal(selectStrength({ measurements: normalizeMeasurements(part(source, source)), displayDefault }).state, 'ambiguous')
+  assert.notEqual(selectStrength({ measurements: normalizeMeasurements(part({ ...source, measurementIdentityScope: undefined })), displayDefault }).state, 'selected')
+  assert.equal(selectStrength({ measurements, displayDefault: {version: 1, status: 'ambiguous'} }).reason, 'default-ambiguous')
+  assert.equal(selectStrength({ measurements, displayDefault: {version: 1, status: 'missing'} }).reason, 'default-unavailable')
+})

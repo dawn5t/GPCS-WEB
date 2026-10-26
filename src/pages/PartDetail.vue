@@ -76,7 +76,18 @@ export default {
                 ({ id: `part-${name}`, label: this.copy[name] }));
         },
         strengthResult() {
-            return selectStrength({ measurements: this.measurements, selection: this.strengthSelection });
+            return selectStrength({ measurements: this.measurements, selection: this.strengthSelection,
+                displayDefault: this.part.strengthDisplayDefault });
+        },
+        defaultStrengthResult() {
+            return selectStrength({ measurements: this.measurements, displayDefault: this.part.strengthDisplayDefault });
+        },
+        canRestoreDefaultStrength() {
+            return this.strengthSelection !== null && this.defaultStrengthResult.reason === 'display-default';
+        },
+        appliedStrengthSelection() {
+            return this.strengthSelection ?? (this.strengthResult.measurement
+                ? { measurementID: this.strengthResult.measurement.id } : null);
         },
         sequenceFeatures() { return normalizeFeatures(this.part); },
         currentProperties() {
@@ -158,6 +169,10 @@ export default {
             this.exportError = false;
             this.exportAttempt += 1;
             this.exportingCurrent = false;
+        },
+        restoreDefaultStrength() {
+            this.applyStrength(null);
+            this.$nextTick(() => document.querySelector('#part-strength .strength-summary__actions button')?.focus());
         },
         async exportCurrent() {
             if (this.exportingCurrent || !this.currentProperties.length) return;
@@ -246,10 +261,11 @@ export default {
     </PageHeader>
 
     <StrengthSummary id="part-strength" tabindex="-1" :state="strengthResult.state" :reason="strengthResult.reason" :measurement="strengthResult.measurement"
-        :is-standard="strengthResult.isStandard || false" @select="selectorOpen = true" @export-current="exportCurrent" />
+        :is-standard="strengthResult.isStandard || false" :can-restore-default="canRestoreDefaultStrength"
+        @select="selectorOpen = true" @restore-default="restoreDefaultStrength" @export-current="exportCurrent" />
     <p v-if="exportError" role="alert">{{ copy.exportError }}</p>
     <div hidden><PropertyExport ref="currentExport" :ID="part.ID" :properties="currentProperties" :urlPrefix="urlPrefix" /></div>
-    <MeasurementSelector :open="selectorOpen" :measurements="measurements" :selection="strengthSelection"
+    <MeasurementSelector :open="selectorOpen" :measurements="measurements" :selection="appliedStrengthSelection"
         @apply="applyStrength" @cancel="selectorOpen = false" />
 
     <SectionNav :items="sections" @select="focusSection" />
