@@ -37,7 +37,7 @@ export function normalizeMeasurements(part) {
       backendID,
       identityScope: backendID === null ? 'snapshot' : raw?.measurementIdentityScope === 'content' ? 'content' : 'backend',
       value,
-      valid: typeof value === 'number' && Number.isFinite(value),
+      valid: raw?.displayEligible !== false && typeof value === 'number' && Number.isFinite(value),
       unit: raw?.measure?.unit ?? '',
       conditions,
       strain: conditions.find((entry) => entry?.name === 'strain')?.value ?? null,

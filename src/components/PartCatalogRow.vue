@@ -1,5 +1,5 @@
 <template>
-    <article class="gpcs-part-row">
+    <article class="gpcs-part-row" @click="openDetail">
         <label class="gpcs-part-row__selection">
             <input
                 type="checkbox"
@@ -8,27 +8,34 @@
                 @change="$emit('select', part.ID, $event.target.checked)" />
         </label>
         <div class="gpcs-part-row__content">
-            <RouterLink class="gpcs-part-row__name" :to="partRoute">
-                {{ displayName }}
-            </RouterLink>
-            <div class="gpcs-part-row__metadata">
-                <span v-if="displayFunctionality">{{ displayFunctionality }}</span>
-                <span>{{ $t('part.ID') }} {{ part.ID }}</span>
-                <span v-if="hasSequence">{{ $t('part.Sequence length', { count: part.sequence.length }) }}</span>
-            </div>
-            <div v-if="sequencePreview" class="gpcs-part-row__sequence">
-                <span class="gpcs-part-row__sequence-label">{{ $t('part.Sequence preview') }}</span>
+            <header class="gpcs-part-row__header">
+                <RouterLink class="gpcs-part-row__name" :to="partRoute">{{ displayName }}</RouterLink>
+                <RouterLink class="gpcs-part-row__details" :to="partRoute">{{ $t('part.View details') }}</RouterLink>
+            </header>
+            <dl class="gpcs-part-row__parameters">
+                <div><dt>{{ copy.type }}</dt><dd>{{ displayFunctionality || copy.missing }}</dd></div>
+                <div><dt>{{ $t('part.ID') }}</dt><dd>{{ part.ID }}</dd></div>
+                <div><dt>{{ copy.length }}</dt><dd>{{ hasSequence ? $t('part.Sequence length', { count: part.sequence.length }) : copy.missing }}</dd></div>
+                <div><dt>{{ copy.strength }}</dt><dd class="gpcs-part-row__strength">{{ strengthText }}</dd></div>
+                <div><dt>{{ copy.host }}</dt><dd>{{ display(strength.measurement?.strain) }}</dd></div>
+                <div><dt>{{ copy.conditions }}</dt><dd>
+                    <template v-if="conditions.length">
+                        <span v-for="(condition, index) in conditions" :key="index" class="gpcs-part-row__condition">{{ conditionText(condition) }}</span>
+                    </template>
+                    <template v-else>{{ copy.missing }}</template>
+                </dd></div>
+            </dl>
+            <details v-if="sequencePreview" class="gpcs-part-row__sequence">
+                <summary>{{ $t('part.Sequence preview') }}</summary>
                 <code>{{ sequencePreview }}</code>
-            </div>
+            </details>
         </div>
-        <RouterLink class="gpcs-part-row__details" :to="partRoute">
-            {{ $t('part.View details') }}
-        </RouterLink>
     </article>
 </template>
 
 <script>
 import { RouterLink } from 'vue-router';
+import { catalogStrength } from '@/utils/partCatalogSummary.js';
 import '@/assets/PartCatalogRow.css';
 
 export default {
@@ -39,6 +46,26 @@ export default {
     },
     emits: ['select'],
     computed: {
+        copy() {
+            return String(this.$i18n.locale).toLowerCase().startsWith('zh') ? {
+                type: '类型', length: '长度', strength: '默认强度', host: '宿主', conditions: '培养条件',
+                missing: '未提供', noStrength: '暂无测量', unavailable: '默认条件待确认',
+                seeDetail: '详情中查看', medium: '培养基', time: '时间', temperature: '温度',
+            } : {
+                type: 'Type', length: 'Length', strength: 'Default strength', host: 'Host', conditions: 'Culture conditions',
+                missing: 'Not provided', noStrength: 'No measurement', unavailable: 'Default needs review',
+                seeDetail: 'See details', medium: 'Medium', time: 'Time', temperature: 'Temperature',
+            };
+        },
+        strength() { return catalogStrength(this.part); },
+        strengthText() {
+            const measurement = this.strength.measurement;
+            if (measurement) return `${measurement.value}${measurement.unit ? ` ${measurement.unit}` : ''}`;
+            if (this.strength.reason === 'no-valid-measurements') return this.copy.noStrength;
+            if (this.strength.reason === 'summary-unavailable') return this.copy.seeDetail;
+            return this.copy.unavailable;
+        },
+        conditions() { return this.strength.measurement?.conditions.filter(entry => entry?.name !== 'strain') || []; },
         displayName() {
             return typeof this.part.name === 'string' && this.part.name.trim()
                 ? this.part.name
@@ -59,6 +86,21 @@ export default {
         sequencePreview() {
             if (!this.hasSequence) return '';
             return this.part.sequence.slice(0, 80) + (this.part.sequence.length > 80 ? '…' : '');
+        },
+    },
+    methods: {
+        display(value) {
+            if (value === null || value === undefined || value === '') return this.copy.missing;
+            return typeof value === 'object' ? JSON.stringify(value) : String(value);
+        },
+        conditionText(condition) {
+            return `${this.copy[condition?.name] || condition?.name || this.copy.conditions}: ${this.display(condition?.value)}${condition?.unit ? ` ${condition.unit}` : ''}`;
+        },
+        openDetail(event) {
+            if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            if (event.target.closest('a, button, input, label, details, dt, dd, [contenteditable]')) return;
+            if (window.getSelection()?.toString()) return;
+            this.$router.push(this.partRoute);
         },
     },
 };
