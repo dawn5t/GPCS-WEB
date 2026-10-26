@@ -11,10 +11,10 @@
 .gpcs-home__browse a, .gpcs-home__reading a { text-decoration: underline; text-underline-offset: 4px; }
 .gpcs-home__browse span { color: var(--color-text-secondary); }
 .gpcs-home__types { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin: 12px 0 40px; }
-.gpcs-home__type { display: grid; gap: 6px; min-width: 0; padding: 20px 0; border-top: 1px solid var(--color-border-soft); }
-.gpcs-home__type .part-type-glyph { margin: 0 0 12px; }
+.gpcs-home__type { display: grid; grid-template-rows: 64px auto auto; justify-items: center; align-content: start; text-align: center; gap: 8px; min-width: 0; padding: 24px 12px; border-top: 1px solid var(--color-border-soft); }
+.gpcs-home__type .part-type-glyph { margin: 0; }
 .gpcs-home__type:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 6px; }
-.gpcs-home__type strong { font-size: 1.125rem; font-weight: 600; }
+.gpcs-home__type strong { margin-top: 8px; font-size: 1.125rem; font-weight: 600; }
 .gpcs-home__type span { color: var(--color-text-secondary); font-size: 0.875rem; }
 .gpcs-home__type:hover strong, .gpcs-home__collections a:hover h2 { text-decoration: underline; text-underline-offset: 4px; }
 .gpcs-home__collections { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; border-top: 1px solid var(--color-border-soft); padding: 28px 0; }
@@ -32,6 +32,7 @@
   .gpcs-home__query { min-width: 0; }
   .gpcs-home__form > button { min-width: 66px; }
   .gpcs-home__types { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
-  .gpcs-home__type .part-type-glyph { width: 72px; height: 72px; margin-bottom: 6px; }
+  .gpcs-home__type { grid-template-rows: 56px auto auto; padding: 20px 8px; }
+  .gpcs-home__type .part-type-glyph { width: 56px; height: 56px; }
   .gpcs-home__collections { grid-template-columns: 1fr; gap: 24px; }
 }
