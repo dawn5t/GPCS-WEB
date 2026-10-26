@@ -10,6 +10,7 @@
         <div class="gpcs-part-row__content">
             <header class="gpcs-part-row__header">
                 <RouterLink class="gpcs-part-row__name" :to="partRoute">{{ displayName }}</RouterLink>
+                <code v-if="sequencePreview" class="gpcs-part-row__sequence" :title="sequencePreview">{{ sequencePreview }}</code>
                 <RouterLink class="gpcs-part-row__details" :to="partRoute">{{ $t('part.View details') }}</RouterLink>
             </header>
             <dl class="gpcs-part-row__parameters">
@@ -25,10 +26,6 @@
                     <template v-else>{{ copy.missing }}</template>
                 </dd></div>
             </dl>
-            <details v-if="sequencePreview" class="gpcs-part-row__sequence">
-                <summary>{{ $t('part.Sequence preview') }}</summary>
-                <code>{{ sequencePreview }}</code>
-            </details>
         </div>
     </article>
 </template>
@@ -98,7 +95,7 @@ export default {
         },
         openDetail(event) {
             if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-            if (event.target.closest('a, button, input, label, details, dt, dd, [contenteditable]')) return;
+            if (event.target.closest('a, button, input, label, code, dt, dd, [contenteditable]')) return;
             if (window.getSelection()?.toString()) return;
             this.$router.push(this.partRoute);
         },

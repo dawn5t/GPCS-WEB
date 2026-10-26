@@ -19,6 +19,8 @@
 .gpcs-part-row__content { min-width: 0; }
 .gpcs-part-row__header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
 .gpcs-part-row__name {
+    flex-shrink: 0;
+    max-width: 45%;
     padding: var(--space-2) 0;
     color: var(--color-text-primary);
     font-size: 1.0625rem;
@@ -28,6 +30,7 @@
     overflow-wrap: anywhere;
 }
 .gpcs-part-row__details {
+    margin-left: auto;
     display: inline-flex;
     align-items: center;
     flex-shrink: 0;
@@ -58,25 +61,27 @@
 }
 .gpcs-part-row__strength { font-weight: 600; }
 .gpcs-part-row__condition { display: block; }
-.gpcs-part-row__sequence { margin-top: var(--space-2); color: var(--color-text-secondary); cursor: auto; }
-.gpcs-part-row__sequence summary { width: fit-content; padding: var(--space-2) 0; font-size: 0.75rem; cursor: pointer; }
-.gpcs-part-row__sequence code {
+.gpcs-part-row__sequence {
     display: block;
-    margin-top: var(--space-1);
+    flex: 1;
+    min-width: 0;
+    max-width: 40ch;
+    color: var(--color-text-secondary);
     font-family: var(--font-family-mono);
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
     line-height: 1.6;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     cursor: text;
 }
 .gpcs-part-row__name:hover { text-decoration: underline; text-underline-offset: 3px; }
 .gpcs-part-row__details:hover { color: var(--color-text-primary); }
-.gpcs-part-row :is(a, input, summary):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; box-shadow: none; }
+.gpcs-part-row :is(a, input):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; box-shadow: none; }
 @media (max-width: 900px) {
     .gpcs-part-row__parameters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {
     .gpcs-part-row { column-gap: var(--space-2); }
     .gpcs-part-row__parameters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .gpcs-part-row__header { flex-wrap: wrap; gap: 0 var(--space-3); }
 }
