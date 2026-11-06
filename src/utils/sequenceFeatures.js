@@ -33,6 +33,7 @@ export function normalizeFeatures(part = {}) {
         if (hashMismatch) diagnostics.push('sequence-hash-mismatch');
         const blockedStatus = unsupportedVersion || hashMismatch || ['unverified', 'invalid', 'stale', 'partial'].includes(String(record.status ?? '').toLowerCase());
         if (blockedStatus) diagnostics.push('source-status-unverified');
+        // Value annotations use a key local to this response. Older APIs may provide an ID.
         let id = String(record.id ?? record.ID ?? `${modern ? 'feature' : 'region'}-${index}`);
         if (usedIDs.has(id)) {
             diagnostics.push('duplicate-id');

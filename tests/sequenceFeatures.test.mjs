@@ -2,6 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeFeatures, toDisplayRange, getFeatureSequence, complementSequence, reverseComplement, assignFeatureLanes, clipFeatureTracks } from '../src/utils/sequenceFeatures.js';
 
+test('value annotations without persisted IDs use distinct keys and preserve copy behavior', () => {
+    const record = { label: 'SD1', type: 'RBS', strand: 1, segments: [{ start: 1, stop: 4 }],
+        status: 'imported', coordinateSystem: 'zero-based-half-open' };
+    const part = { sequence: 'ACGTACGT', features: [record, structuredClone(record)] };
+    const features = normalizeFeatures(part);
+    assert.deepEqual(features.map(feature => feature.id), ['feature-0', 'feature-1']);
+    assert.ok(features.every(feature => feature.mappable));
+    assert.equal(getFeatureSequence(part.sequence, features[1], 'feature'), 'CGT');
+    assert.equal('id' in record, false);
+    assert.equal(normalizeFeatures({ ...part, features: [{ ...record, status: 'stale' }] })[0].mappable, false);
+});
+
 test('partial, stale, incompatible versions and sequence hashes cannot be mapped or copied', () => {
     const part = { sequence: 'ACGTACGT', featuresVersion: 1, sequenceSha256: 'current', featureCoordinateSystem: 'zero-based-half-open' };
     for (const record of [
