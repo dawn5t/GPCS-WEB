@@ -1,0 +1,31 @@
+.research-assistant { position: fixed; z-index: 70; right: 0; top: 0; bottom: 0; width: min(480px, 45vw); display: flex; flex-direction: column; background: var(--color-bg-surface); color: var(--color-text-primary); border-left: 1px solid var(--color-border-soft); box-shadow: -4px 0 20px #0000000d; font-size: 14px; }
+.research-assistant__header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid var(--color-border-soft); }
+.research-assistant h2 { margin: 0; font-size: 20px; }
+.research-assistant h3 { margin: 0 0 8px; font-size: 15px; }
+.research-assistant p { margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.research-assistant__body { flex: 1; overflow: auto; min-height: 0; padding: 0 24px 24px; }
+.research-assistant__scope, .research-assistant__turn { border-bottom: 1px solid var(--color-border-soft); padding: 20px 0; }
+.research-assistant__scope, .research-assistant__meta, .research-assistant__intro { color: var(--color-text-secondary); }
+.research-assistant__question { font-weight: 600; }
+.research-assistant__status { font-weight: 600; }
+.research-assistant__evidence { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--color-border-soft); }
+.research-assistant__coverage { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-variant-numeric: tabular-nums; }
+.research-assistant__coverage dd { margin: 0; }
+.research-assistant__sources { padding-left: 20px; overflow-wrap: anywhere; }
+.research-assistant__sources a { text-decoration: underline; }
+.research-assistant__candidates { display: grid; gap: 8px; }
+.research-assistant__composer { border-top: 1px solid var(--color-border-soft); padding: 12px 24px 20px; max-height: 50dvh; overflow: auto; }
+.research-assistant__composer textarea { display: block; width: 100%; resize: vertical; min-height: 70px; max-height: 160px; margin: 8px 0; padding: 8px; font: inherit; border: 1px solid var(--color-control-border); background: var(--color-bg-surface); color: inherit; }
+.research-assistant__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.research-assistant :is(button, a, textarea):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.gpcs-app--assistant .gpcs-app-main { width: min(calc(100% - min(480px, 45vw)), 1344px); margin-left: 0; margin-right: min(480px, 45vw); }
+@media (max-width: 767px) {
+  .research-assistant { width: 100%; border-left: 0; }
+  .research-assistant__header, .research-assistant__composer { padding: 12px 16px; }
+  .research-assistant__body { padding: 0 16px 16px; }
+  .research-assistant__composer textarea { font-size: 16px; }
+  .research-assistant .gpcs-button { min-height: 44px; }
+  .gpcs-app--assistant .gpcs-app-main { width: min(100%, 1344px); margin: 0 auto; }
+  .gpcs-header__inner { flex-wrap: wrap; }
+  .gpcs-header__actions { flex-wrap: wrap; }
+}

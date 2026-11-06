@@ -637,5 +637,77 @@
             "Translation Unit": "Translation Unit"
         },
         "References": "References"
+    },
+    "assistant": {
+        "title": "Research assistant",
+        "close": "Close",
+        "scope": "Data scope",
+        "readOnly": "Read only",
+        "shared": "Shared data",
+        "authenticated": "Authenticated scope",
+        "scopePending": "Confirming readable scope",
+        "pageObject": "Current page object",
+        "sentObject": "Page object when sent",
+        "noObject": "Catalog (provide a name or ID)",
+        "intro": "Find related experiments, measurements and conditions, then verify the original records through sources.",
+        "part": "Part",
+        "experiment": "Experiment",
+        "sample": "Sample",
+        "measurement": "Measurement",
+        "record": "Record",
+        "missing": "Not recorded",
+        "missingUnit": "Unit not recorded",
+        "unknown": "Unknown",
+        "incomplete": "Incomplete coverage",
+        "globalEnvironment": "Experiment conditions",
+        "distribution": "Distribution",
+        "recordEnvironment": "Record conditions",
+        "sources": "Sources",
+        "choose": "Choose",
+        "question": "Question",
+        "placeholder": "Which experiments used this part?",
+        "send": "Send",
+        "loading_scope": "Confirming data scope…",
+        "submitting": "Retrieving records…",
+        "recover": "Recover this response",
+        "refresh": "Refresh scope",
+        "login": "Log in",
+        "newConversation": "New conversation",
+        "status": {
+            "answer": "Results",
+            "clarification": "Choose or clarify an object",
+            "empty": "No matching records",
+            "partial": "Partial results",
+            "unsupported": "This question is not supported",
+            "sources_only": "Summary unavailable; check these sources"
+        },
+        "coverage": {
+            "direct": "Directly related experiments",
+            "context": "Related through genetic context",
+            "records": "Measurement records"
+        },
+        "relationship": {
+            "direct-records": "Part directly listed in the record",
+            "context-records": "Part contained in the genetic context"
+        },
+        "errors": {
+            "general": "Retrieval did not complete. Please retry.",
+            "network_error": "Connection lost; result unknown. Recover this response before sending a new question.",
+            "scope_unresolved": "Readable scope is not confirmed. Queries are paused.",
+            "gpcs_unavailable": "GPCS is unavailable. Refresh the scope later.",
+            "scope_changed": "Access scope changed. Previous conversation cleared. Refresh scope.",
+            "unauthenticated": "Authentication expired. Previous conversation cleared. Please log in.",
+            "forbidden": "Access denied. Previous conversation cleared.",
+            "conversation_expired": "Conversation expired. Ask again.",
+            "conversation_limit": "Conversation limit reached. Start a new conversation.",
+            "request_expired": "Response cache expired. Ask again.",
+            "turn_in_progress": "A previous turn is still running. Retry later.",
+            "request_conflict": "Request content conflicts. Start a new conversation.",
+            "invalid_request": "Enter 1–2000 characters and check the object.",
+            "session_limit": "Browser session limit reached. Retry later.",
+            "service_busy": "The assistant is busy. Retry later.",
+            "upstream_invalid": "Invalid retrieval response. Please retry.",
+            "query_timeout": "Retrieval timed out. Send the question again."
+        }
     }
 }

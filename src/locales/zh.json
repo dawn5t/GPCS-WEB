@@ -634,5 +634,77 @@
             "Translation Unit": "翻译单元"
         },
         "References": "参考资料"
+    },
+    "assistant": {
+        "title": "科研助手",
+        "close": "关闭",
+        "scope": "数据范围",
+        "readOnly": "只读",
+        "shared": "共享数据",
+        "authenticated": "已认证范围",
+        "scopePending": "正在确认可读范围",
+        "pageObject": "当前页面对象",
+        "sentObject": "发送时页面对象",
+        "noObject": "目录页（请给出名称或编号）",
+        "intro": "查询元件关联的实验、测量和条件，并从来源核对原始记录。",
+        "part": "元件",
+        "experiment": "实验",
+        "sample": "样本",
+        "measurement": "测量",
+        "record": "记录",
+        "missing": "未记录",
+        "missingUnit": "未记录单位",
+        "unknown": "未知",
+        "incomplete": "尚未完整读取",
+        "globalEnvironment": "实验整体条件",
+        "distribution": "分布",
+        "recordEnvironment": "本条记录条件",
+        "sources": "来源",
+        "choose": "选择",
+        "question": "问题",
+        "placeholder": "这个元件在哪些实验里用过？",
+        "send": "发送",
+        "loading_scope": "正在确认数据范围…",
+        "submitting": "正在检索，请稍候…",
+        "recover": "取回本轮结果",
+        "refresh": "刷新范围",
+        "login": "登录",
+        "newConversation": "开始新会话",
+        "status": {
+            "answer": "检索结果",
+            "clarification": "请选择或补充对象",
+            "empty": "未找到匹配记录",
+            "partial": "部分检索结果",
+            "unsupported": "当前无法支持此问题",
+            "sources_only": "摘要暂不可用，请核对以下来源"
+        },
+        "coverage": {
+            "direct": "直接关联实验",
+            "context": "遗传背景关联实验",
+            "records": "测量记录"
+        },
+        "relationship": {
+            "direct-records": "实验记录直接列出此元件",
+            "context-records": "实验遗传背景包含此元件"
+        },
+        "errors": {
+            "general": "本次检索未完成，请重试。",
+            "network_error": "连接中断，结果未知。请取回本轮结果后再提新问题。",
+            "scope_unresolved": "尚未确认允许访问的数据范围，检索已暂停。",
+            "gpcs_unavailable": "GPCS 暂不可用，请稍后刷新范围。",
+            "scope_changed": "访问范围已变化，旧会话已清除，请刷新范围。",
+            "unauthenticated": "身份验证失效，旧会话已清除，请登录。",
+            "forbidden": "当前身份无权访问，旧会话已清除。",
+            "conversation_expired": "会话已过期，请重新提问。",
+            "conversation_limit": "会话轮数已达上限，请开始新会话。",
+            "request_expired": "本轮缓存已过期，请重新提问。",
+            "turn_in_progress": "上一轮仍在处理中，请稍后重试。",
+            "request_conflict": "请求内容冲突，请开始新会话。",
+            "invalid_request": "请输入 1–2000 个字符并核对提问对象。",
+            "session_limit": "当前浏览器会话数已达上限，请稍后重试。",
+            "service_busy": "助手服务繁忙，请稍后重试。",
+            "upstream_invalid": "检索返回格式异常，请重试。",
+            "query_timeout": "本次检索超时，可重新发送问题。"
+        }
     }
 }
