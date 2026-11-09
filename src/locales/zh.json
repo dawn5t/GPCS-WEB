@@ -51,7 +51,7 @@
         "Toggle navigation": "导航菜单",
         "Go to home": "GPCS 首页",
         "Skip to content": "跳到正文",
-        "Home": "首页", 
+        "Home": "首页",
         "Parts": "基因元件",
         "Contexts": "遗传背景",
         "Experiments": "实验数据集",
@@ -77,7 +77,12 @@
         "Read measurements description": "比较元件强度前，先核对宿主、培养条件、参考元件和测量方法。遗传背景描述元件所处的构建，实验记录连接具体条件与结果，方法说明结果如何得到。",
         "Contribute parts": "进入元件目录，上传元件",
         "Contribute hint": "在目录中使用上传入口，并按页面要求登录。",
-        "types": { "Promoter": "启动子", "RBS": "核糖体结合位点", "CDS": "编码序列", "Terminator": "终止子" },
+        "types": {
+            "Promoter": "启动子",
+            "RBS": "核糖体结合位点",
+            "CDS": "编码序列",
+            "Terminator": "终止子"
+        },
         "Hero title": "统一查看基因元件、遗传背景、实验数据与实验方法。",
         "Hero subtitle": "围绕可复用生物构件及其实验依据建立一个清晰的工作入口。",
         "Hero description": "从下方核心模块进入项目主要数据集合；需要跨实体筛选时，可直接跳转到高级搜索。",
@@ -331,7 +336,7 @@
         }
     },
     "calibration": {
-        "Calibration": "校准", 
+        "Calibration": "校准",
         "ID": "编号",
         "Name": "名称",
         "Date": "日期",
@@ -499,7 +504,7 @@
             "Context ID": "按背景编号",
             "Part ID": "按元件编号",
             "Property": "按属性"
-        }, 
+        },
         "operator": {
             "equals to": "等于",
             "less than": "小于",
@@ -537,8 +542,7 @@
         "Failed to load template files": "无法加载模板文件",
         "Missing mandatory field: _entryName_": "“{entryName}”为必填项",
         "Please select at least one file to upload": "请至少选择一个需要上传的文件",
-        "File _fileName_ not accessible; please reselect the file to upload": 
-        "无法访问文件“{fileName}”；请重新选择要上传的文件"
+        "File _fileName_ not accessible; please reselect the file to upload": "无法访问文件“{fileName}”；请重新选择要上传的文件"
     },
     "update": {
         "Update Genetic Context": "更改遗传背景",
@@ -558,8 +562,7 @@
         "No result found for _searchText_": "找不到“{searchText}”相关的结果"
     },
     "editableList": {
-        "Enter new items (multiple values shall be separately quoted)": 
-        "添加新条目（如需输入多个值，请用双引号分别包裹每个值）",
+        "Enter new items (multiple values shall be separately quoted)": "添加新条目（如需输入多个值，请用双引号分别包裹每个值）",
         "Edit an item": "编辑一个条目:",
         "Item _item_ already exists": "项目 ”{item}” 已存在于列表中。"
     },
@@ -704,7 +707,37 @@
             "session_limit": "当前浏览器会话数已达上限，请稍后重试。",
             "service_busy": "助手服务繁忙，请稍后重试。",
             "upstream_invalid": "检索返回格式异常，请重试。",
-            "query_timeout": "本次检索超时，可重新发送问题。"
-        }
+            "query_timeout": "本次检索超时，可重新发送问题。",
+            "conversation_not_found": "找不到此会话，可能已删除或不属于当前范围。",
+            "history_unavailable": "历史存储暂时不可用，请稍后重试。",
+            "history_full": "历史存储已满，请删除不再需要的会话。"
+        },
+        "history": "历史会话",
+        "noHistory": "还没有保存的会话",
+        "turns": "轮对话",
+        "archived": "历史记录",
+        "archivedNotice": "此会话已过期，记录仍可查看。可将旧问题放入新会话重新提问。",
+        "historyStorage": "历史由助手服务保存，刷新后仍可查看。清除浏览器Cookie后，将无法在此浏览器找回旧会话。",
+        "historyLoadFailed": "历史记录暂时无法读取，请稍后重试。",
+        "delete": "删除",
+        "deleteConversation": "删除会话",
+        "moreConversations": "更多会话",
+        "earlierMessages": "加载更早消息",
+        "loading_history": "正在读取历史记录…",
+        "copyQuestion": "复制问题",
+        "copyAnswer": "复制回答（Markdown）",
+        "copied": "已复制",
+        "copyFailed": "自动复制未成功，请选择以下Markdown文本后手动复制。",
+        "askAgain": "放入新会话",
+        "answer": "回答",
+        "moveWindow": "拖动标题栏移动窗口，也可用方向键移动",
+        "resizeWindow": "调整窗口大小，也可用方向键调整",
+        "resetWindow": "还原窗口",
+        "coverageTitle": "检索覆盖",
+        "value": "数值",
+        "unit": "单位",
+        "context": "遗传背景",
+        "relationshipTitle": "关联方式",
+        "deletingHistory": "正在删除会话…"
     }
 }

@@ -151,3 +151,133 @@ test('experiment conditions render declared name/value/unit rows without changin
   assert.equal(assistantEnvironmentText(null, labels), '未知');
   assert.equal(assistantEnvironmentText([{ name: 'temperature', value: null, unit: 'C' }], labels), 'temperature: 未知 C');
 });
+
+test('new conversation clears the current transcript and object without reusing its ID', async () => {
+  const bodies = [];
+  const client = createResearchAssistant({ fetch: async (url, options) => {
+    if (url.endsWith('capabilities')) return response(scope);
+    const body = JSON.parse(options.body); bodies.push(body);
+    return response(answer(body));
+  }});
+  await client.open(); await client.send('old', { type: 'part', id: '12' });
+  client.newConversation();
+  assert.deepEqual(client.state.turns, []);
+  assert.equal(client.state.conversationId, null);
+  await client.send('new');
+  assert.equal(bodies.at(-1).conversationId, null);
+  assert.equal(bodies.at(-1).pageObject, null);
+});
+
+test('a refreshed client lists and opens persistent history, and expired history remains readable', async () => {
+  let queries = 0;
+  const archived = { conversationId: 'old', scopeKey: scope.scopeKey, title: 'old question', resumable: false, turns: [{ sequence: 1, message: 'old question', pageObject: null, answer: { ...answer({ requestId: 'old-turn', scopeKey: scope.scopeKey }), conversationId: 'old' } }], hasMore: false, nextBefore: null };
+  const transport = async (url, options) => {
+    if (url.endsWith('capabilities')) return response(scope);
+    if (url.includes('/conversations/old')) return response(archived);
+    if (url.includes('/conversations?')) return response({ scopeKey: scope.scopeKey, items: [{ conversationId: 'old', title: 'old question', updatedAt: '2026-11-09T00:00:00Z', turnCount: 1, resumable: false }], total: 1, hasMore: false });
+    queries++; return response(answer(JSON.parse(options.body)));
+  };
+  const client = createResearchAssistant({ fetch: transport });
+  await client.open(); await client.loadConversations();
+  assert.equal(client.state.conversations[0].title, 'old question');
+  await client.loadConversation('old');
+  assert.equal(client.state.turns[0].message, 'old question');
+  assert.equal(client.state.resumable, false);
+  await client.send('continue');
+  assert.equal(queries, 0);
+  assert.equal(client.state.turns[0].answer.facts[0].value, 0);
+});
+
+test('switching to a new conversation discards a late history response', async () => {
+  let finish;
+  const client = createResearchAssistant({ fetch: async url => {
+    if (url.endsWith('capabilities')) return response(scope);
+    return new Promise(resolve => { finish = () => resolve(response({ conversationId: 'old', scopeKey: scope.scopeKey, title: 'old', resumable: true, turns: [{ message: 'late', answer: answer({ requestId: 'old', scopeKey: scope.scopeKey }) }], hasMore: false, nextBefore: null })); });
+  }});
+  await client.open();
+  const loading = client.loadConversation('old');
+  while (!finish) await new Promise(resolve => setImmediate(resolve));
+  client.newConversation(); finish(); await loading;
+  assert.equal(client.state.conversationId, null);
+  assert.deepEqual(client.state.turns, []);
+  assert.equal(client.state.phase, 'ready');
+});
+
+test('history pagination keeps earlier messages and deletion clears the selected conversation', async () => {
+  const seen = [];
+  const client = createResearchAssistant({ fetch: async (url, options) => {
+    seen.push({ url, method: options.method });
+    if (url.endsWith('capabilities')) return response(scope);
+    if (options.method === 'DELETE') return response({ conversationId: 'old', deleted: true });
+    const earlier = new URL(url, 'http://local').searchParams.has('before');
+    const sequence = earlier ? 1 : 2;
+    return response({ conversationId: 'old', scopeKey: scope.scopeKey, resumable: true, turns: [{ sequence, message: 'question ' + sequence, pageObject: null, answer: answer({ requestId: String(sequence), scopeKey: scope.scopeKey }) }], hasMore: !earlier, nextBefore: earlier ? null : 2 });
+  }});
+  await client.open(); await client.loadConversation('old');
+  await client.loadConversation('old', { earlier: true });
+  assert.deepEqual(client.state.turns.map(turn => turn.message), ['question 1', 'question 2']);
+  assert.equal(client.state.hasEarlier, false);
+  await client.deleteConversation('old');
+  assert.equal(client.state.conversationId, null);
+  assert.deepEqual(client.state.turns, []);
+  assert.ok(seen.some(request => request.method === 'DELETE' && request.url.includes('scopeKey=shared-v1')));
+});
+
+test('history permission denial removes both previous answers and conversation titles', async () => {
+  let denied = false;
+  const client = createResearchAssistant({ fetch: async (url, options) => {
+    if (url.endsWith('capabilities')) return response(scope);
+    if (url.includes('/conversations?')) return denied ? response({ code: 'forbidden' }, 403) : response({ scopeKey: scope.scopeKey, items: [{ conversationId: 'old', title: 'private title' }], total: 1, hasMore: false });
+    return response(answer(JSON.parse(options.body)));
+  }});
+  await client.open(); await client.send('question'); await client.loadConversations();
+  denied = true; await client.loadConversations();
+  assert.equal(client.state.scope, null);
+  assert.deepEqual(client.state.turns, []);
+  assert.deepEqual(client.state.conversations, []);
+});
+
+test('a failed history switch preserves recovery of an uncertain query and a clarification remains selectable', async () => {
+  const bodies = []; let mode = 'offline';
+  const client = createResearchAssistant({ fetch: async (url, options) => {
+    if (url.endsWith('capabilities')) return response(scope);
+    if (url.includes('/conversations/')) throw new TypeError('offline');
+    const request = JSON.parse(options.body); bodies.push(request);
+    if (mode === 'offline') throw new TypeError('offline');
+    return response({ ...answer(request), status: 'clarification', candidates: [{ candidateId: 'candidate', type: 'part', id: '12' }] });
+  }});
+  await client.open(); await client.send('uncertain');
+  await client.loadConversation('other');
+  assert.equal(client.state.retryable, true);
+  mode = 'ok'; await client.retry();
+  assert.equal(bodies.length, 2);
+  assert.equal(bodies[0].requestId, bodies[1].requestId);
+  assert.equal(client.state.phase, 'choosing');
+  await client.loadConversation('other');
+  assert.equal(client.state.phase, 'choosing');
+});
+
+test('deletions are serialized and switching to a new conversation does not abandon a completed server deletion', async () => {
+  let finish;
+  const saved = new Set(['A', 'B']);
+  const client = createResearchAssistant({ fetch: async (url, options) => {
+    if (url.endsWith('capabilities')) return response(scope);
+    if (options.method !== 'DELETE') return response({ scopeKey: scope.scopeKey, items: [...saved].map(conversationId => ({ conversationId, title: conversationId })), total: saved.size, hasMore: false });
+    const id = new URL(url, 'http://local').pathname.split('/').at(-1);
+    saved.delete(id);
+    if (id === 'A') return new Promise(resolve => { finish = () => resolve(response({ conversationId: id, deleted: true })); });
+    return response({ conversationId: id, deleted: true });
+  }});
+  await client.open(); await client.loadConversations();
+  const deleting = client.deleteConversation('A');
+  while (!finish) await new Promise(resolve => setImmediate(resolve));
+  await client.deleteConversation('B');
+  assert.equal(client.state.historyDeleting, 'A');
+  client.newConversation(); finish(); await deleting;
+  assert.deepEqual([...saved], ['B']);
+  assert.deepEqual(client.state.conversations.map(item => item.conversationId), ['B']);
+  assert.equal(client.state.historyTotal, 1);
+  await client.deleteConversation('B');
+  assert.deepEqual(client.state.conversations, []);
+  assert.equal(client.state.historyTotal, 0);
+});
