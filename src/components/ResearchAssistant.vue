@@ -68,8 +68,10 @@ onBeforeUnmount(() => { client.close(); document.removeEventListener('keydown', 
       <section class="research-assistant__scope" :aria-label="$t('assistant.scope')">
         <strong>{{ $t('assistant.scope') }}</strong>
         <template v-if="state.scope">
-          <p>{{ state.scope.source || 'GPCS' }} · {{ state.scope.scopeLabel }} · {{ $t('assistant.readOnly') }}</p>
-          <p>{{ $t('assistant.' + (state.scope.accessMode || 'shared')) }} · {{ (state.scope.recordTypes || []).map(type => $t('assistant.' + type)).join('、') }}</p>
+          <p>{{ state.scope.source || 'GPCS' }}</p>
+          <p>{{ state.scope.scopeLabel }}</p>
+          <p class="research-assistant__metadata"><span>{{ $t('assistant.readOnly') }}</span><span>{{ $t('assistant.' + (state.scope.accessMode || 'shared')) }}</span></p>
+          <p>{{ (state.scope.recordTypes || []).map(type => $t('assistant.' + type)).join('、') }}</p>
           <p v-if="!state.scope.available">{{ errorText(state.scope.reasonCode) }}</p>
         </template>
         <p v-else>{{ $t('assistant.scopePending') }}</p>
@@ -86,7 +88,7 @@ onBeforeUnmount(() => { client.close(); document.removeEventListener('keydown', 
           <template v-for="(coverage, kind) in turn.answer.coverage" :key="kind">
             <template v-if="coverage">
               <dt>{{ $t('assistant.coverage.' + kind) }}</dt>
-              <dd>{{ coverage.loaded }} / {{ coverage.total ?? $t('assistant.unknown') }}<span v-if="coverage.hasMore || coverage.indexPartial"> · {{ $t('assistant.incomplete') }}</span></dd>
+              <dd>{{ coverage.loaded }} / {{ coverage.total ?? $t('assistant.unknown') }}<span v-if="coverage.hasMore || coverage.indexPartial">（{{ $t('assistant.incomplete') }}）</span></dd>
             </template>
           </template>
         </dl>
@@ -96,19 +98,19 @@ onBeforeUnmount(() => { client.close(); document.removeEventListener('keydown', 
         </section>
         <section v-for="(fact, factIndex) in turn.answer.facts" :key="factIndex" class="research-assistant__evidence">
           <h3>{{ fact.measureName || $t('assistant.measurement') }}: {{ display(fact.value) }} <span>{{ fact.unit || $t('assistant.missingUnit') }}</span></h3>
-          <p>{{ $t('assistant.experiment') }} #{{ fact.experimentId }} · {{ $t('assistant.sample') }} {{ display(fact.sampleId) }} · {{ $t('assistant.record') }} {{ display(fact.recordId) }}</p>
+          <p class="research-assistant__metadata"><span>{{ $t('assistant.experiment') }} #{{ fact.experimentId }}</span><span>{{ $t('assistant.sample') }} {{ display(fact.sampleId) }}</span><span>{{ $t('assistant.record') }} {{ display(fact.recordId) }}</span></p>
           <p v-if="fact.relationshipKinds?.length">{{ fact.relationshipKinds.map(kind => $t('assistant.relationship.' + kind)).join('、') }}</p>
           <p>{{ $t('assistant.recordEnvironment') }}: {{ environmentText(fact.recordEnvironment) }}</p>
           <p>{{ $t('assistant.sources') }}: {{ fact.sourceIds?.join(', ') }}</p>
         </section>
         <ul v-if="turn.answer.sources?.length" class="research-assistant__sources">
           <li v-for="source in turn.answer.sources" :key="source.sourceId">
-            <RouterLink v-if="sourceRoute(source)" :to="sourceRoute(source)">{{ source.sourceId }} · {{ source.label }}</RouterLink>
-            <span v-else>{{ source.sourceId }} · {{ source.label }}</span>
+            <RouterLink v-if="sourceRoute(source)" :to="sourceRoute(source)">{{ source.sourceId }}：{{ source.label }}</RouterLink>
+            <span v-else>{{ source.sourceId }}：{{ source.label }}</span>
           </li>
         </ul>
         <div v-if="index === state.turns.length - 1" class="research-assistant__candidates">
-          <button v-for="candidate in candidates" :key="candidate.candidateId" class="gpcs-button" :disabled="busy" @click="send(candidate)">{{ candidate.name }} · {{ label(candidate) }}<span v-if="candidate.experimentId"> · {{ $t('assistant.experiment') }} #{{ candidate.experimentId }}</span></button>
+          <button v-for="candidate in candidates" :key="candidate.candidateId" class="gpcs-button" :disabled="busy" @click="send(candidate)">{{ candidate.name }}（{{ label(candidate) }}）<span v-if="candidate.experimentId"> {{ $t('assistant.experiment') }} #{{ candidate.experimentId }}</span></button>
         </div>
       </article>
     </div>
