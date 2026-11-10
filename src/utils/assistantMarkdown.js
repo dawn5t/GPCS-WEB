@@ -30,13 +30,36 @@ export function assistantAnswerMarkdown(answer, { t, sourceUrl = (source, sectio
     addHint(notice.text);
   }
 
+  const verifiedSource = (type, id) => sources.find(source =>
+    source.entityType === type && source.entityId === id && source.sourceId === type + ':' + id);
+  const overview = answer.partOverview;
+  if (overview) {
+    const part = verifiedSource('part', overview.partId);
+    if (!part) return t('invalidAnswer');
+    const strength = overview.strength;
+    let displayStrength = t('missing');
+    if (strength?.value != null) {
+      const unit = strength.unit === '' ? literal(t('missingUnit')) : value(strength.unit);
+      displayStrength = `${value(strength.value)} ${unit}`;
+      if (strength.reason === 'first-valid-default') displayStrength += `（${t('overviewStrengthReason.' + strength.reason)}）`;
+    } else if (strength) displayStrength = t('overviewStrengthReason.' + strength.reason);
+    const rows = [
+      `- ${t('partNumber')}：${link(part, part.entityId)}`,
+      `- ${t('partType')}：${value(overview.functionality ?? undefined)}`,
+      `- ${t('overviewSequenceLength')}：${overview.sequenceLength == null ? t('missing') : value(overview.sequenceLength) + ' bp'}`,
+      `- ${t('overviewStrength')}：${displayStrength}`,
+    ];
+    if (overview.noteExcerpt) rows.push(`- ${t('overviewNote')}：${value(overview.noteExcerpt)}`);
+    return [`## ${t('partOverviewTitle')} ${literal(part.label)}`, rows.join('\n'), ...hints.map(hint => `> ${literal(hint)}`)].join('\n\n');
+  }
+
   if (brief) {
-    const part = sources.find(source => source.entityType === 'part' && source.entityId === brief.partId && source.sourceId === 'part:' + brief.partId);
+    const part = verifiedSource('part', brief.partId);
     if (!part || !Array.isArray(brief.experiments)) return t('invalidAnswer');
     const rows = [];
     const seen = new Set();
     for (const association of brief.experiments) {
-      const source = sources.find(item => item.entityType === 'experiment' && item.entityId === association.experimentId && item.sourceId === 'experiment:' + association.experimentId);
+      const source = verifiedSource('experiment', association.experimentId);
       if (!source || !association.relationshipKinds?.length || association.relationshipKinds.some(kind => !['direct-records', 'context-records'].includes(kind))) return t('invalidAnswer');
       if (seen.has(source.entityId)) continue;
       seen.add(source.entityId);

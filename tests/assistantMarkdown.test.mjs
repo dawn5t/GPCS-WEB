@@ -65,6 +65,28 @@ test('measurement fallback preserves zero, unknowns, original units and literal 
   assert.ok(text.includes('| 未知 | 未知 |'));
 });
 
+test('part overview uses the verified source, literal text and zero strength', () => {
+  const overview = {
+    status: 'answer',
+    partOverview: { partId: '1211', functionality: 'CDS', sequenceLength: 795, noteExcerpt: 'literal <img src=x> &copy;',
+                    strength: { reason: 'display-default', value: 0, unit: 'RPU' } },
+    sources: [{ sourceId: 'part:1211', entityType: 'part', entityId: '1211', label: 'msGFP [Myc]' }],
+    notices: [{ code: 'history_not_saved', text: '本轮回答未保存。' }],
+  };
+  const text = assistantAnswerMarkdown(overview, { t });
+  assert.ok(text.includes('msGFP \\[Myc\\]'));
+  assert.ok(text.includes('[1211](/part/1211)'));
+  assert.ok(text.includes('CDS'));
+  assert.ok(text.includes('795 bp'));
+  assert.ok(text.includes('0 RPU'));
+  assert.ok(text.includes('\\<img src=x\\> &amp;copy;'));
+  assert.ok(text.includes('本轮回答未保存。'));
+  overview.partOverview.strength = { reason: 'no-valid-measurements', value: null, unit: null };
+  assert.ok(assistantAnswerMarkdown(overview, { t }).includes('overviewStrengthReason.no-valid-measurements'));
+  overview.sources[0].sourceId = 'part:32';
+  assert.equal(assistantAnswerMarkdown(overview, { t }), t('invalidAnswer'));
+});
+
 test('greeting replies have no mechanical status heading', () => {
   const text = assistantAnswerMarkdown({ status: 'answer', summary: '你好！我可以帮你检索 GPCS。', sources: [], facts: [], notices: [] }, { t });
   assert.equal(text, '你好！我可以帮你检索 GPCS。');
