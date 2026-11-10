@@ -56,7 +56,7 @@ export function assistantAnswerMarkdown(answer, { t, sourceUrl = (source, sectio
 
   const lines = [];
   if (answer.summary) lines.push(answer.summary);
-  else if (answer.facts?.length) {
+  else if (answer.presentation === 'measurements' && answer.facts?.length) {
     const columns = ['experiment', 'record', 'sample', 'measurement', 'value', 'unit'];
     const table = [`| ${columns.map(t).join(' | ')} |`, '| --- | --- | --- | --- | --- | --- |'];
     for (const fact of answer.facts) {

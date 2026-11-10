@@ -309,3 +309,23 @@ test('an already missing conversation is cleared only after the refreshed list c
   assert.equal(client.state.historyTotal, 0);
   assert.equal(client.state.historyError, null);
 });
+
+test('malformed or incomplete deletion confirmations retain the conversation and report failure', async () => {
+  for (const invalid of [
+    { items: [], total: 1, hasMore: false },
+    { items: [{}], total: 1, hasMore: false },
+    { items: [{ conversationId: 'other' }, { conversationId: 'other' }], total: 2, hasMore: false },
+  ]) {
+    let deleted = false;
+    const client = createResearchAssistant({ fetch: async (url, options) => {
+      if (url.endsWith('capabilities')) return response(scope);
+      if (options.method === 'DELETE') { deleted = true; return response({ code: 'conversation_not_found' }, 404); }
+      return response({ scopeKey: scope.scopeKey, ...(deleted ? invalid : { items: [{ conversationId: 'old' }], total: 1, hasMore: false }) });
+    }});
+    await client.open(); await client.loadConversations();
+    await client.deleteConversation('old');
+    assert.equal(client.state.conversations[0].conversationId, 'old');
+    assert.equal(client.state.historyTotal, 1);
+    assert.equal(client.state.historyErrorOperation, 'delete');
+  }
+});

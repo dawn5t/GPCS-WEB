@@ -32,6 +32,7 @@ const windowStyle = computed(() => desktop.value ? { left: `${geometry.value.x}p
 let opener
 let copyGeneration = 0
 let copyTimer
+let viewGeneration = 0
 const client = createResearchAssistant({ getContext: () => context?.getContext(), onChange: value => { state.value = value } })
 const busy = computed(() => !!state.value.historyDeleting || ['loading_scope', 'loading_history', 'submitting'].includes(state.value.phase))
 const pageObject = computed(() => ['part', 'experiment'].includes(route.name) && /^[1-9]\d*$/.test(String(route.params.ID)) ? { type: route.name, id: String(route.params.ID) } : null)
@@ -90,6 +91,7 @@ function windowKeys(event, resize = false) {
   geometry.value = resize ? resizeAssistantWindow(geometry.value, 'se', ...delta, viewport()) : moveAssistantWindow(geometry.value, ...delta, viewport())
 }
 function newConversation(message = '') {
+  ++viewGeneration
   client.newConversation(); draft.value = message; historyOpen.value = false
   nextTick(() => input.value?.focus())
 }
@@ -98,8 +100,16 @@ async function toggleHistory() {
   if (historyOpen.value) await client.loadConversations()
 }
 async function selectConversation(id) {
+  ++viewGeneration
   await client.loadConversation(id)
   if (state.value.conversationId === id && state.value.phase !== 'failed') { historyOpen.value = false; draft.value = '' }
+}
+async function deleteConversation(id) {
+  const token = viewGeneration, selected = state.value.conversationId
+  const previousDraft = draft.value, scopeKey = state.value.scope?.scopeKey
+  await client.deleteConversation(id)
+  if (token === viewGeneration && selected === id && state.value.conversationId === null
+      && scopeKey === state.value.scope?.scopeKey && !state.value.historyError && draft.value === previousDraft) draft.value = ''
 }
 function formatDate(value) {
   const date = new Date(value)
@@ -155,6 +165,7 @@ watch(() => props.open, async open => {
     client.open().then(() => { if (props.open) client.loadConversations() })
     await nextTick(); input.value?.focus()
   } else {
+    ++viewGeneration
     ++copyGeneration; clearTimeout(copyTimer); manualCopy.value = null; copied.value = ''
     client.close()
     endWindow()
@@ -164,6 +175,7 @@ watch(() => props.open, async open => {
 // Ordinary site links omit the query string; retain the existing session hint.
 watch(() => route.query.context, value => { if (value != null) context?.updateContext() })
 watch(() => context?.getContext(), () => {
+  ++viewGeneration
   client.reset()
   if (props.open) client.open().then(() => client.loadConversations())
 })
@@ -171,7 +183,7 @@ watch(() => state.value.turns.at(-1)?.answer.requestId, async () => { await next
 watch([() => state.value.conversationId, () => state.value.scope?.scopeKey], () => { ++copyGeneration; clearTimeout(copyTimer); manualCopy.value = null; copied.value = '' })
 document.addEventListener('keydown', escape)
 window.addEventListener('resize', resizeViewport)
-onBeforeUnmount(() => { ++copyGeneration; clearTimeout(copyTimer); client.close(); endWindow(); document.removeEventListener('keydown', escape); window.removeEventListener('resize', resizeViewport) })
+onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTimer); client.close(); endWindow(); document.removeEventListener('keydown', escape); window.removeEventListener('resize', resizeViewport) })
 </script>
 
 <template>
@@ -195,7 +207,7 @@ onBeforeUnmount(() => { ++copyGeneration; clearTimeout(copyTimer); client.close(
           <button type="button" class="research-assistant__history-item" :aria-current="item.conversationId === state.conversationId ? 'true' : undefined" :disabled="busy" @click="selectConversation(item.conversationId)">
             <strong>{{ item.title }}</strong><span>{{ formatDate(item.updatedAt) }}</span><span>{{ $t('assistant.turnCount', item.turnCount) }}</span><span v-if="!item.resumable">{{ $t('assistant.archived') }}</span>
           </button>
-          <button class="gpcs-button gpcs-button--quiet" type="button" :aria-label="$t('assistant.deleteConversation') + ': ' + item.title" :disabled="busy || state.historyLoading" @click="client.deleteConversation(item.conversationId)">{{ $t('assistant.delete') }}</button>
+          <button class="gpcs-button gpcs-button--quiet" type="button" :aria-label="$t('assistant.deleteConversation') + ': ' + item.title" :disabled="busy || state.historyLoading" @click="deleteConversation(item.conversationId)">{{ $t('assistant.delete') }}</button>
         </li>
       </ul>
       <button v-if="state.historyHasMore" class="gpcs-button" type="button" :disabled="state.historyLoading" @click="client.loadConversations({ more: true })">{{ $t('assistant.moreConversations') }}</button>

@@ -164,16 +164,32 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
       if (error.status === 404 && error.code === 'conversation_not_found') {
         try {
           let offset = 0;
+          let expectedTotal;
+          const confirmed = [];
+          const identities = new Set();
           for (;;) {
             const params = new URLSearchParams({ scopeKey: state.scope.scopeKey, offset: String(offset) });
             const listing = await http('conversations?' + params, undefined, { signal: deleteController.signal });
             if (token !== identityGeneration) return;
             if (listing.scopeKey !== state.scope.scopeKey || !Array.isArray(listing.items)
                 || !Number.isSafeInteger(listing.total) || listing.total < 0 || typeof listing.hasMore !== 'boolean') throw { code: 'upstream_invalid' };
+            if (expectedTotal !== undefined && expectedTotal !== listing.total) throw { code: 'upstream_invalid' };
+            expectedTotal = listing.total;
+            for (const item of listing.items) {
+              if (typeof item?.conversationId !== 'string' || !item.conversationId || identities.has(item.conversationId)
+                  || typeof item.title !== 'string' || typeof item.updatedAt !== 'string' || !Number.isFinite(Date.parse(item.updatedAt))
+                  || !Number.isSafeInteger(item.turnCount) || item.turnCount < 1 || typeof item.resumable !== 'boolean') throw { code: 'upstream_invalid' };
+              identities.add(item.conversationId);
+              confirmed.push(item);
+            }
             if (listing.items.some(item => item.conversationId === id)) throw error;
-            if (!listing.hasMore) { removeConversation(id); break; }
             offset += listing.items.length;
-            if (!listing.items.length || offset >= listing.total) throw { code: 'upstream_invalid' };
+            if (offset > listing.total || listing.hasMore !== (offset < listing.total) || (listing.hasMore && !listing.items.length)) throw { code: 'upstream_invalid' };
+            if (!listing.hasMore) {
+              removeConversation(id);
+              publish({ conversations: confirmed, historyTotal: listing.total, historyHasMore: false });
+              break;
+            }
           }
         } catch (confirmationError) {
           if (token === identityGeneration) historyFailure(confirmationError, 'delete');

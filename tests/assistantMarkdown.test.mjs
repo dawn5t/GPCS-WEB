@@ -54,6 +54,7 @@ test('copy writes the original Markdown and reports clipboard rejection when no 
 test('measurement fallback preserves zero, unknowns, original units and literal fields with links to the right experiment', () => {
   const value = structuredClone(answer);
   value.summary = null;
+  value.presentation = 'measurements';
   value.facts[0].sampleId = 'A &copy;'; value.facts[0].unit = '&mu;';
   const text = assistantAnswerMarkdown(value, { t });
   const row = text.split('\n').find(line => line.includes('r\\|zero'));
@@ -67,6 +68,15 @@ test('measurement fallback preserves zero, unknowns, original units and literal 
 test('greeting replies have no mechanical status heading', () => {
   const text = assistantAnswerMarkdown({ status: 'answer', summary: '你好！我可以帮你检索 GPCS。', sources: [], facts: [], notices: [] }, { t });
   assert.equal(text, '你好！我可以帮你检索 GPCS。');
+});
+
+test('old answers with a missing summary do not infer a measurement view from stored facts', () => {
+  const legacy = structuredClone(answer);
+  legacy.summary = null;
+  const text = assistantAnswerMarkdown(legacy, { t });
+  assert.ok(!text.includes('| 0 |'));
+  assert.ok(!text.includes('r\\|zero'));
+  assert.ok(text.includes('/experiment/7'));
 });
 
 test('brief tables keep the unsaved-history warning and reject entries without matching sources', () => {
