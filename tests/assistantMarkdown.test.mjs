@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { assistantAnswerMarkdown } from '../src/utils/assistantMarkdown.js';
 
-const labels = { 'status.partial': '部分结果', measurement: '测量', experiment: '实验', record: '记录', sample: '样本', value: '数值', unit: '单位', unknown: '未知', missing: '未记录', missingUnit: '未记录单位', sources: '来源', globalEnvironment: '整体条件', recordEnvironment: '记录条件', incomplete: '尚未完整读取', 'coverage.direct': '直接关联', distribution: '分布' };
+const labels = { 'status.partial': '部分结果', measurement: '测量', experiment: '实验', record: '记录', sample: '样本', value: '数值', unit: '单位', unknown: '未知', missing: '未记录', missingUnit: '未记录单位', sources: '来源', globalEnvironment: '整体条件', recordEnvironment: '记录条件', incomplete: '尚未完整读取', 'coverage.direct': '直接关联', distribution: '分布', invalidAnswer: '回答来源无法核对，请重新查询。', partialAssociations: '实验列表可能不完整。', partialData: '数据可能不完整。' };
 const t = key => labels[key] || key;
 const answer = {
   status: 'partial', summary: '**有效测量**\n\n- 保留零值。', notices: [{ code: 'partial', text: '尚有未读取的记录。' }],
@@ -12,16 +12,33 @@ const answer = {
   coverage: { direct: { loaded: 2, total: null, hasMore: true, indexPartial: false }, context: null, records: null },
 };
 
-test('answer Markdown includes the original summary, complete evidence, coverage and navigable sources', () => {
+test('part experiment answers show two sections with verified navigable entries', () => {
+  const result = structuredClone(answer);
+  result.summary = '- 当前列出已核实的关联。';
+  result.sources.unshift({ sourceId: 'part:12', entityType: 'part', entityId: '12', label: 'Fixture part' });
+  result.partExperiments = {
+    partId: '12', experiments: [{ experimentId: '7', relationshipKinds: ['direct-records'] }],
+  };
+  const text = assistantAnswerMarkdown(result, {
+    t,
+    sourceUrl: (source, section) => `http://localhost/${source.entityType}/${source.entityId}${section === 'records' ? '#experiment-records' : ''}`,
+  });
+  assert.equal((text.match(/^## /gm) || []).length, 2);
+  assert.ok(text.includes('http://localhost/experiment/7#experiment-records'));
+  assert.ok(text.includes('实验 \\[原始\\]'));
+  assert.ok(!text.includes('temperature: 0 C'));
+  assert.ok(!text.includes('r\\|zero'));
+});
+
+test('legacy summaries retain their words and navigable sources without appended evidence or coverage sections', () => {
   const text = assistantAnswerMarkdown(answer, { t, sourceUrl: () => 'http://localhost/experiment/7' });
   assert.ok(text.includes('**有效测量**'));
-  assert.ok(text.includes('| 0 | AU |'));
-  assert.ok(text.includes('| 未知 | 未记录单位 |'));
-  assert.ok(text.includes('temperature: 0 C'));
-  assert.ok(text.includes('2 / 未知'));
+  assert.ok(!text.includes('| 0 | AU |'));
+  assert.ok(!text.includes('temperature: 0 C'));
+  assert.ok(!text.includes('2 / 未知'));
   assert.ok(text.includes('尚有未读取的记录。'));
   assert.ok(text.includes('(http://localhost/experiment/7)'));
-  assert.ok(text.includes('r\\|zero'));
+  assert.ok(!text.includes('r\\|zero'));
   assert.ok(!text.includes('<img src=x>'));
 });
 
@@ -34,12 +51,33 @@ test('copy writes the original Markdown and reports clipboard rejection when no 
   assert.equal(await copyAssistantMarkdown(raw, { clipboard: { writeText: async () => { throw new Error('denied'); } }, document: null }), false);
 });
 
-test('each measurement preserves its source IDs and entity-shaped data remains literal Markdown text', () => {
+test('measurement fallback preserves zero, unknowns, original units and literal fields with links to the right experiment', () => {
   const value = structuredClone(answer);
+  value.summary = null;
   value.facts[0].sampleId = 'A &copy;'; value.facts[0].unit = '&mu;';
   const text = assistantAnswerMarkdown(value, { t });
   const row = text.split('\n').find(line => line.includes('r\\|zero'));
-  assert.ok(row.includes('experiment:7'));
+  assert.ok(row.includes('](/experiment/7)'));
+  assert.ok(row.includes('| 0 |'));
   assert.ok(row.includes('A &amp;copy;'));
   assert.ok(row.includes('&amp;mu;'));
+  assert.ok(text.includes('| 未知 | 未知 |'));
+});
+
+test('greeting replies have no mechanical status heading', () => {
+  const text = assistantAnswerMarkdown({ status: 'answer', summary: '你好！我可以帮你检索 GPCS。', sources: [], facts: [], notices: [] }, { t });
+  assert.equal(text, '你好！我可以帮你检索 GPCS。');
+});
+
+test('brief tables keep the unsaved-history warning and reject entries without matching sources', () => {
+  const result = structuredClone(answer);
+  result.sources.unshift({ sourceId: 'part:12', entityType: 'part', entityId: '12', label: 'Fixture part' });
+  result.partExperiments = { partId: '12', experiments: [{ experimentId: '7', relationshipKinds: ['context-records'] }] };
+  result.notices.push({ code: 'history_not_saved', text: '本次回答未保存到历史。' }, { code: 'snapshot_limit', text: '重复的过程提示' });
+  const text = assistantAnswerMarkdown(result, { t });
+  assert.ok(text.includes('本次回答未保存到历史。'));
+  assert.ok(text.includes('实验列表可能不完整。'));
+  assert.ok(!text.includes('重复的过程提示'));
+  result.partExperiments.experiments[0].experimentId = '999';
+  assert.equal(assistantAnswerMarkdown(result, { t }), '回答来源无法核对，请重新查询。');
 });

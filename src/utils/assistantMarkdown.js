@@ -1,4 +1,4 @@
-import { assistantDisplayValue, assistantEnvironmentText } from './researchAssistant.js';
+import { assistantDisplayValue } from './researchAssistant.js';
 import { safeContentUrl } from './safeRichText.js';
 
 // Data fields remain literal text even when inserted into Markdown tables.
@@ -6,41 +6,68 @@ function literal(value) {
   return String(value).replace(/&/g, '&amp;').replace(/([\\`*_{}\[\]()#+.!|<>-])/g, '\\$1').replace(/\r?\n/g, '<br>');
 }
 
-export function assistantAnswerMarkdown(answer, { t, sourceUrl = source => `/${source.entityType}/${source.entityId}` }) {
+export function assistantAnswerMarkdown(answer, { t, sourceUrl = (source, section) => `/${source.entityType}/${source.entityId}${section === 'records' ? '#experiment-records' : ''}` }) {
   const value = item => literal(item === null ? t('unknown') : assistantDisplayValue(item, t('missing')));
-  const environment = item => assistantEnvironmentText(item, { missing: t('missing'), unknown: t('unknown'), distribution: t('distribution') });
-  const lines = [`## ${t('status.' + answer.status)}`];
+  const sources = answer.sources || [];
+  const brief = answer.partExperiments;
+  const link = (source, label, section) => {
+    const text = literal(label);
+    if (!source) return text;
+    const url = safeContentUrl(sourceUrl(source, section), { allowRelative: true }).replace(/\(/g, '%28').replace(/\)/g, '%29');
+    return url ? `[${text}](${url})` : text;
+  };
+  const notices = answer.notices || [];
+  const codes = new Set(notices.map(notice => notice.code));
+  const hints = [];
+  const addHint = text => { if (text && !hints.includes(text)) hints.push(text); };
+  const incomplete = Object.values(answer.coverage || {}).some(group => group?.hasMore || group?.indexPartial);
+  if (incomplete || codes.has('partial_coverage')) addHint(t(brief ? 'partialAssociations' : 'partialData'));
+  if (codes.has('index_changed') || codes.has('record_identity_missing') || codes.has('relationship_reread')) addHint(t('changedAssociations'));
+  if (brief && (codes.has('model_unavailable') || codes.has('evidence_limit'))) addHint(t('briefUnavailable'));
+  for (const notice of notices) {
+    if (['snapshot_limit', 'partial_coverage', 'index_changed', 'record_identity_missing', 'relationship_reread'].includes(notice.code)) continue;
+    if (brief && ['model_unavailable', 'evidence_limit', 'missing_measurements', 'missing_value'].includes(notice.code)) continue;
+    addHint(notice.text);
+  }
+
+  if (brief) {
+    const part = sources.find(source => source.entityType === 'part' && source.entityId === brief.partId && source.sourceId === 'part:' + brief.partId);
+    if (!part || !Array.isArray(brief.experiments)) return t('invalidAnswer');
+    const rows = [];
+    const seen = new Set();
+    for (const association of brief.experiments) {
+      const source = sources.find(item => item.entityType === 'experiment' && item.entityId === association.experimentId && item.sourceId === 'experiment:' + association.experimentId);
+      if (!source || !association.relationshipKinds?.length || association.relationshipKinds.some(kind => !['direct-records', 'context-records'].includes(kind))) return t('invalidAnswer');
+      if (seen.has(source.entityId)) continue;
+      seen.add(source.entityId);
+      rows.push(`| ${link(source, source.entityId)} | ${link(source, source.label)} | ${literal(association.relationshipKinds.map(kind => t('briefRelationship.' + kind)).join('、'))} | ${link(source, t('viewMeasurements'), 'records')} |`);
+    }
+    const lines = [`## ${t('part')} ${literal(part.label)}（part ${literal(part.entityId)}）${t('associatedExperiments')}`];
+    if (rows.length) lines.push(`| ${['experimentNumber', 'experimentName', 'relationshipTitle', 'measurementData'].map(t).join(' | ')} |\n| --- | --- | --- | --- |\n${rows.join('\n')}`);
+    else lines.push(t('noVerifiedExperiments'));
+    lines.push(`## ${t('explanation')}`);
+    if (answer.summary) lines.push(answer.summary);
+    for (const hint of hints) {
+      if (!(answer.summary || '').split('\n').some(line => line.replace(/^\s*[-*]\s*/, '').trim() === hint.trim())) lines.push(`- ${literal(hint)}`);
+    }
+    if (!answer.summary && !hints.length) lines.push(`- ${t(rows.length ? 'verifiedAssociationNote' : 'emptyAssociationNote')}`);
+    return lines.join('\n\n');
+  }
+
+  const lines = [];
   if (answer.summary) lines.push(answer.summary);
-  for (const notice of answer.notices || []) lines.push(`> ${literal(notice.text)}`);
-  const coverage = Object.entries(answer.coverage || {}).filter(([, group]) => group);
-  if (coverage.length) {
-    lines.push(`### ${t('coverageTitle')}`);
-    for (const [kind, group] of coverage) {
-      lines.push(`- ${t('coverage.' + kind)}: ${group.loaded} / ${group.total ?? t('unknown')}${group.hasMore || group.indexPartial ? ` (${t('incomplete')})` : ''}`);
-    }
-  }
-  for (const detail of answer.experimentDetails || []) {
-    lines.push(`### ${literal(detail.name || t('experiment'))} #${literal(detail.experimentId)}`);
-    lines.push(`**${t('globalEnvironment')}**\n\n${environment(detail.globalEnvironment).split('\n').map(row => `- ${literal(row)}`).join('\n')}`);
-  }
-  if (answer.facts?.length) {
-    const columns = ['experiment', 'record', 'sample', 'measurement', 'value', 'unit', 'context', 'part', 'relationshipTitle', 'recordEnvironment', 'sources'];
-    lines.push(`### ${t('measurement')}`);
-    const table = [`| ${columns.map(t).join(' | ')} |`, `| ${columns.map(() => '---').join(' | ')} |`];
+  else if (answer.facts?.length) {
+    const columns = ['experiment', 'record', 'sample', 'measurement', 'value', 'unit'];
+    const table = [`| ${columns.map(t).join(' | ')} |`, '| --- | --- | --- | --- | --- | --- |'];
     for (const fact of answer.facts) {
-      const fields = [value(fact.experimentId), value(fact.recordId), value(fact.sampleId), value(fact.measureName), value(fact.value), literal(fact.unit || t('missingUnit')), value(fact.contextId), literal((fact.partIds || []).join(', ')), literal((fact.relationshipKinds || []).map(kind => t('relationship.' + kind)).join(', ')), literal(environment(fact.recordEnvironment)), literal((fact.sourceIds || []).join(', '))];
-      table.push(`| ${fields.join(' | ')} |`);
+      const source = sources.find(item => item.entityType === 'experiment' && item.entityId === String(fact.experimentId) && fact.sourceIds?.includes(item.sourceId));
+      const unit = fact.unit === '' ? literal(t('missingUnit')) : value(fact.unit);
+      table.push(`| ${[link(source, fact.experimentId ?? t('missing')), value(fact.recordId), value(fact.sampleId), value(fact.measureName), value(fact.value), unit].join(' | ')} |`);
     }
-    lines.push(table.join('\n'));
-  }
-  if (answer.sources?.length) {
-    lines.push(`### ${t('sources')}`);
-    for (const source of answer.sources) {
-      const label = literal(`${source.sourceId}: ${source.label}`);
-      const url = safeContentUrl(sourceUrl(source), { allowRelative: true }).replace(/\(/g, '%28').replace(/\)/g, '%29');
-      lines.push(url ? `- [${label}](${url})` : `- ${label}`);
-    }
-  }
+    lines.push(`## ${t('verifiedMeasurements')}`, table.join('\n'));
+  } else lines.push(t('status.' + answer.status));
+  for (const hint of hints) lines.push(`> ${literal(hint)}`);
+  if (sources.length) lines.push(`${t('sources')}：${sources.map(source => link(source, source.label)).join('，')}`);
   return lines.join('\n\n');
 }
 

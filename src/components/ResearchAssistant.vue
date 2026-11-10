@@ -43,8 +43,9 @@ const historyErrorText = computed(() => state.value.historyErrorOperation === 'd
   ? (state.value.historyError === 'turn_in_progress' ? errorText(state.value.historyError) : t('assistant.historyDeleteFailed'))
   : (state.value.historyError === 'network_error' ? t('assistant.historyLoadFailed') : errorText(state.value.historyError)))
 const messages = computed(() => state.value.turns.map(turn => {
-  const markdown = assistantAnswerMarkdown(turn.answer, { t: key => t('assistant.' + key), sourceUrl: source => {
+  const markdown = assistantAnswerMarkdown(turn.answer, { t: key => t('assistant.' + key, {}, { locale: 'zh' }), sourceUrl: (source, section) => {
     const target = sourceRoute(source)
+    if (target && source.entityType === 'experiment' && section === 'records') target.hash = '#experiment-records'
     return target ? new URL(router.resolve(target).href, window.location.origin).href : ''
   } })
   return { ...turn, markdown, questionHtml: renderSafeNote(turn.message, { allowImages: false }), answerHtml: renderSafeNote(markdown, { allowImages: false }) }
@@ -129,7 +130,7 @@ function followMarkdownLink(event) {
   const match = /^\/(part|experiment)\/([1-9]\d*)$/.exec(target.pathname)
   if (target.origin !== window.location.origin || !match) return
   event.preventDefault()
-  router.push({ name: match[1], params: { ID: match[2] }, query: context?.getContext() ? { context: context.getContext() } : {} })
+  router.push({ name: match[1], params: { ID: match[2] }, query: context?.getContext() ? { context: context.getContext() } : {}, hash: match[1] === 'experiment' && target.hash === '#experiment-records' ? target.hash : '' })
 }
 async function send(selection = null) {
   historyOpen.value = false
