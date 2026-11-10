@@ -7,6 +7,7 @@ import '../assets/ResearchAssistant.css'
 import { renderSafeNote } from '../utils/safeRichText.js'
 import { assistantAnswerMarkdown, copyAssistantMarkdown } from '../utils/assistantMarkdown.js'
 import { initialAssistantWindow, fitAssistantWindow, moveAssistantWindow, resizeAssistantWindow } from '../utils/assistantWindow.js'
+import AssistantCopyButton from './AssistantCopyButton.vue'
 
 const props = defineProps({ open: Boolean })
 const emit = defineEmits(['close'])
@@ -30,6 +31,7 @@ const resizeEdges = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
 const windowStyle = computed(() => desktop.value ? { left: `${geometry.value.x}px`, top: `${geometry.value.y}px`, width: `${geometry.value.width}px`, height: `${geometry.value.height}px`, right: 'auto', bottom: 'auto' } : {})
 let opener
 let copyGeneration = 0
+let copyTimer
 const client = createResearchAssistant({ getContext: () => context?.getContext(), onChange: value => { state.value = value } })
 const busy = computed(() => !!state.value.historyDeleting || ['loading_scope', 'loading_history', 'submitting'].includes(state.value.phase))
 const pageObject = computed(() => ['part', 'experiment'].includes(route.name) && /^[1-9]\d*$/.test(String(route.params.ID)) ? { type: route.name, id: String(route.params.ID) } : null)
@@ -104,11 +106,15 @@ function formatDate(value) {
 }
 async function copy(text, id) {
   const token = ++copyGeneration
+  clearTimeout(copyTimer)
   const scopeKey = state.value.scope?.scopeKey, cid = state.value.conversationId
   copied.value = ''
   const success = await copyAssistantMarkdown(text)
   if (token !== copyGeneration || !props.open || scopeKey !== state.value.scope?.scopeKey || cid !== state.value.conversationId) return
-  if (success) copied.value = id
+  if (success) {
+    copied.value = id
+    copyTimer = setTimeout(() => { if (token === copyGeneration) copied.value = '' }, 1500)
+  }
   else {
     manualCopy.value = text
     await nextTick()
@@ -148,7 +154,7 @@ watch(() => props.open, async open => {
     client.open().then(() => { if (props.open) client.loadConversations() })
     await nextTick(); input.value?.focus()
   } else {
-    ++copyGeneration; manualCopy.value = null; copied.value = ''
+    ++copyGeneration; clearTimeout(copyTimer); manualCopy.value = null; copied.value = ''
     client.close()
     endWindow()
     await nextTick(); opener?.focus?.()
@@ -161,10 +167,10 @@ watch(() => context?.getContext(), () => {
   if (props.open) client.open().then(() => client.loadConversations())
 })
 watch(() => state.value.turns.at(-1)?.answer.requestId, async () => { await nextTick(); if (body.value) body.value.scrollTop = body.value.scrollHeight })
-watch([() => state.value.conversationId, () => state.value.scope?.scopeKey], () => { ++copyGeneration; manualCopy.value = null; copied.value = '' })
+watch([() => state.value.conversationId, () => state.value.scope?.scopeKey], () => { ++copyGeneration; clearTimeout(copyTimer); manualCopy.value = null; copied.value = '' })
 document.addEventListener('keydown', escape)
 window.addEventListener('resize', resizeViewport)
-onBeforeUnmount(() => { ++copyGeneration; client.close(); endWindow(); document.removeEventListener('keydown', escape); window.removeEventListener('resize', resizeViewport) })
+onBeforeUnmount(() => { ++copyGeneration; clearTimeout(copyTimer); client.close(); endWindow(); document.removeEventListener('keydown', escape); window.removeEventListener('resize', resizeViewport) })
 </script>
 
 <template>
@@ -212,10 +218,10 @@ onBeforeUnmount(() => { ++copyGeneration; client.close(); endWindow(); document.
       <button v-if="state.hasEarlier" class="gpcs-button" type="button" :disabled="busy" @click="client.loadConversation(state.conversationId, { earlier: true })">{{ $t('assistant.earlierMessages') }}</button>
       <p v-if="!state.turns.length" class="research-assistant__intro">{{ $t('assistant.intro') }}</p>
       <article v-for="(turn, index) in messages" :key="turn.answer.requestId" class="research-assistant__turn">
-        <div class="research-assistant__message-header"><strong>{{ $t('assistant.question') }}</strong><button class="gpcs-button gpcs-button--quiet" type="button" data-assistant-action="copy-question" @click="copy(turn.message, turn.answer.requestId + ':question')">{{ copied === turn.answer.requestId + ':question' ? $t('assistant.copied') : $t('assistant.copyQuestion') }}</button></div>
+        <div class="research-assistant__message-header"><strong>{{ $t('assistant.question') }}</strong><AssistantCopyButton data-assistant-action="copy-question" :label="$t('assistant.copyQuestion')" :copied="copied === turn.answer.requestId + ':question'" @copy="copy(turn.message, turn.answer.requestId + ':question')" /></div>
         <div class="research-assistant__markdown research-assistant__question" @click="followMarkdownLink" v-html="turn.questionHtml"></div>
         <p class="research-assistant__meta">{{ $t('assistant.sentObject') }}: {{ label(turn.pageObject) }}</p>
-        <div class="research-assistant__message-header"><strong>{{ $t('assistant.answer') }}</strong><button class="gpcs-button gpcs-button--quiet" type="button" data-assistant-action="copy-answer" @click="copy(turn.markdown, turn.answer.requestId)">{{ copied === turn.answer.requestId ? $t('assistant.copied') : $t('assistant.copyAnswer') }}</button></div>
+        <div class="research-assistant__message-header"><strong>{{ $t('assistant.answer') }}</strong><AssistantCopyButton data-assistant-action="copy-answer" :label="$t('assistant.copyReply')" :copied="copied === turn.answer.requestId" @copy="copy(turn.markdown, turn.answer.requestId)" /></div>
         <div class="research-assistant__markdown" @click="followMarkdownLink" v-html="turn.answerHtml"></div>
         <button v-if="state.resumable === false" class="gpcs-button gpcs-button--quiet" type="button" data-assistant-action="ask-again" @click="newConversation(turn.message)">{{ $t('assistant.askAgain') }}</button>
         <div v-if="index === messages.length - 1" class="research-assistant__candidates">

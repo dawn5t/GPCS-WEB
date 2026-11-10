@@ -33,6 +33,8 @@
 .research-assistant__history-error { padding: 0 24px; }
 .research-assistant__archive-notice { border-left: 2px solid var(--color-border-soft); padding-left: 12px; }
 .research-assistant__message-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; }
+.research-assistant .research-assistant__copy { display: inline-flex; justify-content: center; align-items: center; width: 36px; height: 36px; padding: 6px; flex: 0 0 auto; }
+.research-assistant__copy-tooltip { position: fixed; z-index: 100; max-width: calc(100vw - 16px); padding: 6px 9px; border-radius: 4px; background: var(--color-text-primary); color: var(--color-bg-surface); font: 12px/1.5 sans-serif; pointer-events: none; white-space: nowrap; }
 .research-assistant__markdown { line-height: 1.7; overflow-wrap: anywhere; }
 .research-assistant__markdown p { white-space: normal; }
 .research-assistant__markdown a { text-decoration: underline; text-underline-offset: 3px; }
@@ -64,6 +66,7 @@
   .research-assistant__body { padding: 0 16px 16px; }
   .research-assistant__composer textarea { font-size: 16px; }
   .research-assistant .gpcs-button { min-height: 44px; }
+  .research-assistant .research-assistant__copy { width: 44px; height: 44px; }
   .research-assistant__header { cursor: auto; touch-action: auto; }
   .research-assistant__toolbar, .research-assistant__history { padding-left: 16px; padding-right: 16px; }
   .research-assistant__resize { display: none; }

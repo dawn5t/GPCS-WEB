@@ -728,6 +728,7 @@
         "earlierMessages": "Load earlier messages",
         "loading_history": "Loading conversation history…",
         "copyQuestion": "Copy question",
+        "copyReply": "Copy reply",
         "copyAnswer": "Copy answer (Markdown)",
         "copied": "Copied",
         "copyFailed": "Automatic copying failed. Select the Markdown text below and copy it manually.",

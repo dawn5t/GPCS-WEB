@@ -727,6 +727,7 @@
         "earlierMessages": "加载更早消息",
         "loading_history": "正在读取历史记录…",
         "copyQuestion": "复制问题",
+        "copyReply": "复制回复",
         "copyAnswer": "复制回答（Markdown）",
         "copied": "已复制",
         "copyFailed": "自动复制未成功，请选择以下Markdown文本后手动复制。",
