@@ -642,14 +642,11 @@
     "assistant": {
         "title": "Research assistant",
         "close": "Close",
-        "scope": "Data scope",
-        "readOnly": "Read only",
-        "shared": "Shared data",
-        "authenticated": "Authenticated scope",
-        "scopePending": "Confirming readable scope",
-        "pageObject": "Page context",
+        "guideTitle": "How to ask",
+        "guideText": "Enter a part or experiment name or ID to find an overview, related experiments, or measurements. Use the links in an answer to open the source records.",
+        "scopePending": "Connecting to the research assistant…",
+        "pageObject": "Viewing",
         "sentObject": "Page context when sent",
-        "catalogHint": "Enter a part or experiment name or ID.",
         "catalogPlaceholder": "Try “Which experiments used part BCD8?”",
         "experimentPlaceholder": "What were the overall conditions for this experiment?",
         "partOverviewTitle": "Part overview",
@@ -658,13 +655,12 @@
         "overviewSequenceLength": "Sequence length",
         "overviewStrength": "Default display strength",
         "overviewNote": "Note",
-        "overviewStrengthReason": {
+        "overviewStrengthOutcome": {
             "first-valid-default": "First valid measurement",
             "no-valid-measurements": "No valid strength measurements",
             "default-unavailable": "Default strength unavailable",
             "default-ambiguous": "Default strength matches multiple records"
         },
-        "intro": "Find related experiments, measurements and conditions, then verify the original records through sources.",
         "part": "Part",
         "experiment": "Experiment",
         "sample": "Sample",

@@ -217,22 +217,15 @@ onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTim
     </section>
     <p v-if="state.historyError" class="research-assistant__history-error" role="status">{{ historyErrorText }}</p>
     <div ref="body" class="research-assistant__body">
-      <section class="research-assistant__scope" :aria-label="$t('assistant.scope')">
-        <strong>{{ $t('assistant.scope') }}</strong>
-        <template v-if="state.scope">
-          <p>{{ state.scope.source || 'GPCS' }}</p>
-          <p>{{ state.scope.scopeLabel }}</p>
-          <p class="research-assistant__metadata"><span>{{ $t('assistant.readOnly') }}</span><span>{{ $t('assistant.' + (state.scope.accessMode || 'shared')) }}</span></p>
-          <p>{{ (state.scope.recordTypes || []).map(type => $t('assistant.' + type)).join('、') }}</p>
-          <p v-if="!state.scope.available">{{ errorText(state.scope.reasonCode) }}</p>
-        </template>
-        <p v-else>{{ $t('assistant.scopePending') }}</p>
+      <section class="research-assistant__guide" :aria-label="$t('assistant.guideTitle')">
+        <strong>{{ $t('assistant.guideTitle') }}</strong>
+        <p>{{ $t('assistant.guideText') }}</p>
         <p v-if="pageObject">{{ $t('assistant.pageObject') }}: {{ label(pageObject) }}</p>
-        <p v-else>{{ $t('assistant.catalogHint') }}</p>
+        <p v-if="!state.scope" role="status">{{ $t('assistant.scopePending') }}</p>
+        <p v-else-if="!state.scope.available" role="status">{{ errorText(state.scope.reasonCode) }}</p>
       </section>
       <p v-if="state.resumable === false" class="research-assistant__archive-notice" role="status">{{ $t('assistant.archivedNotice') }}</p>
       <button v-if="state.hasEarlier" class="gpcs-button" type="button" :disabled="busy" @click="client.loadConversation(state.conversationId, { earlier: true })">{{ $t('assistant.earlierMessages') }}</button>
-      <p v-if="!state.turns.length" class="research-assistant__intro">{{ $t('assistant.intro') }}</p>
       <article v-for="(turn, index) in messages" :key="turn.answer.requestId" class="research-assistant__turn">
         <div class="research-assistant__message-header"><strong>{{ $t('assistant.question') }}</strong><AssistantCopyButton data-assistant-action="copy-question" :label="$t('assistant.copyQuestion')" :copied="copied === turn.answer.requestId + ':question'" @copy="copy(turn.message, turn.answer.requestId + ':question')" /></div>
         <div class="research-assistant__markdown research-assistant__question" @click="followMarkdownLink" v-html="turn.questionHtml"></div>

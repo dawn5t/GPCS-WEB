@@ -41,8 +41,8 @@ export function assistantAnswerMarkdown(answer, { t, sourceUrl = (source, sectio
     if (strength?.value != null) {
       const unit = strength.unit === '' ? literal(t('missingUnit')) : value(strength.unit);
       displayStrength = `${value(strength.value)} ${unit}`;
-      if (strength.reason === 'first-valid-default') displayStrength += `（${t('overviewStrengthReason.' + strength.reason)}）`;
-    } else if (strength) displayStrength = t('overviewStrengthReason.' + strength.reason);
+      if (strength.selectionOutcome === 'first-valid-default') displayStrength += `（${t('overviewStrengthOutcome.' + strength.selectionOutcome)}）`;
+    } else if (strength) displayStrength = t('overviewStrengthOutcome.' + strength.selectionOutcome);
     const rows = [
       `- ${t('partNumber')}：${link(part, part.entityId)}`,
       `- ${t('partType')}：${value(overview.functionality ?? undefined)}`,
