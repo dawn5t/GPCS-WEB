@@ -9,7 +9,7 @@ const record = (value, extra = {}) => ({
     ...extra,
 });
 test('catalog preserves zero and conditions from the same selected measurement', () => {
-    const result = catalogStrength({ ID: 1, strengthSummary: { version: 1, reason: 'first-valid-default', measurement: record(0) } });
+    const result = catalogStrength({ ID: 1, strengthSummary: { version: 1, selectionOutcome: 'first-valid-default', measurement: record(0) } });
     assert.equal(result.measurement.value, 0);
     assert.equal(result.measurement.unit, 'RPU');
     assert.equal(result.measurement.strain, 'E. coli MG1655');
@@ -17,7 +17,7 @@ test('catalog preserves zero and conditions from the same selected measurement',
 });
 test('unavailable and ambiguous defaults are not replaced by arbitrary values', () => {
     for (const reason of ['default-unavailable', 'default-ambiguous', 'no-valid-measurements']) {
-        const result = catalogStrength({ strengthSummary: { version: 1, reason, measurement: null }, properties: { strength: [record(1)] } });
+        const result = catalogStrength({ strengthSummary: { version: 1, selectionOutcome: reason, measurement: null }, properties: { strength: [record(1)] } });
         assert.equal(result.measurement, null);
         assert.equal(result.reason, reason);
     }
