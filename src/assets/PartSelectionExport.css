@@ -4,7 +4,7 @@
   padding: var(--space-4);
   border: 1px solid var(--color-border-soft);
   border-radius: var(--radius-md);
-  background: rgba(246, 250, 247, 0.82);
+  background: var(--color-bg-surface);
 }
 
 .part-selectionExport-header,
@@ -69,7 +69,7 @@
   padding: var(--space-3);
   border: 1px solid var(--color-border-soft);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.86);
+  background: var(--color-bg-surface);
 }
 
 .part-selectionExport-countCard span {
@@ -93,7 +93,7 @@
   padding: var(--space-3);
   border: 1px solid var(--color-border-soft);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.86);
+  background: var(--color-bg-surface);
   cursor: pointer;
 }
 
@@ -118,7 +118,6 @@
 
 .part-selectionExport-option-nested {
   margin-left: var(--space-5);
-  border-left: 0.2rem solid rgba(47, 143, 98, 0.22);
 }
 
 .part-selectionExport-option-disabled {
@@ -138,15 +137,15 @@
 }
 
 .part-selectionExport-coverage {
-  border-left: 0.25rem solid rgba(181, 128, 26, 0.55);
-  background: rgba(255, 249, 232, 0.78);
+  border: 1px solid var(--color-border-soft);
+  background: var(--color-bg-subtle);
   color: var(--color-text-secondary);
 }
 
 .part-selectionExport-scopeWarning {
-  border: 1px solid rgba(160, 112, 32, 0.28);
-  background: var(--color-warning-soft);
-  color: #7a4e12;
+  border: 1px solid var(--color-border-soft);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
 }
 
 .part-selectionExport-error {
@@ -200,10 +199,9 @@
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid rgba(47, 143, 98, 0.28);
+  border: 1px solid var(--color-border-soft);
   border-radius: var(--radius-lg);
-  background: rgba(239, 248, 242, 0.92);
-  box-shadow: var(--shadow-soft);
+  background: var(--color-bg-surface);
 }
 
 .part-selectionBar-summary {
