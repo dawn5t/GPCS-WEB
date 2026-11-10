@@ -1,4 +1,5 @@
 import axios from 'axios';
+import {throwIfRequestAborted} from './requestAbort.js';
 import {collectPartPages, filterPartItems} from './partSearch.js';
 
 const TEXT_FIELDS = new Set(['name', 'note', 'functionality', 'sequence']);
@@ -40,7 +41,7 @@ export async function fetchPartCatalogPage({
     signal,
     onProgress
 } = {}) {
-    signal?.throwIfAborted();
+    throwIfRequestAborted(signal);
     const exactID = !propertyFilter && filter.match(/^ID=(\d+)$/);
     if (exactID) {
         let items;
@@ -54,7 +55,7 @@ export async function fetchPartCatalogPage({
                 throw error;
             items = [];
         }
-        signal?.throwIfAborted();
+        throwIfRequestAborted(signal);
         return {
             items: page == 1 ? items : [], total: items.length,
             hasNext: false, limited: false, mode: 'page'
@@ -81,7 +82,7 @@ export async function fetchPartCatalogPage({
             filter: serverFilter, propertyFilter, signal,
             onProgress: onProgress ? response => onProgress(toPage(response)) : null
         });
-        signal?.throwIfAborted();
+        throwIfRequestAborted(signal);
         return toPage(response);
     }
 
@@ -89,7 +90,7 @@ export async function fetchPartCatalogPage({
         params: {filter, propertyFilter, pageIndex: page, pageSize},
         signal, timeout: REQUEST_TIMEOUT
     });
-    signal?.throwIfAborted();
+    throwIfRequestAborted(signal);
     const items = response.data.items || [];
     // itemCount counts the whole database even when the endpoint filters items.
     const count = response.data.pagination?.itemCount;
