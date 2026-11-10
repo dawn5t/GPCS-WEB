@@ -9,7 +9,7 @@ export function catalogStrength(part) {
             ID: part.ID,
             properties: { strength: summary.measurement ? [summary.measurement] : [] },
         })[0];
-        return { measurement: measurement?.valid ? measurement : null, reason: summary.reason };
+        return { measurement: measurement?.valid ? measurement : null, reason: summary.selectionOutcome };
     }
     if (part?.properties) {
         return selectStrength({
