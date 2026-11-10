@@ -281,3 +281,31 @@ test('deletions are serialized and switching to a new conversation does not aban
   assert.deepEqual(client.state.conversations, []);
   assert.equal(client.state.historyTotal, 0);
 });
+
+test('a deletion failure keeps the conversation and identifies the failed operation', async () => {
+  const client = createResearchAssistant({ fetch: async (url, options) => {
+    if (url.endsWith('capabilities')) return response(scope);
+    if (options.method === 'DELETE') throw new TypeError('offline');
+    return response({ scopeKey: scope.scopeKey, items: [{ conversationId: 'old', title: 'question' }], total: 1, hasMore: false });
+  }});
+  await client.open(); await client.loadConversations();
+  await client.deleteConversation('old');
+  assert.equal(client.state.historyErrorOperation, 'delete');
+  assert.equal(client.state.historyError, 'network_error');
+  assert.equal(client.state.historyTotal, 1);
+  assert.equal(client.state.conversations[0].conversationId, 'old');
+});
+
+test('an already missing conversation is cleared only after the refreshed list confirms it is gone', async () => {
+  let gone = false;
+  const client = createResearchAssistant({ fetch: async (url, options) => {
+    if (url.endsWith('capabilities')) return response(scope);
+    if (options.method === 'DELETE') { gone = true; return response({ code: 'conversation_not_found' }, 404); }
+    return response({ scopeKey: scope.scopeKey, items: gone ? [] : [{ conversationId: 'old', title: 'question' }], total: gone ? 0 : 1, hasMore: false });
+  }});
+  await client.open(); await client.loadConversations();
+  await client.deleteConversation('old');
+  assert.deepEqual(client.state.conversations, []);
+  assert.equal(client.state.historyTotal, 0);
+  assert.equal(client.state.historyError, null);
+});

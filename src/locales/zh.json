@@ -719,6 +719,8 @@
         "archivedNotice": "此会话已过期，记录仍可查看。可将旧问题放入新会话重新提问。",
         "historyStorage": "历史由助手服务保存，刷新后仍可查看。清除浏览器Cookie后，将无法在此浏览器找回旧会话。",
         "historyLoadFailed": "历史记录暂时无法读取，请稍后重试。",
+        "historyDeleteFailed": "会话删除失败，请重试。",
+        "turnCount": "{count} 轮对话",
         "delete": "删除",
         "deleteConversation": "删除会话",
         "moreConversations": "更多会话",

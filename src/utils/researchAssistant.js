@@ -12,7 +12,7 @@ function requestId() {
 
 export function createResearchAssistant({ fetch: request = globalThis.fetch, getContext = () => null, onChange = () => {} } = {}) {
   let state = { phase: 'closed', scope: null, conversationId: null, turns: [], error: null, retryable: false, resumable: true,
-    conversations: [], historyLoading: false, historyDeleting: null, historyError: null, historyHasMore: false, historyTotal: 0, hasEarlier: false, nextBefore: null };
+    conversations: [], historyLoading: false, historyDeleting: null, historyError: null, historyErrorOperation: null, historyHasMore: false, historyTotal: 0, hasEarlier: false, nextBefore: null };
   let generation = 0;
   let controller;
   let conversationId = null;
@@ -24,7 +24,7 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
   const publish = patch => { state = { ...state, ...patch }; onChange(state); };
   function clear() { conversationId = null; pending = null; publish({ conversationId: null, turns: [], retryable: false, resumable: true, hasEarlier: false, nextBefore: null }); }
   function stopHistory() { ++historyGeneration; historyController?.abort(); publish({ historyLoading: false }); }
-  function invalidate() { ++identityGeneration; deleteController?.abort(); stopHistory(); clear(); publish({ conversations: [], historyTotal: 0, historyHasMore: false, historyError: null, historyDeleting: null }); }
+  function invalidate() { ++identityGeneration; deleteController?.abort(); stopHistory(); clear(); publish({ conversations: [], historyTotal: 0, historyHasMore: false, historyError: null, historyErrorOperation: null, historyDeleting: null }); }
   async function http(path, body, { signal = controller?.signal, method = body ? 'POST' : 'GET' } = {}) {
     const context = getContext();
     const result = await request('/assistant/' + path, {
@@ -94,17 +94,17 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
         turns: [...state.turns, { message: body.message, pageObject: body.pageObject, answer: result }] });
     } catch (error) { failure(error, token); }
   }
-  function historyFailure(error) {
+  function historyFailure(error, operation) {
     if ([401, 403].includes(error.status) || error.code === 'scope_changed') {
       failure(error, generation);
-    } else publish({ historyError: error.code || 'network_error' });
+    } else publish({ historyError: error.code || 'network_error', historyErrorOperation: operation });
   }
   async function loadConversations({ more = false } = {}) {
     if (!state.scope?.available || state.historyDeleting || ['closed', 'submitting', 'loading_scope', 'loading_history'].includes(state.phase)) return;
     const token = generation;
     stopHistory(); historyController = new AbortController();
     const historyToken = historyGeneration;
-    publish({ historyLoading: true, historyError: null });
+    publish({ historyLoading: true, historyError: null, historyErrorOperation: null });
     try {
       const params = new URLSearchParams({ scopeKey: state.scope.scopeKey, offset: String(more ? state.conversations.length : 0) });
       const result = await http('conversations?' + params, undefined, { signal: historyController.signal });
@@ -112,7 +112,7 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
       if (result.scopeKey !== state.scope.scopeKey || !Array.isArray(result.items)) throw { code: 'upstream_invalid' };
       publish({ conversations: more ? [...state.conversations, ...result.items] : result.items, historyTotal: result.total, historyHasMore: result.hasMore });
     } catch (error) {
-      if (token === generation && historyToken === historyGeneration) historyFailure(error);
+      if (token === generation && historyToken === historyGeneration) historyFailure(error, 'list');
     } finally {
       if (token === generation && historyToken === historyGeneration) publish({ historyLoading: false });
     }
@@ -122,7 +122,7 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
     const previousPhase = state.phase, previousError = state.error;
     stopHistory(); controller?.abort(); controller = new AbortController();
     const token = ++generation;
-    publish({ phase: 'loading_history', error: null, historyError: null, retryable: false });
+    publish({ phase: 'loading_history', error: null, historyError: null, historyErrorOperation: null, retryable: false });
     try {
       if (!await refresh(token)) return;
       const params = new URLSearchParams({ scopeKey: state.scope.scopeKey });
@@ -139,32 +139,53 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
         phase: result.resumable && turns.at(-1)?.answer.status === 'clarification' ? 'choosing' : 'ready' });
     } catch (error) {
       if (token !== generation) return;
-      historyFailure(error);
+      historyFailure(error, 'detail');
       if (state.phase === 'loading_history') publish({ phase: previousPhase, error: previousError, retryable: !!pending });
     }
+  }
+  function removeConversation(id) {
+    if (conversationId === id) { clear(); publish({ phase: state.phase === 'closed' ? 'closed' : 'ready', error: null }); }
+    publish({ conversations: state.conversations.filter(item => item.conversationId !== id), historyTotal: Math.max(0, state.historyTotal - 1) });
   }
   async function deleteConversation(id) {
     if (!state.scope?.available || state.historyDeleting || ['submitting', 'loading_history'].includes(state.phase)) return;
     stopHistory();
     const token = identityGeneration;
     deleteController = new AbortController();
-    publish({ historyDeleting: id, historyError: null });
+    publish({ historyDeleting: id, historyError: null, historyErrorOperation: null });
     try {
       const params = new URLSearchParams({ scopeKey: state.scope.scopeKey });
       const result = await http('conversations/' + encodeURIComponent(id) + '?' + params, undefined, { method: 'DELETE', signal: deleteController.signal });
       if (token !== identityGeneration) return;
       if (result.conversationId !== id || result.deleted !== true) throw { code: 'upstream_invalid' };
-      if (conversationId === id) { clear(); publish({ phase: state.phase === 'closed' ? 'closed' : 'ready', error: null }); }
-      publish({ conversations: state.conversations.filter(item => item.conversationId !== id), historyTotal: Math.max(0, state.historyTotal - 1) });
+      removeConversation(id);
     } catch (error) {
-      if (token === identityGeneration) historyFailure(error);
+      if (token !== identityGeneration) return;
+      if (error.status === 404 && error.code === 'conversation_not_found') {
+        try {
+          let offset = 0;
+          for (;;) {
+            const params = new URLSearchParams({ scopeKey: state.scope.scopeKey, offset: String(offset) });
+            const listing = await http('conversations?' + params, undefined, { signal: deleteController.signal });
+            if (token !== identityGeneration) return;
+            if (listing.scopeKey !== state.scope.scopeKey || !Array.isArray(listing.items)
+                || !Number.isSafeInteger(listing.total) || listing.total < 0 || typeof listing.hasMore !== 'boolean') throw { code: 'upstream_invalid' };
+            if (listing.items.some(item => item.conversationId === id)) throw error;
+            if (!listing.hasMore) { removeConversation(id); break; }
+            offset += listing.items.length;
+            if (!listing.items.length || offset >= listing.total) throw { code: 'upstream_invalid' };
+          }
+        } catch (confirmationError) {
+          if (token === identityGeneration) historyFailure(confirmationError, 'delete');
+        }
+      } else historyFailure(error, 'delete');
     } finally {
       if (token === identityGeneration) publish({ historyDeleting: null });
     }
   }
   return {
     get state() { return state; }, open, send, loadConversations, loadConversation, deleteConversation,
-    newConversation() { ++generation; controller?.abort(); stopHistory(); clear(); publish({ phase: state.scope?.available ? 'ready' : 'closed', error: null, historyError: null }); },
+    newConversation() { ++generation; controller?.abort(); stopHistory(); clear(); publish({ phase: state.scope?.available ? 'ready' : 'closed', error: null, historyError: null, historyErrorOperation: null }); },
     retry: () => pending ? send('', null, null, true) : open(),
     close() { ++generation; controller?.abort(); stopHistory(); publish({ phase: 'closed' }); },
     reset() { ++generation; controller?.abort(); invalidate(); publish({ scope: null, error: null, phase: 'closed' }); },

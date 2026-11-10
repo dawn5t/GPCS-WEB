@@ -37,6 +37,9 @@ const candidates = computed(() => state.value.resumable && state.value.phase ===
 const label = object => object ? `${t('assistant.' + object.type)} #${object.id}` : t('assistant.noObject')
 const sourceRoute = source => assistantSourceRoute(source, context?.getContext())
 const errorText = code => te('assistant.errors.' + code) ? t('assistant.errors.' + code) : t('assistant.errors.general')
+const historyErrorText = computed(() => state.value.historyErrorOperation === 'delete'
+  ? (state.value.historyError === 'turn_in_progress' ? errorText(state.value.historyError) : t('assistant.historyDeleteFailed'))
+  : (state.value.historyError === 'network_error' ? t('assistant.historyLoadFailed') : errorText(state.value.historyError)))
 const messages = computed(() => state.value.turns.map(turn => {
   const markdown = assistantAnswerMarkdown(turn.answer, { t: key => t('assistant.' + key), sourceUrl: source => {
     const target = sourceRoute(source)
@@ -183,7 +186,7 @@ onBeforeUnmount(() => { ++copyGeneration; client.close(); endWindow(); document.
       <ul>
         <li v-for="item in state.conversations" :key="item.conversationId">
           <button type="button" class="research-assistant__history-item" :aria-current="item.conversationId === state.conversationId ? 'true' : undefined" :disabled="busy" @click="selectConversation(item.conversationId)">
-            <strong>{{ item.title }}</strong><span>{{ formatDate(item.updatedAt) }}</span><span>{{ item.turnCount }} {{ $t('assistant.turns') }}<template v-if="!item.resumable"> {{ $t('assistant.archived') }}</template></span>
+            <strong>{{ item.title }}</strong><span>{{ formatDate(item.updatedAt) }}</span><span>{{ $t('assistant.turnCount', item.turnCount) }}</span><span v-if="!item.resumable">{{ $t('assistant.archived') }}</span>
           </button>
           <button class="gpcs-button gpcs-button--quiet" type="button" :aria-label="$t('assistant.deleteConversation') + ': ' + item.title" :disabled="busy || state.historyLoading" @click="client.deleteConversation(item.conversationId)">{{ $t('assistant.delete') }}</button>
         </li>
@@ -191,7 +194,7 @@ onBeforeUnmount(() => { ++copyGeneration; client.close(); endWindow(); document.
       <button v-if="state.historyHasMore" class="gpcs-button" type="button" :disabled="state.historyLoading" @click="client.loadConversations({ more: true })">{{ $t('assistant.moreConversations') }}</button>
       <p class="research-assistant__meta">{{ $t('assistant.historyStorage') }}</p>
     </section>
-    <p v-if="state.historyError" class="research-assistant__history-error" role="status">{{ state.historyError === 'network_error' ? $t('assistant.historyLoadFailed') : errorText(state.historyError) }}</p>
+    <p v-if="state.historyError" class="research-assistant__history-error" role="status">{{ historyErrorText }}</p>
     <div ref="body" class="research-assistant__body">
       <section class="research-assistant__scope" :aria-label="$t('assistant.scope')">
         <strong>{{ $t('assistant.scope') }}</strong>

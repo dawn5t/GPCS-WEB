@@ -720,6 +720,8 @@
         "archivedNotice": "This conversation has expired. You can still read it or ask an old question in a new conversation.",
         "historyStorage": "History is saved by the assistant and survives page refreshes. Clearing browser cookies disconnects this browser from its old conversations.",
         "historyLoadFailed": "History could not be loaded. Please retry later.",
+        "historyDeleteFailed": "The conversation could not be deleted. Please retry.",
+        "turnCount": "{count} turns | {count} turn | {count} turns",
         "delete": "Delete",
         "deleteConversation": "Delete conversation",
         "moreConversations": "More conversations",
