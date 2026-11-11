@@ -1,4 +1,5 @@
 import axios from 'axios';
+import {throwIfRequestAborted} from './requestAbort.js';
 
 const DEFAULT_BATCH_SIZE = 1;
 const DEFAULT_PAGE_LIMIT = 60;
@@ -15,7 +16,7 @@ export function clearPartSearchCache() {
 }
 
 async function fetchPartPage(filter, propertyFilter, pageIndex, pageSize, signal) {
-    signal?.throwIfAborted();
+    throwIfRequestAborted(signal);
     const response = await axios.get('/api/part/view', {
         params: {
             filter: filter,
@@ -98,20 +99,20 @@ function updateEntry(entry, response) {
 
 async function collectPages(filter, propertyFilter, pageSize, pageLimit, batchSize,
                             onProgress, signal) {
-    signal?.throwIfAborted();
+    throwIfRequestAborted(signal);
     const collectedItems = [];
     let truncated = true;
 
     for (let pageStart = 1; pageStart <= pageLimit; pageStart += batchSize)
     {
-        signal?.throwIfAborted();
+        throwIfRequestAborted(signal);
         const pageEnd = Math.min(pageStart + batchSize - 1, pageLimit);
         const requests = [];
         for (let pageIndex = pageStart; pageIndex <= pageEnd; pageIndex++)
             requests.push(fetchPartPage(filter, propertyFilter, pageIndex, pageSize, signal));
 
         const pageResults = await Promise.allSettled(requests);
-        signal?.throwIfAborted();
+        throwIfRequestAborted(signal);
         // Even a failed tail page is a failed search, never proof of completion.
         const failure = pageResults.find(result => result.status == 'rejected');
         if (failure)
@@ -126,7 +127,7 @@ async function collectPages(filter, propertyFilter, pageSize, pageLimit, batchSi
                 truncated: false,
                 complete: false
             });
-            signal?.throwIfAborted();
+            throwIfRequestAborted(signal);
             if (result.value.length < pageSize)
             {
                 reachedEnd = true;
@@ -163,7 +164,7 @@ export async function searchPartItems(filter, {
     onProgress = null,
     signal
 } = {}) {
-    signal?.throwIfAborted();
+    throwIfRequestAborted(signal);
     const criteria = parseFilter(filter);
     if (!propertyFilter &&
         criteria.length == 1 &&

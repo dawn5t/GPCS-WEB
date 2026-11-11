@@ -21,6 +21,27 @@ afterEach(() => {
     clearPartSearchCache();
 });
 
+for (const filter of ['', 'ID=42', 'name#123']) {
+    test(`catalog requests work without AbortSignal.throwIfAborted: ${filter}`, async () => {
+        const controller = new AbortController();
+        Object.defineProperty(controller.signal, 'throwIfAborted', {value: undefined});
+        respond = () => filter === 'ID=42'
+            ? {ID: 42, name: '123'}
+            : {items: [{ID: 42, name: '123'}], pagination: {itemCount: 1}};
+        const result = await fetchPartCatalogPage({filter, signal: controller.signal});
+        assert.equal(result.items[0].ID, 42);
+        assert.ok(calls.length > 0);
+    });
+}
+
+test('legacy signal still prevents requests when already aborted', async () => {
+    const controller = new AbortController();
+    Object.defineProperty(controller.signal, 'throwIfAborted', {value: undefined});
+    controller.abort();
+    await assert.rejects(fetchPartCatalogPage({signal: controller.signal}), {name: 'AbortError'});
+    assert.equal(calls.length, 0);
+});
+
 test('ordinary name filtering fetches just the requested service page and ignores global count', async () => {
     const items = Array.from({length: 20}, (_, ID) => ({ID, name: 'BCD8'}));
     respond = () => ({items, pagination: {itemCount: 5000}});
