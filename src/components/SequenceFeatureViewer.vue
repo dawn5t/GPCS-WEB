@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { copyText } from '@/utils/copyText.js';
 import FeatureDetails from '@/components/FeatureDetails.vue';
 import { assignFeatureLanes, clipFeatureTracks, complementSequence, getFeatureSequence, toDisplayRange } from '@/utils/sequenceFeatures.js';
 import { featureColor, layoutFeatureLabels } from '@/utils/sequenceFeatureLayout.js';
@@ -39,7 +40,7 @@ const copy = computed(() => locale.value === 'zh' ? {
     verified: '可定位', raw: '原始坐标', unmapped: '未定位', unknown: '方向未知',
     hint: '位置从 1 开始，含首尾。上行为参考链（5′ → 3′），下行为互补链（3′ → 5′）。点击标注查看详情。',
     rawHint: '原始文本包含非 IUPAC DNA 字符，已保持原始偏移；互补链和精确标注暂不可用。',
-    inserted: '插入区以灰色底纹显示。', copied: '已复制', failed: '复制失败，请检查浏览器剪贴板权限后重试。',
+    inserted: '插入区以灰色底纹显示。', copied: '已复制', failed: '浏览器未能完成复制，请检查站点权限或通过 HTTPS 访问后重试。',
     copying: '正在复制…', sequence: '完整序列', reference: '参考方向序列', feature: '标注方向序列', legend: '标注类型', other: '其他标注',
 } : {
     whole: 'Copy full sequence', empty: 'No sequence available', noFeatures: 'No sequence annotations',
@@ -50,7 +51,7 @@ const copy = computed(() => locale.value === 'zh' ? {
     verified: 'Mapped', raw: 'Raw coordinates', unmapped: 'Not mapped', unknown: 'Unknown strand',
     hint: 'Positions are 1-based and inclusive. The upper row is the reference strand (5′ → 3′); the lower row is its complement (3′ → 5′). Select an annotation for details.',
     rawHint: 'The original text contains non-IUPAC DNA characters. Offsets are preserved; the complementary strand and exact annotations are unavailable.',
-    inserted: 'Gray shading marks the insert.', copied: 'Copied', failed: 'Copy failed. Check browser clipboard permissions and try again.',
+    inserted: 'Gray shading marks the insert.', copied: 'Copied', failed: 'The browser could not copy the sequence. Check site permissions or try accessing the site over HTTPS.',
     copying: 'Copying…', sequence: 'full sequence', reference: 'reference-direction sequence', feature: 'feature-direction sequence', legend: 'Annotation types', other: 'Other annotations',
 });
 
@@ -149,8 +150,7 @@ async function copyToClipboard(scope) {
     clipboardState.value = '';
     copiedScope.value = scope;
     try {
-        if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
-        await navigator.clipboard.writeText(text);
+        await copyText(text);
         if (generation !== copyGeneration) return;
         clipboardState.value = 'success';
         emit('copy', { scope, ...(scope === 'sequence' ? {} : { featureID: feature.id }), text });
