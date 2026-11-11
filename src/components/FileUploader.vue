@@ -65,8 +65,15 @@ export default {
                 <label class="form-field-label" :for="'type-' + index">
                     {{ $t('fileUploader.Upload a _suffix_ file', {suffix: suffixes.join(', ')}) }}
                 </label>
-                <input :id="'type-' + index" type="file" :accept="suffixes.join(',')"
-                    @change="onFileChange($event, index)" />
+                <div class="form-fileControl">
+                    <input :id="'type-' + index" class="form-fileControl-input" type="file"
+                        :accept="suffixes.join(',')" :aria-describedby="'file-status-' + index"
+                        :title="$t('fileUploader.Choose file')" @change="onFileChange($event, index)" />
+                    <span class="form-fileControl-button" aria-hidden="true">{{ $t('fileUploader.Choose file') }}</span>
+                    <span :id="'file-status-' + index" class="form-fileControl-name" role="status">
+                        {{ filesBySlot[index]?.[0]?.name || $t('fileUploader.No file selected') }}
+                    </span>
+                </div>
             </div>
         </div>
         <div v-if="templates && templates.length > 0" class="form-templatePanel">

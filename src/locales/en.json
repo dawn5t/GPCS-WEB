@@ -571,6 +571,8 @@
         "Remove": "Remove"
     },
     "fileUploader": {
+        "Choose file": "Choose file",
+        "No file selected": "No file selected",
         "Upload a _suffix_ file": "Upload a {suffix} file",
         "Upload _suffix_ files": "Upload {suffix} files",
         "Add files": "Add files",

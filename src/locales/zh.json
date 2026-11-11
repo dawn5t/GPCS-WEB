@@ -568,6 +568,8 @@
         "Remove": "移除"
     },
     "fileUploader": {
+        "Choose file": "选择文件",
+        "No file selected": "未选择文件",
         "Upload a _suffix_ file": "上传一个{suffix}文件",
         "Upload _suffix_ files": "上传一个或多个 {suffix} 文件",
         "Add files": "添加文件",
