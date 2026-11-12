@@ -1,6 +1,7 @@
 <script setup>
 import axios from 'axios';
-import { onActivated, onBeforeUnmount, onDeactivated, ref, watch } from 'vue';
+import { computed, onActivated, onBeforeUnmount, onDeactivated, ref, watch } from 'vue';
+import { contextTypeOptions } from '@/utils/contextTypeOptions.js';
 import { useRoute } from 'vue-router';
 import { catalogDataContext } from '@/auth.js';
 const props = defineProps({ query: Object });
@@ -8,6 +9,7 @@ const emit = defineEmits(['apply']);
 const route = useRoute();
 const options = ref(null), loading = ref(false), error = ref(false), open = ref(false);
 const hosts = ref([]), types = ref([]);
+const typeOptions = computed(() => contextTypeOptions(options.value?.types, types.value));
 let controller;
 watch(() => props.query, value => { hosts.value = [...(value.hosts || [])]; types.value = [...(value.types || [])]; }, {immediate: true});
 async function load() {
@@ -37,7 +39,7 @@ onActivated(() => { if (open.value) load(); });
     <p v-else-if="error" role="alert">{{ $t('searchBar.Failed to load results') }} <button class="gpcs-button" @click="load">{{ $t('catalog.Retry') }}</button></p>
     <form v-else-if="options" @submit.prevent="emit('apply', {hosts, types, page: 1})">
       <fieldset><legend>{{ $t('context.Filter by type') }}</legend><div class="catalog-facet-options">
-        <label v-for="type in options.types" :key="type"><input type="checkbox" v-model="types" :value="type" />{{ $te('context.types.' + type) ? $t('context.types.' + type) : type }}</label>
+        <label v-for="type in typeOptions" :key="type"><input type="checkbox" v-model="types" :value="type" />{{ $te('context.types.' + type) ? $t('context.types.' + type) : type }}</label>
       </div></fieldset>
       <fieldset><legend>{{ $t('context.Filter by host') }}</legend><div class="catalog-facet-options">
         <label v-for="host in options.hosts" :key="host"><input type="checkbox" v-model="hosts" :value="host" />{{ host }}</label>
