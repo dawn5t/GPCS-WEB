@@ -1,4 +1,5 @@
 const CATALOG_TYPES = new Set(['Promoter', 'RBS', 'CDS', 'Terminator']);
+const QUERY_FIELDS = ['searchField', 'searchText', 'dateFrom', 'dateTo', 'sortBy', 'sortOrder', 'environmentFilter'];
 
 function queryText(value) {
   const first = Array.isArray(value) ? value[0] : value;
@@ -15,12 +16,19 @@ export function normalizeCatalogQuery(query = {}) {
   const type = queryText(source.type);
   const page = Number(queryText(source.page));
   const pageSize = Number(queryText(source.pageSize));
+  const extra = {};
+  for (const key of QUERY_FIELDS) if (queryText(source[key])) extra[key] = queryText(source[key]);
+  for (const key of ['hosts', 'types']) {
+    const values = [...new Set((Array.isArray(source[key]) ? source[key] : [source[key]]).map(queryText).filter(Boolean))];
+    if (values.length) extra[key] = values;
+  }
   return {
     filter: filter || (q ? 'name#' + q : ''),
     propertyFilter: queryText(source.propertyFilter),
     type: CATALOG_TYPES.has(type) ? type : '',
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
     pageSize: pageSize === 50 ? 50 : 20,
+    ...extra,
   };
 }
 
@@ -28,7 +36,7 @@ export function normalizeCatalogQuery(query = {}) {
 export function buildCatalogQuery(state = {}) {
   const normalized = normalizeCatalogQuery(state);
   const query = {};
-  for (const field of ['filter', 'propertyFilter', 'type']) {
+  for (const field of ['filter', 'propertyFilter', 'type', ...QUERY_FIELDS, 'hosts', 'types']) {
     if (normalized[field]) query[field] = normalized[field];
   }
   if (normalized.page > 1) query.page = String(normalized.page);

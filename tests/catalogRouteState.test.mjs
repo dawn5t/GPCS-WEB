@@ -8,6 +8,16 @@ import {
   parseCatalogSearch,
 } from '../src/utils/catalogRouteState.js';
 
+test('date sorting and repeated facets survive route round trips without encoding search as an expression', () => {
+  const state = normalizeCatalogQuery({searchField: 'name', searchText: 'A,B=1', dateFrom: '2025-01-01',
+    dateTo: '2026-01-01', sortBy: 'date', sortOrder: 'desc', hosts: ['Yeast', 'E. coli'], types: ['translation'], page: 2});
+  const query = buildCatalogQuery(state);
+  assert.equal(query.searchText, 'A,B=1');
+  assert.deepEqual(query.hosts, ['Yeast', 'E. coli']);
+  assert.equal(query.dateFrom, '2025-01-01');
+  assert.deepEqual(normalizeCatalogQuery(query), state);
+});
+
 test('empty and null routes have exactly the five catalog defaults', () => {
   const defaults = { filter: '', propertyFilter: '', type: '', page: 1, pageSize: 20 };
   assert.deepEqual(normalizeCatalogQuery(), defaults);

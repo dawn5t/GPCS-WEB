@@ -12,7 +12,7 @@ function focusMain() {
     <AppHeader />
     <main id="main-content" class="gpcs-app-main" tabindex="-1">
       <RouterView v-slot="{ Component }">
-        <KeepAlive include="PartCatalog"><component :is="Component" /></KeepAlive>
+        <KeepAlive include="PartCatalog,ContextCatalog,ExperimentCatalog,MethodCatalog"><component :is="Component" /></KeepAlive>
       </RouterView>
     </main>
   </div>

@@ -51,7 +51,7 @@
         "Toggle navigation": "Navigation menu",
         "Go to home": "GPCS home",
         "Skip to content": "Skip to content",
-        "Home": "Home", 
+        "Home": "Home",
         "Parts": "Parts",
         "Contexts": "Contexts",
         "Experiments": "Experiments",
@@ -77,7 +77,12 @@
         "Read measurements description": "Before comparing part strength, check the host, growth conditions, reference part and measurement method. Genetic contexts describe the surrounding construct; experiments connect conditions with results; methods explain how results were obtained.",
         "Contribute parts": "Open the part catalog to upload a part",
         "Contribute hint": "Use the upload action in the catalog and sign in when required.",
-        "types": { "Promoter": "Transcription initiation", "RBS": "Ribosome binding site", "CDS": "Coding sequence", "Terminator": "Transcription termination" },
+        "types": {
+            "Promoter": "Transcription initiation",
+            "RBS": "Ribosome binding site",
+            "CDS": "Coding sequence",
+            "Terminator": "Transcription termination"
+        },
         "Hero title": "A unified workspace for genetic parts, contexts, experiments, and methods.",
         "Hero subtitle": "Explore reusable biological building blocks and their experimental evidence.",
         "Hero description": "Use the core collections below to review curated entities, compare experimental records, and jump into advanced search when you need cross-entity filtering.",
@@ -332,7 +337,7 @@
         }
     },
     "calibration": {
-        "Calibration": "Calibration", 
+        "Calibration": "Calibration",
         "ID": "ID",
         "Name": "Name",
         "Date": "Date",
@@ -472,8 +477,7 @@
     },
     "searchBar": {
         "Search": "Search",
-        "Search items that satisfy all following criteria in": 
-        "Search items that satisfy all following criteria in",
+        "Search items that satisfy all following criteria in": "Search items that satisfy all following criteria in",
         "Advanced title": "Cross-entity search with structured filters",
         "Advanced summary": "Choose an entity type, combine multiple criteria, and inspect matching records in a single search workspace.",
         "Advanced results": "Search results",
@@ -501,7 +505,7 @@
             "Context ID": "Context ID",
             "Part ID": "Part ID",
             "Property": "Property"
-        }, 
+        },
         "operator": {
             "equals to": "equals to",
             "less than": "less than",
@@ -539,8 +543,7 @@
         "Failed to load template files": "Failed to load template files",
         "Missing mandatory field: _entryName_": "Missing mandatory field: {entryName}",
         "Please select at least one file to upload": "Please select at least one file to upload",
-        "File _fileName_ not accessible; please reselect the file to upload": 
-        "File \"{fileName}\" not accessible; please reselect the file to upload"
+        "File _fileName_ not accessible; please reselect the file to upload": "File \"{fileName}\" not accessible; please reselect the file to upload"
     },
     "update": {
         "Update Genetic Context": "Update Genetic Context",
@@ -557,12 +560,10 @@
     },
     "comboSearch": {
         "Loading...": "Loading...",
-        "No result found for _searchText_": 
-        "No result found for \"{searchText}\""
+        "No result found for _searchText_": "No result found for \"{searchText}\""
     },
     "editableList": {
-        "Enter new items (multiple values shall be separately quoted)": 
-        "Enter new items (multiple values shall be separately quoted)",
+        "Enter new items (multiple values shall be separately quoted)": "Enter new items (multiple values shall be separately quoted)",
         "Edit an item": "Edit an item:",
         "Item _item_ already exists": "Item {item} already exists."
     },
@@ -639,5 +640,29 @@
             "Translation Unit": "Translation Unit"
         },
         "References": "References"
+    },
+    "catalogQuery": {
+        "Date from": "From date",
+        "Date to": "To date",
+        "Inclusive dates": "Both endpoints included; leave blank for no limit.",
+        "Sort": "Sort",
+        "Newest first": "Newest first",
+        "Oldest first": "Oldest first",
+        "ID ascending": "ID ascending",
+        "ID descending": "ID descending",
+        "Name ascending": "Name A–Z",
+        "Name descending": "Name Z–A",
+        "Host and type": "Filter by host and type",
+        "Environment conditions": "Environment conditions",
+        "Environment hint": "Filter by temperature, medium, or other conditions. Use the date range above for dates.",
+        "Use date range": "Use the date range above; date is not an environment condition.",
+        "Applied": "Applied filters",
+        "Invalid query": "Invalid query. Check dates, fields, or filter expressions.",
+        "Selected": "{count} selected",
+        "Select item": "Select {name}",
+        "Off page": "{count} not on this page",
+        "Review selection": "Review selection",
+        "Remove": "Remove",
+        "Frozen selection": "This export contains {count} frozen selections. Catalog changes do not alter this scope."
     }
 }
