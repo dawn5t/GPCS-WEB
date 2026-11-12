@@ -4,12 +4,16 @@ import SectionNav from '@/components/SectionNav.vue';
 import StatusNote from '@/components/StatusNote.vue';
 import OperationView from '@/components/OperationView.vue';
 import ReferenceList from '@/components/ReferenceList.vue';
+import BaseDrawer from '@/components/BaseDrawer.vue';
+import MethodSelectionExport from '@/components/MethodSelectionExport.vue';
 import { objectDetailPage } from '@/utils/objectDetailPage.js';
 import '@/assets/ObjectDetail.css';
 
 export default {
     mixins: [objectDetailPage('method')],
-    components: { PageHeader, SectionNav, StatusNote, OperationView, ReferenceList },
+    components: { PageHeader, SectionNav, StatusNote, OperationView, ReferenceList, BaseDrawer, MethodSelectionExport },
+    data() { return { exportOpen: false }; },
+    methods: { hidePreviews() { this.exportOpen = false; } },
     computed: {
         method() { return this.detailState.item; },
         sections() { return ['steps', 'references'].map(name => ({ id: 'method-' + name, label: this.copy[name] })); },
@@ -29,6 +33,7 @@ export default {
             </template>
         </dl>
         <template #actions>
+            <button v-if="detailState.status === 'ready'" class="gpcs-button" @click="exportOpen = true" data-testid="export-method">{{ $t('methodExport.Export method') }}</button>
             <RouterLink v-if="detailState.status === 'ready'" class="gpcs-button gpcs-button--secondary" :to="{ name: 'methodUpdate', params: { ID } }">{{ $t('navigation.Edit') }}</RouterLink>
         </template>
     </PageHeader>
@@ -50,5 +55,8 @@ export default {
         </section>
     </template>
     <div class="object-detail__actions"><button class="gpcs-button gpcs-button--secondary" @click="$router.back()">{{ $t('navigation.Back') }}</button></div>
+    <BaseDrawer :open="exportOpen" :title="$t('methodExport.Export method')" @close="exportOpen = false">
+        <MethodSelectionExport v-if="exportOpen" :root-method-i-ds="[ID]" />
+    </BaseDrawer>
 </div>
 </template>
