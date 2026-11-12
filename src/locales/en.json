@@ -642,6 +642,8 @@
         "References": "References"
     },
     "catalogQuery": {
+        "Invalid date": "Enter a valid date as YYYY-MM-DD.",
+        "Reversed dates": "End date must be on or after start date.",
         "Date from": "From date",
         "Date to": "To date",
         "Inclusive dates": "Both endpoints included; leave blank for no limit.",

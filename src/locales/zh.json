@@ -641,6 +641,8 @@
         "References": "参考资料"
     },
     "catalogQuery": {
+        "Invalid date": "请输入有效日期，格式为 YYYY-MM-DD。",
+        "Reversed dates": "结束日期不能早于开始日期。",
         "Date from": "起始日期",
         "Date to": "结束日期",
         "Inclusive dates": "包含起止日期；留空表示不限。",
