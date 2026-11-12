@@ -374,6 +374,7 @@
             "replication": "复制单元",
             "transcription": "转录单元",
             "tranlsation": "翻译单元",
+            "translation": "翻译单元",
             "other": "其他"
         },
         "Host": "宿主",

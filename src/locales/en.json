@@ -374,7 +374,8 @@
         "types": {
             "replication": "replication",
             "transcription": "transcription",
-            "tranlsation": "tranlsation",
+            "tranlsation": "translation",
+            "translation": "translation",
             "other": "other"
         },
         "Host": "Host",
