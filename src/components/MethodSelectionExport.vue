@@ -6,7 +6,7 @@ import { selectionExportLifecycle } from '@/utils/selectionExportLifecycle.js';
 
 export default {
   props: { rootMethodIDs: { type: Array, required: true } },
-  data() { return { format: 'md', state: 'idle', selection: null, controller: null, operationGeneration: 0,
+  data() { return { state: 'idle', selection: null, controller: null, operationGeneration: 0,
     progress: {finished: 0, total: 0}, packagingPercent: 0, errorMessage: '', downloadUrl: '', downloadFileName: '' }; },
   computed: {
     busy() { return ['resolving', 'packaging'].includes(this.state); },
@@ -22,13 +22,13 @@ export default {
     },
     async prepare(retry = false) {
       const previous = retry ? this.selection?.snapshot : null;
-      const ids = previous?.ids ?? [...this.rootMethodIDs], format = previous?.format ?? this.format;
+      const ids = previous?.ids ?? [...this.rootMethodIDs];
       this.controller?.abort(); const controller = new AbortController(); this.controller = controller;
       const generation = ++this.operationGeneration;
       this.clearDownload(); this.errorMessage = ''; this.state = 'resolving';
       this.progress = {finished: previous?.documents.length ?? 0, total: ids.length};
       try {
-        const snapshot = await fetchMethodDocuments(ids, format, {previous, signal: controller.signal,
+        const snapshot = await fetchMethodDocuments(ids, {previous, signal: controller.signal,
           get: (...args) => axios.get(...args),
           onProgress: progress => { if (generation === this.operationGeneration) this.progress = progress; },
         });
@@ -46,12 +46,8 @@ export default {
 <template>
   <section class="method-document-export" :aria-busy="busy">
     <p>{{ $t('methodExport.Scope') }}</p>
-    <label>{{ $t('methodExport.Format') }}
-      <select v-model="format" :disabled="busy" @change="clearPreview" data-testid="document-format">
-        <option value="md">Markdown (.md)</option><option value="pdf">PDF (.pdf)</option><option value="docx">Word (.docx)</option>
-      </select>
-    </label>
-    <p>{{ $t('methodExport.' + format) }}</p>
+    <p>Markdown (.md)</p>
+    <p>{{ $t('methodExport.md') }}</p>
     <button v-if="!busy && !selection" class="gpcs-button" @click="prepare()" data-testid="prepare-documents">{{ $t('methodExport.Prepare') }}</button>
     <div v-if="busy" role="status">
       <p>{{ state === 'resolving' ? $t('methodExport.Progress', progress) : $t('methodExport.Packaging', {percent: packagingPercent}) }}</p>
@@ -73,8 +69,6 @@ export default {
 
 <style scoped>
 .method-document-export { display: grid; gap: 1rem; }
-.method-document-export label { display: grid; gap: .5rem; }
-.method-document-export select { padding: .7rem; font: inherit; }
 .method-document-export p { margin: 0; }
 .method-document-result { display: grid; gap: 1rem; }
 .method-document-result ul { overflow-wrap: anywhere; }

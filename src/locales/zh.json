@@ -668,10 +668,7 @@
     },
     "methodExport": {
         "Scope": "仅导出所选方法。单个方法直接下载，多个方法打包为 ZIP。",
-        "Format": "文档格式",
         "md": "Markdown 保留公式源码，显示效果取决于阅读器。这是阅读文档，不是重新导入包。",
-        "pdf": "PDF 包含可选择的文字和排版后的公式。",
-        "docx": "Word 中受支持的公式可以继续编辑。",
         "Prepare": "准备文档",
         "Progress": "已准备 {finished} / {total} 项",
         "Packaging": "正在打包 {percent}%",
@@ -681,6 +678,6 @@
         "Retry failures": "重试失败项",
         "Generate": "生成下载文件",
         "Download": "下载",
-        "Export method": "导出方法"
+        "Export method": "导出 Markdown"
     }
 }

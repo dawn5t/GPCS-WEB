@@ -669,10 +669,7 @@
     },
     "methodExport": {
         "Scope": "Export only the selected methods. One method downloads directly; multiple methods produce a ZIP.",
-        "Format": "Document format",
         "md": "Markdown retains formula source; rendering depends on your reader. This is a reading document, not a re-import package.",
-        "pdf": "PDF includes selectable text and rendered equations.",
-        "docx": "Word includes editable equations where supported.",
         "Prepare": "Prepare documents",
         "Progress": "Prepared {finished} of {total}",
         "Packaging": "Packaging {percent}%",
@@ -682,6 +679,6 @@
         "Retry failures": "Retry failed methods",
         "Generate": "Generate download",
         "Download": "Download",
-        "Export method": "Export method"
+        "Export method": "Export Markdown"
     }
 }

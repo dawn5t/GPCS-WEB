@@ -11,19 +11,19 @@ test('batch freezes IDs, limits parallel requests and retries only failures', as
     if (id === 2 && fail) throw { response: { data: new Blob(['{"detail":"Method 2: Step test failed"}']) } };
     return { data: new Blob([`# Method ${id}`]) };
   };
-  const pending = fetchMethodDocuments(ids, 'md', {get}); ids.push(4);
+  const pending = fetchMethodDocuments(ids, {get}); ids.push(4);
   const first = await pending;
   assert.deepEqual(first.ids, ['1', '2', '3']); assert.equal(peak, 2);
   assert.deepEqual(first.documents.map(x => x.ID), ['1', '3']);
   assert.match(first.failures[0].message, /Step test failed/);
   fail = false;
-  const second = await fetchMethodDocuments(first.ids, first.format, {get, previous: first});
+  const second = await fetchMethodDocuments(first.ids, {get, previous: first});
   assert.deepEqual(calls, [1, 2, 3, 2]); assert.equal(second.documents.length, 3); assert.equal(second.failures.length, 0);
 });
 
 test('cancelled requests cannot publish late progress or results', async () => {
   const controller = new AbortController(); let resolve, updates = 0;
-  const pending = fetchMethodDocuments([1], 'md', {signal: controller.signal,
+  const pending = fetchMethodDocuments([1], {signal: controller.signal,
     get: () => new Promise(r => {resolve = r;}), onProgress: () => updates++});
   controller.abort(); resolve({data: new Blob(['late'])});
   await assert.rejects(pending, {name: 'AbortError'}); assert.equal(updates, 0);
@@ -39,7 +39,7 @@ test('partial ZIP names each success and records failed selected IDs', async () 
 });
 
 test('one successful method downloads directly with its ID', async () => {
-  const data = new Blob(['%PDF-test']);
-  const result = await createMethodDocumentArchive({ids:['4'], format:'pdf', documents:[{ID:'4',data}], failures:[]});
-  assert.equal(result.data, data); assert.equal(result.fileName, 'method-4.pdf');
+  const data = new Blob(['# Method 4']);
+  const result = await createMethodDocumentArchive({ids:['4'], format:'md', documents:[{ID:'4',data}], failures:[]});
+  assert.equal(result.data, data); assert.equal(result.fileName, 'method-4.md');
 });
