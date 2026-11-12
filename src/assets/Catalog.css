@@ -3,9 +3,14 @@
 .catalog-selected-list { max-height: 18rem; overflow: auto; padding: 0; }
 .catalog-selected-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--color-border-soft); padding: 6px 0; }
 .catalog-date-range, .catalog-order, .catalog-applied { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
+.catalog-date-range { align-items: start; }
 .catalog-date-range .gpcs-field { flex: 0 1 220px; min-width: 160px; }
 .catalog-date-range .gpcs-field input { width: 100%; box-sizing: border-box; }
-.catalog-date-range > span { color: var(--color-text-secondary); font-size: .875rem; padding-bottom: 8px; }
+.catalog-date-field > label { line-height: 20px; font-weight: normal; }
+.catalog-date-field { row-gap: 8px; }
+.catalog-date-error { min-height: 4.5em; font-size: .8125rem; line-height: 1.5; color: var(--color-danger-text); }
+.catalog-date-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 28px; }
+.catalog-date-actions > span { color: var(--color-text-secondary); font-size: .875rem; }
 .catalog-order { align-items: center; gap: 12px 20px; }
 .catalog-order label { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
 .catalog-order label > span { white-space: nowrap; flex-shrink: 0; }
@@ -25,4 +30,5 @@
 @media (max-width: 640px) {
   .catalog-order { width: 100%; }
   .catalog-date-range .gpcs-field { min-width: 160px; flex: 1 1 160px; }
+  .catalog-date-actions { padding-top: 0; }
 }

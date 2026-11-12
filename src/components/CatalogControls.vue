@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, reactive, watch } from 'vue';
 import { dateRangeErrors } from '@/utils/catalogDates.js';
 import { parseCatalogSearch } from '@/utils/catalogRouteState.js';
 
@@ -12,18 +12,27 @@ const fields = computed(() => ({part: ['name', 'ID', 'functionality', 'sequence'
 const labels = { name: 'Name', ID: 'ID', functionality: 'Functionality', sequence: 'Sequence', host: 'Host',
   contextType: 'Type', author: 'Author', contextID: 'Context ID', partID: 'Part ID' };
 const draft = reactive({field: 'name', text: '', dateFrom: '', dateTo: ''});
-const validateDates = ref(false);
-const dateErrors = computed(() => dateRangeErrors(draft.dateFrom, draft.dateTo));
+const dateErrors = reactive({from: '', to: ''});
+function editDate(boundary) {
+  dateErrors[boundary] = '';
+  if (dateErrors.to === 'Reversed dates') dateErrors.to = '';
+}
+function checkDate(boundary) {
+  const errors = dateRangeErrors(draft.dateFrom, draft.dateTo);
+  dateErrors[boundary] = errors[boundary];
+  if (errors.to === 'Reversed dates') dateErrors.to = errors.to;
+  else if (dateErrors.to === 'Reversed dates') dateErrors.to = '';
+}
 watch(() => props.query, query => {
-  validateDates.value = false;
+  Object.assign(dateErrors, {from: '', to: ''});
   const parsed = parseCatalogSearch(query.filter);
   draft.field = query.searchField || parsed?.field || (query.filter ? 'expression' : 'name');
   draft.text = query.searchText || parsed?.value || query.filter || '';
   draft.dateFrom = query.dateFrom || ''; draft.dateTo = query.dateTo || '';
 }, { immediate: true });
 function apply() {
-  validateDates.value = true;
-  if (dated.value && (dateErrors.value.from || dateErrors.value.to)) return;
+  Object.assign(dateErrors, dateRangeErrors(draft.dateFrom, draft.dateTo));
+  if (dated.value && (dateErrors.from || dateErrors.to)) return;
   emit('apply', { page: 1, filter: draft.field === 'expression' ? draft.text.trim() : '',
     searchField: draft.field === 'expression' ? '' : draft.field, searchText: draft.field === 'expression' ? '' : draft.text.trim(),
     dateFrom: draft.dateFrom, dateTo: draft.dateTo });
@@ -45,16 +54,20 @@ function apply() {
       <button class="gpcs-button gpcs-button--primary" type="submit">{{ $t('searchBar.Search') }}</button>
     </div>
     <div v-if="dated" class="catalog-date-range">
-      <label v-for="boundary in ['from', 'to']" :key="boundary" class="gpcs-field">
-        <span>{{ $t('catalogQuery.Date ' + boundary) }}</span>
+      <div v-for="boundary in ['from', 'to']" :key="boundary" class="gpcs-field catalog-date-field">
+        <label :for="entity + '-date-' + boundary">{{ $t('catalogQuery.Date ' + boundary) }}</label>
         <input v-model="draft[boundary === 'from' ? 'dateFrom' : 'dateTo']" type="text" placeholder="YYYY-MM-DD"
-          :data-testid="'date-' + boundary" :aria-invalid="validateDates && !!dateErrors[boundary]"
-          :aria-describedby="validateDates && dateErrors[boundary] ? entity + '-date-' + boundary + '-error' : undefined"
-          @blur="validateDates = true" />
-        <span v-if="validateDates && dateErrors[boundary]" :id="entity + '-date-' + boundary + '-error'" role="alert">{{ $t('catalogQuery.' + dateErrors[boundary]) }}</span>
-      </label>
-      <button class="gpcs-button" type="submit">{{ $t('catalog.Apply filters') }}</button>
-      <span>{{ $t('catalogQuery.Inclusive dates') }}</span>
+          :id="entity + '-date-' + boundary" :data-testid="'date-' + boundary" :aria-invalid="!!dateErrors[boundary]"
+          :aria-describedby="dateErrors[boundary] ? entity + '-date-' + boundary + '-error' : undefined"
+          @input="editDate(boundary)" @blur="checkDate(boundary)" />
+        <span class="catalog-date-error" :id="entity + '-date-' + boundary + '-error'">
+          <span v-if="dateErrors[boundary]" role="alert">{{ $t('catalogQuery.' + dateErrors[boundary]) }}</span>
+        </span>
+      </div>
+      <div class="catalog-date-actions">
+        <button class="gpcs-button" type="submit">{{ $t('catalog.Apply filters') }}</button>
+        <span>{{ $t('catalogQuery.Inclusive dates') }}</span>
+      </div>
     </div>
   </form>
 </template>
