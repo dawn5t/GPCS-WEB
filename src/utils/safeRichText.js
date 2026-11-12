@@ -48,7 +48,7 @@ export function renderSafeNote(note) {
 }
 
 /** Shared sanitization for Markdown parsers; never relax for generated math. */
-export function sanitizeNoteHtml(html) {
+export function sanitizeNoteHtml(html, { embeddedImages = false } = {}) {
     const fragment = DOMPurify.sanitize(html, {
         ALLOWED_TAGS: [
             'p', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
@@ -85,7 +85,9 @@ export function sanitizeNoteHtml(html) {
         }
     }
     for (const image of fragment.querySelectorAll('img')) {
-        const src = safeContentUrl(image.getAttribute('src'), { allowRelative: true });
+        const raw = image.getAttribute('src') || '';
+        const embedded = embeddedImages && raw.length <= 2_666_700 && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(raw);
+        const src = embedded ? raw : safeContentUrl(raw, { allowRelative: true });
         if (!src) {
             image.replaceWith(document.createTextNode(image.getAttribute('alt') || ''));
             continue;
@@ -93,7 +95,7 @@ export function sanitizeNoteHtml(html) {
         image.setAttribute('src', src);
         image.setAttribute('loading', 'lazy');
         image.setAttribute('alt', image.getAttribute('alt') || '');
-        if (!image.closest('a')) {
+        if (!embedded && !image.closest('a')) {
             const anchor = document.createElement('a');
             anchor.setAttribute('href', src);
             anchor.setAttribute('target', '_blank');

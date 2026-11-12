@@ -6,7 +6,7 @@ export function renderMethodText(note) {
   if (typeof note !== 'string' || !note.trim()) return '';
   const { html, formulas } = parseMethodMarkdown(note);
   const container = document.createElement('div');
-  container.innerHTML = sanitizeNoteHtml(html);
+  container.innerHTML = sanitizeNoteHtml(html, { embeddedImages: true });
   // Only locally generated KaTeX DOM is inserted after user content is sanitized.
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
   const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
