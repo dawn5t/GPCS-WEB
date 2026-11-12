@@ -43,6 +43,11 @@
         "Pagination": "Part pagination",
         "Previous": "Previous",
         "Next": "Next",
+        "Page prefix": "Page",
+        "Page count": "of {count}",
+        "Page input": "Page number; press Enter to go",
+        "Last page": "Last page",
+        "Page range": "Enter a whole number from 1 to {count}.",
         "Page number": "Page {page}"
     },
     "navigation": {

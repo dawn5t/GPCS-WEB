@@ -72,7 +72,7 @@ onDeactivated(() => { filtersOpen.value = false; });
             <template #actions><button v-if="state.page > 1" class="gpcs-button" @click="goPage(1)">{{ $t('catalog.First page') }}</button><button v-else-if="hasFilters" class="gpcs-button" @click="clearFilters">{{ $t('part.Clear filters') }}</button></template>
           </StatusNote>
         </template>
-        <CatalogPager :query="state" :total="total" :loading="loading" @page="goPage" />
+        <CatalogPager :query="state" :total="total" :loading="loading" :failed="loadError" @page="goPage" />
       </section>
     </div>
     <BaseDrawer :open="filtersOpen" :title="$t('catalog.Filters')" @close="filtersOpen = false">

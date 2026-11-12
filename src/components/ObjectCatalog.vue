@@ -81,6 +81,6 @@ watch([query, advanced], restoreConditions);
       </table>
     </div>
     <p v-else>{{ $t('searchBar.No items found') }} <button v-if="query.page > 1" class="gpcs-button" @click="update({page: 1})">{{ $t('catalog.First page') }}</button></p>
-    <CatalogPager :query="query" :total="result.total" :loading="result.loading" @page="page => update({page})" />
+    <CatalogPager :query="query" :total="result.total" :loading="result.loading" :failed="!!result.error" @page="page => update({page})" />
   </div>
 </template>
