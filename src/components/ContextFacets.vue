@@ -1,6 +1,6 @@
 <script setup>
 import axios from 'axios';
-import { onBeforeUnmount, onDeactivated, ref, watch } from 'vue';
+import { onActivated, onBeforeUnmount, onDeactivated, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { catalogDataContext } from '@/auth.js';
 const props = defineProps({ query: Object });
@@ -28,6 +28,7 @@ function invalidate() { cancel(); options.value = null; if (open.value && route.
 watch(catalogDataContext, invalidate);
 watch(() => route.path, path => { if (/^\/(upload|update)\/context/.test(path)) invalidate(); });
 onBeforeUnmount(cancel); onDeactivated(cancel);
+onActivated(() => { if (open.value) load(); });
 </script>
 <template>
   <details class="catalog-facets" @toggle="open = $event.target.open; if (open) load()">

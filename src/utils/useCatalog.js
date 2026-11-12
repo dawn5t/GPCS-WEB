@@ -4,6 +4,7 @@ import { createCatalogResource } from './catalogResource.js';
 import { normalizeCatalogQuery, buildCatalogQuery } from './catalogRouteState.js';
 import { setCatalogReady } from './catalogNavigation.js';
 import { catalogDataContext } from '../auth.js';
+import { gpcsRelationshipSession } from './gpcsRelationshipSession.js';
 
 /** Route and page-session lifetime shared by all four catalogs. */
 export function useCatalog(entity) {
@@ -25,7 +26,7 @@ export function useCatalog(entity) {
     if (JSON.stringify(next) === JSON.stringify(buildCatalogQuery(query.value))) return load(true);
     return router.push({ path, query: next });
   }
-  function invalidate() { resource.invalidate(); key = ''; }
+  function invalidate() { resource.invalidate(); gpcsRelationshipSession.reset(); key = ''; }
   function leave() { resource.cancel(); key = ''; }
   watch(() => route.fullPath, () => {
     if (/^\/(upload|update|calibrate)\//.test(route.path)) invalidate();
