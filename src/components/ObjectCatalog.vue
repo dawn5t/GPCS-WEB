@@ -6,8 +6,8 @@ import CatalogOrder from './CatalogOrder.vue';
 import CatalogPager from './CatalogPager.vue';
 import ContextFacets from './ContextFacets.vue';
 import AdvancedFilter from './AdvancedFilter.vue';
-import ContextSelectionExport from './ContextSelectionExport.vue';
-import ExperimentSelectionExport from './ExperimentSelectionExport.vue';
+import CatalogSelectionBar from './CatalogSelectionBar.vue';
+import { createCatalogSelection } from '@/utils/catalogSelection.js';
 import { useCatalog } from '@/utils/useCatalog.js';
 import '@/assets/ObjectCatalog.css';
 import '@/assets/PartCatalog.css';
@@ -15,16 +15,14 @@ import '@/assets/Catalog.css';
 
 const props = defineProps({ entity: {type: String, required: true} });
 const { query, result, update, reload } = useCatalog(props.entity);
-const selected = ref([]), advanced = ref(null), conditionError = ref(false);
+const selection = createCatalogSelection(), selected = selection.ids;
+const advanced = ref(null), conditionError = ref(false);
 const fields = computed(() => props.entity === 'context' ? ['ID', 'name', 'type', 'host'] :
   props.entity === 'experiment' ? ['ID', 'name', 'date', 'author', 'recordCount'] : ['ID', 'name', 'date', 'author']);
 const labels = { ID: 'ID', name: 'Name', type: 'Type', host: 'Host', date: 'Date', author: 'Author', recordCount: 'RecordCount' };
 const headings = {context: 'Contexts', experiment: 'Experiments', method: 'Methods'};
 const hasFilters = computed(() => ['filter', 'searchText', 'dateFrom', 'dateTo', 'environmentFilter', 'hosts', 'types'].some(key => query.value[key]?.length));
-const allSelected = computed(() => result.items.length > 0 && result.items.every(item => selected.value.includes(String(item.ID))));
-const someSelected = computed(() => !allSelected.value && result.items.some(item => selected.value.includes(String(item.ID))));
-function select(ID, checked) { selected.value = checked ? [...new Set([...selected.value, String(ID)])] : selected.value.filter(value => value !== String(ID)); }
-function selectPage(checked) { for (const item of result.items) select(item.ID, checked); }
+function select(ID, checked) { selection.select(result.items.find(item => item.ID === ID) || {ID}, checked); }
 function clearFilters() { update({filter: '', searchField: '', searchText: '', dateFrom: '', dateTo: '', environmentFilter: '', hosts: [], types: [], page: 1}); }
 function applyConditions() {
   conditionError.value = advanced.value.searchCriteria.some(row => row.name.trim().toLowerCase() === 'date');
@@ -63,11 +61,7 @@ watch([query, advanced], restoreConditions);
       <p role="status">{{ result.loading ? $t('catalog.Loading') : result.error ? $t('searchBar.Failed to load results') : $t('catalog.Total count', {count: result.items.length, total: result.total}) }}</p>
       <CatalogOrder :entity="entity" :query="query" @apply="update" />
     </div>
-    <div v-if="selected.length" class="part-selectionBar">
-      <strong>{{ $t('catalogQuery.Selected', {count: selected.length}) }}</strong><button @click="selected = []">{{ $t('partSelectionExport.Clear selection') }}</button>
-      <ContextSelectionExport v-if="entity === 'context'" :rootContextIDs="selected" />
-      <ExperimentSelectionExport v-if="entity === 'experiment'" :rootExperimentIDs="selected" />
-    </div>
+    <CatalogSelectionBar :entity="entity" :selection="selection" :items="result.items" :loading="result.loading" />
     <p v-if="result.loading" role="status">{{ $t('catalog.Loading') }}</p>
     <div v-else-if="result.error" role="alert" class="list-errorNotice">
       {{ $t('searchBar.Failed to load results') }}
@@ -77,7 +71,7 @@ watch([query, advanced], restoreConditions);
     <div v-else-if="result.items.length" class="table-scroll" tabindex="0" role="region" :aria-label="$t('navigation.' + headings[entity])">
       <table class="table-view">
         <thead><tr>
-          <th scope="col"><input type="checkbox" :checked="allSelected" :indeterminate="someSelected" :aria-label="$t('catalog.Select page')" @change="selectPage($event.target.checked)" /></th>
+          <th scope="col"><span class="sr-only">{{ $t('catalogQuery.Selected', {count: selected.length}) }}</span></th>
           <th v-for="field in fields" :key="field" scope="col">{{ $t(entity + '.' + labels[field]) }}</th>
         </tr></thead>
         <tbody><tr v-for="item in result.items" :key="item.ID">

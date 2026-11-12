@@ -1,4 +1,7 @@
 .catalog-controls { display: grid; gap: 16px; }
+.catalog-selection { min-width: 0; }
+.catalog-selected-list { max-height: 18rem; overflow: auto; padding: 0; }
+.catalog-selected-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--color-border-soft); padding: 6px 0; }
 .catalog-date-range, .catalog-order, .catalog-applied { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
 .catalog-date-range > span { color: var(--color-text-secondary); font-size: .875rem; padding-bottom: 8px; }
 .catalog-order label { display: flex; align-items: center; gap: 8px; }

@@ -7,12 +7,12 @@ import StatusNote from '@/components/StatusNote.vue';
 import BaseDrawer from '@/components/BaseDrawer.vue';
 import PartCatalogFilters from '@/components/PartCatalogFilters.vue';
 import PartCatalogRow from '@/components/PartCatalogRow.vue';
-import PartSelectionExport from '@/components/PartSelectionExport.vue';
+import CatalogSelectionBar from '@/components/CatalogSelectionBar.vue';
 import CatalogControls from '@/components/CatalogControls.vue';
 import CatalogOrder from '@/components/CatalogOrder.vue';
 import CatalogPager from '@/components/CatalogPager.vue';
 import { useCatalog } from '@/utils/useCatalog.js';
-import { updatePartSelection } from '@/utils/gpcsPartExportSelection.js';
+import { createCatalogSelection } from '@/utils/catalogSelection.js';
 import '@/assets/PartCatalog.css';
 import '@/assets/Catalog.css';
 
@@ -21,22 +21,18 @@ const {t} = useI18n(), router = useRouter();
 const {query: state, result, update: updateQuery, reload: retry} = useCatalog('part');
 const {items, total, loading} = toRefs(result);
 const loadError = computed(() => Boolean(result.error));
-const selectedPartIDs = ref([]), filtersOpen = ref(false), filterDraftKey = ref(0);
-const exportOpen = ref(false), exportInitialized = ref(false), selectionExport = ref(null), results = ref(null);
-const allPageSelected = computed(() => items.value.length > 0 && items.value.every(part => selectedPartIDs.value.includes(String(part.ID))));
-const somePageSelected = computed(() => !allPageSelected.value && items.value.some(part => selectedPartIDs.value.includes(String(part.ID))));
+const selection = createCatalogSelection(), selectedPartIDs = selection.ids;
+const filtersOpen = ref(false), filterDraftKey = ref(0);
+const results = ref(null);
 const hasFilters = computed(() => Boolean(state.value.filter || state.value.searchText || state.value.type || state.value.propertyFilter));
 const summary = computed(() => t('catalog.Total count', {count: items.value.length, total: total.value}));
 function applyFilters(filters) { filtersOpen.value = false; updateQuery({...filters, page: 1}); }
 function openFilters() { filterDraftKey.value++; filtersOpen.value = true; }
-function openExport() { exportInitialized.value = true; exportOpen.value = true; }
-function closeExport() { selectionExport.value?.cancelPreparation(); exportOpen.value = false; }
 function clearFilters() { updateQuery({filter: '', searchField: '', searchText: '', propertyFilter: '', type: '', page: 1}); }
-function setPartSelected(ID, checked) { selectedPartIDs.value = updatePartSelection(selectedPartIDs.value, ID, checked); }
-function selectPage(checked) { for (const item of items.value) setPartSelected(item.ID, checked); }
+function setPartSelected(ID, checked) { selection.select(items.value.find(item => item.ID === ID) || {ID}, checked); }
 function goPage(page) { updateQuery({page}); results.value?.focus({preventScroll: true}); }
 function upload() { router.push('/upload/part'); }
-onDeactivated(() => { filtersOpen.value = false; closeExport(); });
+onDeactivated(() => { filtersOpen.value = false; });
 </script>
 
 <template>
@@ -64,14 +60,7 @@ onDeactivated(() => { filtersOpen.value = false; closeExport(); });
           <button v-if="state.propertyFilter" type="button" class="gpcs-button gpcs-button--quiet" @click="updateQuery({ propertyFilter: '', page: 1 })">{{ state.propertyFilter }} <span aria-hidden="true">×</span><span class="sr-only">{{ $t('catalog.Remove filter') }}</span></button>
           <button type="button" class="gpcs-button gpcs-button--quiet" @click="clearFilters">{{ $t('part.Clear filters') }}</button>
         </div>
-        <div class="gpcs-catalog-selection">
-          <label><input type="checkbox" :checked="allPageSelected" :indeterminate="somePageSelected" :disabled="loading || !items.length" @change="selectPage($event.target.checked)" />{{ $t('catalog.Select page') }}</label>
-          <template v-if="selectedPartIDs.length">
-            <strong>{{ $t('partSelectionExport.Selected count', { count: selectedPartIDs.length }) }}</strong>
-            <button type="button" class="gpcs-button gpcs-button--quiet" @click="selectedPartIDs = []">{{ $t('partSelectionExport.Clear selection') }}</button>
-            <button type="button" class="gpcs-button" @click="openExport">{{ $t('catalog.Export selected') }}</button>
-          </template>
-        </div>
+        <CatalogSelectionBar entity="part" :selection="selection" :items="items" :loading="loading" />
         <StatusNote v-if="loadError" kind="error" :title="$t('searchBar.Failed to load results')">
           <p v-if="result.error?.response?.status === 422">{{ $t('catalogQuery.Invalid query') }}</p>
           <template #actions><button class="gpcs-button" @click="retry">{{ $t('catalog.Retry') }}</button></template>
@@ -90,8 +79,6 @@ onDeactivated(() => { filtersOpen.value = false; closeExport(); });
       <PartCatalogFilters :key="filterDraftKey" :type="state.type" :property-filter="state.propertyFilter" @apply="applyFilters" />
       <template #footer><button class="gpcs-button" @click="filtersOpen = false">{{ $t('catalog.Cancel') }}</button></template>
     </BaseDrawer>
-    <BaseDrawer :open="exportOpen" :title="$t('catalog.Export selected')" @close="closeExport">
-      <div v-if="exportInitialized" class="gpcs-catalog-export"><p>{{ $t('catalog.Selection scope', { count: selectedPartIDs.length }) }}</p><PartSelectionExport ref="selectionExport" :rootPartIDs="selectedPartIDs" /></div>
-    </BaseDrawer>
+
   </div>
 </template>

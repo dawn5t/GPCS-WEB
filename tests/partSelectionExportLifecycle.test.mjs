@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {parse} from 'vue/compiler-sfc';
+import {selectionExportLifecycle} from '../src/utils/selectionExportLifecycle.js';
 
 // Exercise the component's actual Options API methods with controlled async work.
 // Only imports (including CSS) are replaced; production method bodies stay intact.
@@ -22,6 +23,7 @@ function harness({load, resolveRoots, archive} = {}) {
     const calls = {cancel: 0, roots: [], archives: [], created: [], revoked: []};
     const result = {snapshot: {}, index: {}, manifest: {status: 'COMPLETE'}};
     const dependencies = {
+        selectionExportLifecycle,
         axios: {},
         buildManifest: () => ({}),
         buildPartExportSelection: options => ({snapshot: options, scope: {}, counts: {parts: 1}}),
@@ -101,7 +103,7 @@ test('late preparation failures cannot overwrite a replacement operation', async
     await newPrepare;
 });
 
-test('closing retains preview and permits the same archive to finish while hidden', async () => {
+test('closing cancels the archive result even when compression cannot stop', async () => {
     const pending = deferred();
     const {vm, calls} = harness({archive: () => pending.promise});
     vm.includeRelatedData = false;
@@ -109,15 +111,16 @@ test('closing retains preview and permits the same archive to finish while hidde
     const selection = vm.activeSelection;
     const packaging = vm.createArchive();
     vm.cancelPreparation();
-    assert.equal(vm.state, 'packaging');
+    assert.equal(vm.state, 'idle');
     calls.archives[0].onProgress(50.5);
-    assert.equal(vm.packagingPercent, 51);
+    assert.equal(vm.packagingPercent, 0);
     pending.resolve({data: 'zip', fileName: 'parts.zip'});
     await packaging;
     vm.cancelPreparation();
-    assert.equal(vm.activeSelection, selection);
-    assert.equal(vm.state, 'ready');
-    assert.equal(vm.downloadUrl, 'blob:1');
+    assert.equal(vm.activeSelection, null);
+    assert.equal(vm.state, 'idle');
+    assert.equal(vm.downloadUrl, '');
+    assert.deepEqual(calls.created, []);
     assert.deepEqual(calls.revoked, []);
 });
 
