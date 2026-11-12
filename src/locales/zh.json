@@ -43,6 +43,11 @@
         "Pagination": "元件分页",
         "Previous": "上一页",
         "Next": "下一页",
+        "Page prefix": "第",
+        "Page count": "页，共 {count} 页",
+        "Page input": "页码，按 Enter 跳转",
+        "Last page": "末页",
+        "Page range": "请输入 1 到 {count} 之间的整数页码。",
         "Page number": "第 {page} 页"
     },
     "navigation": {
