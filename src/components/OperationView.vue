@@ -1,6 +1,7 @@
 <script>
 
-import { renderSafeNote } from '@/utils/safeRichText.js';
+import { renderMethodText } from '@/utils/methodRichText.js';
+import 'katex/dist/katex.min.css';
 import '/src/assets/OperationView.css';
 
 export default {
@@ -10,7 +11,7 @@ export default {
     computed: {
         markdown() {
             return function(text) {
-                return renderSafeNote(text);
+                return renderMethodText(text);
             }
         }
     }

@@ -44,7 +44,12 @@ export function referencePresentation(reference) {
 /** Browser-only renderer. Sanitization precedes narrowly scoped DOM formatting. */
 export function renderSafeNote(note) {
     if (typeof note !== 'string' || !note.trim()) return '';
-    const fragment = DOMPurify.sanitize(marked.parse(note, { async: false }), {
+    return sanitizeNoteHtml(marked.parse(note, { async: false }));
+}
+
+/** Shared sanitization for Markdown parsers; never relax for generated math. */
+export function sanitizeNoteHtml(html) {
+    const fragment = DOMPurify.sanitize(html, {
         ALLOWED_TAGS: [
             'p', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
             'strong', 'em', 'b', 'i', 'u', 's', 'del', 'sub', 'sup',
