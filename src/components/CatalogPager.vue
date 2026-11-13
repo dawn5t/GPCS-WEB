@@ -56,12 +56,12 @@ function jump() {
 .catalog-pager { margin-top: 24px; font-size: .875rem; }
 .catalog-pager__row, .catalog-pager__position, .catalog-pager__position label { display: flex; align-items: center; gap: 8px; }
 .catalog-pager__row { justify-content: flex-end; flex-wrap: wrap; }
-.catalog-pager__position { margin: 0; white-space: nowrap; }
+.catalog-pager__position { margin: 0 8px; white-space: nowrap; }
 .catalog-pager__position label { margin: 0; font-weight: normal; }
 .catalog-pager__position input { box-sizing: content-box; min-height: 42px; padding: 0 8px; text-align: center; }
-.catalog-pager__row > button { min-width: 44px; min-height: 44px; padding: 4px; font-size: 1.5rem; }
-/* Chevron glyphs sit below the visual center of the page number in the UI font. */
-.catalog-pager__arrow { transform: translateY(-0.15em); }
+.catalog-pager__row > button { min-width: 44px; min-height: 44px; padding: 4px; font-size: 1.5rem; line-height: 1; }
+/* Optically align chevrons with the page digits. */
+.catalog-pager__arrow { transform: translateY(-0.14em); }
 .catalog-pager__error { min-height: 3em; line-height: 1.5; text-align: right; color: var(--color-danger-text); }
 @media (max-width: 640px) {
   .catalog-pager__row { justify-content: center; gap: 4px; }
