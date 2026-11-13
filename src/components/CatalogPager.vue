@@ -27,8 +27,12 @@ function jump() {
 <template>
   <nav class="catalog-pager" :aria-label="$t('catalog.Pagination')">
     <div class="catalog-pager__row">
-      <button type="button" class="gpcs-button" :disabled="!available || query.page === 1" :aria-label="$t('catalog.First page')" :title="$t('catalog.First page')" @click="go(1)" data-testid="first">«</button>
-      <button type="button" class="gpcs-button" :disabled="!available || query.page <= 1 || query.page > pages + 1" :aria-label="$t('catalog.Previous')" :title="$t('catalog.Previous')" @click="go(query.page - 1)" data-testid="previous">‹</button>
+      <button type="button" class="gpcs-button" :disabled="!available || query.page === 1" :aria-label="$t('catalog.First page')" :title="$t('catalog.First page')" @click="go(1)" data-testid="first">
+        <span class="catalog-pager__arrow" aria-hidden="true">«</span>
+      </button>
+      <button type="button" class="gpcs-button" :disabled="!available || query.page <= 1 || query.page > pages + 1" :aria-label="$t('catalog.Previous')" :title="$t('catalog.Previous')" @click="go(query.page - 1)" data-testid="previous">
+        <span class="catalog-pager__arrow" aria-hidden="true">‹</span>
+      </button>
       <span v-if="!loading && !failed && pages === 0">{{ $t('searchBar.No items found') }}</span>
       <form v-else class="catalog-pager__position" @submit.prevent="jump">
         <label>
@@ -37,8 +41,12 @@ function jump() {
         </label>
         <span>{{ $t('catalog.Page count', {count: failed ? '—' : count}) }}</span>
       </form>
-      <button type="button" class="gpcs-button" :disabled="!available || query.page >= pages" :aria-label="$t('catalog.Next')" :title="$t('catalog.Next')" @click="go(query.page + 1)" data-testid="next">›</button>
-      <button type="button" class="gpcs-button" :disabled="!available || query.page === pages" :aria-label="$t('catalog.Last page')" :title="$t('catalog.Last page')" @click="go(pages)" data-testid="last">»</button>
+      <button type="button" class="gpcs-button" :disabled="!available || query.page >= pages" :aria-label="$t('catalog.Next')" :title="$t('catalog.Next')" @click="go(query.page + 1)" data-testid="next">
+        <span class="catalog-pager__arrow" aria-hidden="true">›</span>
+      </button>
+      <button type="button" class="gpcs-button" :disabled="!available || query.page === pages" :aria-label="$t('catalog.Last page')" :title="$t('catalog.Last page')" @click="go(pages)" data-testid="last">
+        <span class="catalog-pager__arrow" aria-hidden="true">»</span>
+      </button>
     </div>
     <div id="catalog-page-error" class="catalog-pager__error"><span v-if="invalid" role="alert">{{ $t('catalog.Page range', {count}) }}</span></div>
   </nav>
@@ -52,6 +60,8 @@ function jump() {
 .catalog-pager__position label { margin: 0; font-weight: normal; }
 .catalog-pager__position input { box-sizing: content-box; min-height: 42px; padding: 0 8px; text-align: center; }
 .catalog-pager__row > button { min-width: 44px; min-height: 44px; padding: 4px; font-size: 1.5rem; }
+/* Chevron glyphs sit below the visual center of the page number in the UI font. */
+.catalog-pager__arrow { transform: translateY(-0.15em); }
 .catalog-pager__error { min-height: 3em; line-height: 1.5; text-align: right; color: var(--color-danger-text); }
 @media (max-width: 640px) {
   .catalog-pager__row { justify-content: center; gap: 4px; }
