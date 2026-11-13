@@ -1,11 +1,10 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import PageHeader from './PageHeader.vue';
 import CatalogControls from './CatalogControls.vue';
 import CatalogOrder from './CatalogOrder.vue';
 import CatalogPager from './CatalogPager.vue';
 import ContextFacets from './ContextFacets.vue';
-import AdvancedFilter from './AdvancedFilter.vue';
 import CatalogSelectionBar from './CatalogSelectionBar.vue';
 import { createCatalogSelection } from '@/utils/catalogSelection.js';
 import { useCatalog } from '@/utils/useCatalog.js';
@@ -16,7 +15,6 @@ import '@/assets/Catalog.css';
 const props = defineProps({ entity: {type: String, required: true} });
 const { query, result, update, reload } = useCatalog(props.entity);
 const selection = createCatalogSelection(), selected = selection.ids;
-const advanced = ref(null), conditionError = ref(false);
 const fields = computed(() => props.entity === 'context' ? ['ID', 'name', 'type', 'host'] :
   props.entity === 'experiment' ? ['ID', 'name', 'date', 'author', 'recordCount'] : ['ID', 'name', 'date', 'author']);
 const labels = { ID: 'ID', name: 'Name', type: 'Type', host: 'Host', date: 'Date', author: 'Author', recordCount: 'RecordCount' };
@@ -24,19 +22,6 @@ const headings = {context: 'Contexts', experiment: 'Experiments', method: 'Metho
 const hasFilters = computed(() => ['filter', 'searchText', 'dateFrom', 'dateTo', 'environmentFilter', 'hosts', 'types'].some(key => query.value[key]?.length));
 function select(ID, checked) { selection.select(result.items.find(item => item.ID === ID) || {ID}, checked); }
 function clearFilters() { update({filter: '', searchField: '', searchText: '', dateFrom: '', dateTo: '', environmentFilter: '', hosts: [], types: [], page: 1}); }
-function applyConditions() {
-  conditionError.value = advanced.value.searchCriteria.some(row => row.name.trim().toLowerCase() === 'date');
-  if (!conditionError.value) update({environmentFilter: advanced.value.buildFilter(), page: 1});
-}
-function restoreConditions() {
-  if (!advanced.value) return;
-  const rows = (query.value.environmentFilter || '').split(',').filter(Boolean).map(clause => {
-    const match = clause.match(/^([^=#@<>]+)(<=|>=|=|<|>)(.+)$/);
-    return match ? {name: match[1], operator: match[2], value: match[3]} : {name: '', operator: '=', value: ''};
-  });
-  advanced.value.searchCriteria = rows.length ? rows : [{name: '', operator: '=', value: ''}];
-}
-watch([query, advanced], restoreConditions);
 </script>
 
 <template>
@@ -46,13 +31,6 @@ watch([query, advanced], restoreConditions);
     </PageHeader>
     <CatalogControls :entity="entity" :query="query" @apply="update" />
     <ContextFacets v-if="entity === 'context'" :query="query" @apply="update" />
-    <details v-if="entity === 'experiment'" class="catalog-facets">
-      <summary>{{ $t('catalogQuery.Environment conditions') }}</summary>
-      <p>{{ $t('catalogQuery.Environment hint') }}</p>
-      <AdvancedFilter ref="advanced" :fieldCustomizable="true" :fieldNamePlaceholder="$t('experiment.Enter a condition name')" @submit="applyConditions" />
-      <p v-if="conditionError" role="alert">{{ $t('catalogQuery.Use date range') }}</p>
-      <button class="gpcs-button" @click="applyConditions">{{ $t('catalog.Apply filters') }}</button>
-    </details>
     <div v-if="hasFilters" class="catalog-applied">
       <span>{{ $t('catalogQuery.Applied') }}: {{ query.searchText || query.filter }} {{ query.dateFrom }} {{ query.dateTo }} {{ (query.hosts || []).join(', ') }} {{ (query.types || []).join(', ') }} {{ query.environmentFilter }}</span>
       <button class="gpcs-button" @click="clearFilters">{{ $t('part.Clear filters') }}</button>

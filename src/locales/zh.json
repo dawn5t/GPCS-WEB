@@ -429,6 +429,7 @@
         "Export as HTML": "导出为HTML文件"
     },
     "measure": {
+        "All conditions": "全部条件",
         "Name": "名称",
         "Value": "值",
         "Unit": "单位"

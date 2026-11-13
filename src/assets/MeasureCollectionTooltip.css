@@ -2,10 +2,13 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: rgba(255, 255, 255, 0.92);
+    width: 24px;
+    height: 24px;
+    padding: 2px;
+    background: var(--color-bg-surface);
     border: 1px solid var(--color-border-soft);
     border-radius: var(--radius-pill);
-    margin: 0 0 0 0.25em;
+    margin-left: .25em;
     vertical-align: middle;
 }
 
@@ -18,26 +21,61 @@
     width: 1em;
 }
 
-.tooltip-measureCollection {
-    position: relative;
-    vertical-align: center;
-}
-
-.tooltip-measureCollection:hover .tooltip-measureCollection-content {
-    display: block;
- }
+.tooltip-measureCollection { white-space: nowrap; }
 
 .tooltip-measureCollection-content {
-    background-color: rgba(255, 255, 255, 0.98);
+    position: fixed;
+    inset: auto;
+    width: min(24rem, calc(100vw - 24px));
+    margin: 0;
+    padding: .5rem;
     border: 1px solid var(--color-border-soft);
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow-card);
-    display: none;
-    max-width: calc(100vw - 2rem);
-    min-width: min(20em, calc(100vw - 2rem));
-    overflow-x: auto;
-    padding: 0.5rem;
-    position: absolute;
-    right: 0;
-    z-index: 12;
+    background: var(--color-bg-surface);
+    color: var(--color-text-primary);
+    box-shadow: var(--shadow-soft);
+    overflow: auto;
+    overscroll-behavior: contain;
+    font-size: .875rem;
+    line-height: 1.5;
+    text-align: left;
 }
+.tooltip-measureCollection-content:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+.tooltip-measureCollection-heading {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 8px;
+    background: var(--color-bg-surface);
+    font-weight: 600;
+}
+
+.tooltip-measureCollection-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    flex-shrink: 0;
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.tooltip-measureCollection-content table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.tooltip-measureCollection-content th, .tooltip-measureCollection-content td {
+    padding: 8px;
+    border-bottom: 1px solid var(--color-border-soft);
+    text-align: left;
+    vertical-align: top;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.tooltip-measureCollection-content th { color: var(--color-text-secondary); font-weight: 500; }
+.tooltip-measureCollection-content th:last-child { width: 22%; }
+.tooltip-measureCollection-content tbody tr:last-child td { border-bottom: 0; }
