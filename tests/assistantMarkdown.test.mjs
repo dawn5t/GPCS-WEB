@@ -4,6 +4,42 @@ import { assistantAnswerMarkdown } from '../src/utils/assistantMarkdown.js';
 
 const labels = { 'status.partial': '部分结果', measurement: '测量', experiment: '实验', record: '记录', sample: '样本', value: '数值', unit: '单位', unknown: '未知', missing: '未记录', missingUnit: '未记录单位', sources: '来源', globalEnvironment: '整体条件', recordEnvironment: '记录条件', incomplete: '尚未完整读取', 'coverage.direct': '直接关联', distribution: '分布', invalidAnswer: '回答来源无法核对，请重新查询。', partialAssociations: '实验列表可能不完整。', partialData: '数据可能不完整。' };
 const t = key => labels[key] || key;
+
+test('experiment discovery copies verified links and matching conditions without losing zero or unknown values', () => {
+  const result = {
+    status: 'partial', summary: '两个实验登记了同一方法。\n- [培养方法](/method/3)', notices: [],
+    sources: [
+      { sourceId: 'experiment:7', entityType: 'experiment', entityId: '7', label: '培养实验' },
+      { sourceId: 'context:4', entityType: 'context', entityId: '4', label: '酵母背景' },
+      { sourceId: 'method:3', entityType: 'method', entityId: '3', label: '培养方法' },
+    ],
+    experimentSearch: { items: [{ experimentId: '7', name: '培养实验', methodId: '3', contextIds: ['4'], recordIds: ['r|1'],
+      conditions: [{ name: 'host', value: 'Saccharomyces cerevisiae', unit: null, scope: 'context', recordId: 'r|1' },
+        { name: 'temperature', value: 0, unit: 'C', scope: 'effective', recordId: 'r|1' },
+        { name: 'note', value: null, unit: null, scope: 'record', recordId: 'r|1' }] }],
+      coverage: { complete: false, total: null, verified: 1, hasMore: true, nextCursor: null } },
+  };
+  const text = assistantAnswerMarkdown(result, { t, sourceUrl: (source, section) => `/${source.entityType}/${source.entityId}?context=current${section === 'records' ? '#experiment-records' : ''}` });
+  for (const url of ['/experiment/7?context=current', '/context/4?context=current', '/method/3?context=current', '/experiment/7?context=current#experiment-records']) assert.ok(text.includes(url));
+  assert.ok(text.includes('Saccharomyces cerevisiae'));
+  assert.ok(text.includes('temperature: 0 C'));
+  assert.ok(text.includes('note: 未知'));
+  assert.ok(text.includes('r\\|1'));
+  assert.ok(text.includes('数据可能不完整。'));
+  assert.equal((text.match(/两个实验登记了同一方法。/g) || []).length, 1);
+  assert.ok(!text.includes('](/method/3)'));
+  for (const id of ['r2', 'r3', 'r4']) {
+    result.experimentSearch.items[0].recordIds.push(id);
+    result.experimentSearch.items[0].conditions.push({ name: 'host', value: 'Saccharomyces cerevisiae', unit: null, scope: 'context', recordId: id });
+  }
+  const compact = assistantAnswerMarkdown(result, { t });
+  assert.equal((compact.match(/Saccharomyces cerevisiae/g) || []).length, 1);
+  assert.ok(compact.includes('moreMatchingRecords: 1'));
+  result.sources = result.sources.filter(source => source.entityType !== 'method');
+  assert.ok(!assistantAnswerMarkdown(result, { t }).includes('](/method/3)'));
+  result.sources = [];
+  assert.equal(assistantAnswerMarkdown(result, { t }), t('invalidAnswer'));
+});
 const answer = {
   status: 'partial', summary: '**有效测量**\n\n- 保留零值。', notices: [{ code: 'partial', text: '尚有未读取的记录。' }],
   sources: [{ sourceId: 'experiment:7', entityType: 'experiment', entityId: '7', label: '实验 [原始]' }],

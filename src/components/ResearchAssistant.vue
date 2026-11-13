@@ -35,10 +35,10 @@ let copyTimer
 let viewGeneration = 0
 const client = createResearchAssistant({ getContext: () => context?.getContext(), onChange: value => { state.value = value } })
 const busy = computed(() => !!state.value.historyDeleting || ['loading_scope', 'loading_history', 'submitting'].includes(state.value.phase))
-const pageObject = computed(() => ['part', 'experiment', 'method'].includes(route.name) && /^[1-9]\d*$/.test(String(route.params.ID)) ? { type: route.name, id: String(route.params.ID) } : null)
+const pageObject = computed(() => ['part', 'experiment', 'method', 'context'].includes(route.name) && /^[1-9]\d*$/.test(String(route.params.ID)) ? { type: route.name, id: String(route.params.ID) } : null)
 const candidates = computed(() => state.value.resumable && state.value.phase === 'choosing' ? state.value.turns.at(-1)?.answer.candidates || [] : [])
 const label = object => `${t('assistant.' + object.type)} #${object.id}`
-const placeholder = computed(() => pageObject.value?.type === 'method' ? 'assistant.methodPlaceholder' : !pageObject.value ? 'assistant.catalogPlaceholder' :
+const placeholder = computed(() => pageObject.value?.type === 'context' ? 'assistant.contextPlaceholder' : pageObject.value?.type === 'method' ? 'assistant.methodPlaceholder' : !pageObject.value ? 'assistant.catalogPlaceholder' :
   pageObject.value.type === 'experiment' ? 'assistant.experimentPlaceholder' : 'assistant.placeholder')
 const sourceRoute = source => assistantSourceRoute(source, context?.getContext())
 const errorText = code => te('assistant.errors.' + code) ? t('assistant.errors.' + code) : t('assistant.errors.general')
@@ -139,7 +139,7 @@ function followMarkdownLink(event) {
   const anchor = event.target.closest('a[href]')
   if (!anchor) return
   const target = new URL(anchor.href, window.location.href)
-  const match = /^\/(part|experiment|method)\/([1-9]\d*)$/.exec(target.pathname)
+  const match = /^\/(part|experiment|method|context)\/([1-9]\d*)$/.exec(target.pathname)
   if (target.origin !== window.location.origin || !match) return
   event.preventDefault()
   router.push({ name: match[1], params: { ID: match[2] }, query: context?.getContext() ? { context: context.getContext() } : {}, hash: match[1] === 'experiment' && target.hash === '#experiment-records' ? target.hash : '' })

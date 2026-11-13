@@ -32,6 +32,53 @@ export function assistantAnswerMarkdown(answer, { t, sourceUrl = (source, sectio
 
   const verifiedSource = (type, id) => sources.find(source =>
     source.entityType === type && source.entityId === id && source.sourceId === type + ':' + id);
+  // Only server-generated method lists are rewritten; step Markdown is verbatim.
+  const methodLinks = summary => summary.replace(/\]\(\/method\/([1-9]\d*)\)/g, (_, id) => {
+    const source = verifiedSource('method', id);
+    const url = source ? safeContentUrl(sourceUrl(source), { allowRelative: true }).replace(/\(/g, '%28').replace(/\)/g, '%29') : '';
+    return url ? `](${url})` : ']';
+  });
+  const search = answer.experimentSearch;
+  if (search) {
+    const rows = [];
+    const seen = new Set();
+    for (const item of search.items) {
+      const experiment = verifiedSource('experiment', item.experimentId);
+      if (!experiment) return t('invalidAnswer');
+      if (seen.has(item.experimentId)) continue;
+      seen.add(item.experimentId);
+      const contexts = item.contextIds.map(id => {
+        const source = verifiedSource('context', id);
+        return link(source, source?.label ?? id);
+      });
+      // A short preview links to the full experiment records instead of repeating a host per measurement.
+      const records = item.recordIds.slice(0, 3).map(id => link(experiment, id, 'records'));
+      if (item.recordIds.length > 3) records.push(link(experiment, `${t('moreMatchingRecords')}: ${item.recordIds.length - 3}`, 'records'));
+      const conditionGroups = new Map();
+      for (const condition of item.conditions) {
+        const key = JSON.stringify([condition.name, condition.value, condition.unit, condition.scope]);
+        if (!conditionGroups.has(key)) conditionGroups.set(key, { condition, records: [] });
+        const ids = conditionGroups.get(key).records;
+        if (condition.recordId != null && !ids.includes(condition.recordId)) ids.push(condition.recordId);
+      }
+      const conditions = [...conditionGroups.values()].map(({ condition, records: ids }) => {
+        const unit = condition.unit == null ? '' : condition.unit === '' ? ` ${literal(t('missingUnit'))}` : ` ${value(condition.unit)}`;
+        const scope = t('conditionScope.' + condition.scope);
+        const record = ids.length === 1 ? ` ${literal(ids[0])}` : ids.length ? ` ${t('matchingRecordCount')}: ${ids.length}` : '';
+        return `${literal(condition.name)}: ${value(condition.value)}${unit} (${scope}${record})`;
+      });
+      const method = item.methodId == null ? t('unregisteredMethod') : link(verifiedSource('method', item.methodId), `${t('method')} ${item.methodId}`);
+      rows.push(`| ${link(experiment, `${item.experimentId} ${item.name}`)} | ${[...contexts, ...records].join('<br>') || t('missing')} | ${conditions.join('<br>') || t('missing')} | ${method} |`);
+    }
+    const lines = [`## ${t('matchedExperiments')}`];
+    if (rows.length) lines.push(`| ${['experiment', 'matchingRecords', 'matchingConditions', 'registeredMethod'].map(t).join(' | ')} |\n| --- | --- | --- | --- |\n${rows.join('\n')}`);
+    else lines.push(t('noVerifiedExperiments'));
+    if (!search.coverage.complete) addHint(t('partialData'));
+    if (answer.summary || hints.length) lines.push(`## ${t('explanation')}`);
+    if (answer.summary) lines.push(methodLinks(answer.summary));
+    for (const hint of hints) lines.push(`- ${literal(hint)}`);
+    return lines.join('\n\n');
+  }
   const overview = answer.partOverview;
   if (overview) {
     const part = verifiedSource('part', overview.partId);
@@ -79,12 +126,7 @@ export function assistantAnswerMarkdown(answer, { t, sourceUrl = (source, sectio
 
   const lines = [];
   if (answer.summary) {
-    // Title-search lists are server-generated; method step Markdown remains verbatim.
-    const summary = codes.has('method_title_match') ? answer.summary.replace(/\]\(\/method\/([1-9]\d*)\)/g, (_, id) => {
-      const source = sources.find(item => item.entityType === 'method' && item.entityId === id && item.sourceId === `method:${id}`);
-      const url = source ? safeContentUrl(sourceUrl(source), { allowRelative: true }).replace(/\(/g, '%28').replace(/\)/g, '%29') : '';
-      return url ? `](${url})` : ']';
-    }) : answer.summary;
+    const summary = codes.has('method_title_match') ? methodLinks(answer.summary) : answer.summary;
     lines.push(summary);
   }
   else if (answer.presentation === 'measurements' && answer.facts?.length) {
