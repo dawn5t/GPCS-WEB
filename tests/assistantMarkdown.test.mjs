@@ -14,7 +14,7 @@ test('experiment discovery copies verified links and matching conditions without
       { sourceId: 'method:3', entityType: 'method', entityId: '3', label: '培养方法' },
     ],
     experimentSearch: { items: [{ experimentId: '7', name: '培养实验', methodId: '3', contextIds: ['4'], recordIds: ['r|1'],
-      conditions: [{ name: 'host', value: 'Saccharomyces cerevisiae', unit: null, scope: 'context', recordId: 'r|1' },
+      conditions: [{ name: 'host', value: 'Saccharomyces cerevisiae', unit: '', scope: 'context', recordId: 'r|1' },
         { name: 'temperature', value: 0, unit: 'C', scope: 'effective', recordId: 'r|1' },
         { name: 'note', value: null, unit: null, scope: 'record', recordId: 'r|1' }] }],
       coverage: { complete: false, total: null, verified: 1, hasMore: true, nextCursor: null } },
@@ -22,6 +22,7 @@ test('experiment discovery copies verified links and matching conditions without
   const text = assistantAnswerMarkdown(result, { t, sourceUrl: (source, section) => `/${source.entityType}/${source.entityId}?context=current${section === 'records' ? '#experiment-records' : ''}` });
   for (const url of ['/experiment/7?context=current', '/context/4?context=current', '/method/3?context=current', '/experiment/7?context=current#experiment-records']) assert.ok(text.includes(url));
   assert.ok(text.includes('Saccharomyces cerevisiae'));
+  assert.ok(!text.includes('Saccharomyces cerevisiae 未记录单位'));
   assert.ok(text.includes('temperature: 0 C'));
   assert.ok(text.includes('note: 未知'));
   assert.ok(text.includes('r\\|1'));
@@ -30,7 +31,7 @@ test('experiment discovery copies verified links and matching conditions without
   assert.ok(!text.includes('](/method/3)'));
   for (const id of ['r2', 'r3', 'r4']) {
     result.experimentSearch.items[0].recordIds.push(id);
-    result.experimentSearch.items[0].conditions.push({ name: 'host', value: 'Saccharomyces cerevisiae', unit: null, scope: 'context', recordId: id });
+    result.experimentSearch.items[0].conditions.push({ name: 'host', value: 'Saccharomyces cerevisiae', unit: '', scope: 'context', recordId: id });
   }
   const compact = assistantAnswerMarkdown(result, { t });
   assert.equal((compact.match(/Saccharomyces cerevisiae/g) || []).length, 1);
@@ -60,6 +61,22 @@ test('registered method steps preserve tables and both experiment and method sou
   assert.ok(text.includes(summary));
   assert.ok(text.includes('(/method/3?context=current)'));
   assert.ok(text.includes('(/experiment/1?context=current)'));
+});
+
+test('paged experiment methods are grouped from all displayed pages with verified source links', () => {
+  const result = { status: 'answer', summary: 'Last page summary', notices: [],
+    sources: [
+      ...['1', '2'].map(id => ({ sourceId: `experiment:${id}`, entityType: 'experiment', entityId: id, label: `E${id}` })),
+      { sourceId: 'method:3', entityType: 'method', entityId: '3', label: 'Shared method' },
+    ],
+    experimentSearch: { queryId: 'initial', methodsRequested: true, items: ['1', '2'].map(id => ({ experimentId: id, name: `E${id}`, methodId: '3', contextIds: [], recordIds: [], conditions: [] })),
+      coverage: { complete: true, total: 2, verified: 2, hasMore: false, nextCursor: null } },
+  };
+  const text = assistantAnswerMarkdown(result, { t });
+  assert.ok(text.includes('shownExperiments: 2 / 2'));
+  assert.equal((text.match(/Shared method/g) || []).length, 1);
+  assert.ok(text.includes('[1](/experiment/1)、[2](/experiment/2)'));
+  assert.ok(!text.includes('Last page summary'));
 });
 
 test('method title result links and copied sources use the current access context', () => {

@@ -62,7 +62,7 @@ export function assistantAnswerMarkdown(answer, { t, sourceUrl = (source, sectio
         if (condition.recordId != null && !ids.includes(condition.recordId)) ids.push(condition.recordId);
       }
       const conditions = [...conditionGroups.values()].map(({ condition, records: ids }) => {
-        const unit = condition.unit == null ? '' : condition.unit === '' ? ` ${literal(t('missingUnit'))}` : ` ${value(condition.unit)}`;
+        const unit = condition.scope === 'context' || condition.unit == null ? '' : condition.unit === '' ? ` ${literal(t('missingUnit'))}` : ` ${value(condition.unit)}`;
         const scope = t('conditionScope.' + condition.scope);
         const record = ids.length === 1 ? ` ${literal(ids[0])}` : ids.length ? ` ${t('matchingRecordCount')}: ${ids.length}` : '';
         return `${literal(condition.name)}: ${value(condition.value)}${unit} (${scope}${record})`;
@@ -71,11 +71,23 @@ export function assistantAnswerMarkdown(answer, { t, sourceUrl = (source, sectio
       rows.push(`| ${link(experiment, `${item.experimentId} ${item.name}`)} | ${[...contexts, ...records].join('<br>') || t('missing')} | ${conditions.join('<br>') || t('missing')} | ${method} |`);
     }
     const lines = [`## ${t('matchedExperiments')}`];
+    if (search.queryId) lines.push(`${t('shownExperiments')}: ${rows.length}${search.coverage.total == null ? '' : ` / ${search.coverage.total}`}`);
     if (rows.length) lines.push(`| ${['experiment', 'matchingRecords', 'matchingConditions', 'registeredMethod'].map(t).join(' | ')} |\n| --- | --- | --- | --- |\n${rows.join('\n')}`);
     else lines.push(t('noVerifiedExperiments'));
     if (!search.coverage.complete) addHint(t('partialData'));
-    if (answer.summary || hints.length) lines.push(`## ${t('explanation')}`);
-    if (answer.summary) lines.push(methodLinks(answer.summary));
+    if (answer.summary || hints.length || search.methodsRequested) lines.push(`## ${t('explanation')}`);
+    if (search.queryId && search.methodsRequested) {
+      const methods = new Map();
+      for (const item of search.items) {
+        if (item.methodId == null) continue;
+        if (!methods.has(item.methodId)) methods.set(item.methodId, []);
+        methods.get(item.methodId).push(item.experimentId);
+      }
+      for (const [id, experiments] of methods) {
+        const method = verifiedSource('method', id);
+        lines.push(`- ${link(method, method?.label ?? `${t('method')} ${id}`)}: ${experiments.map(experimentId => link(verifiedSource('experiment', experimentId), experimentId)).join('、')}`);
+      }
+    } else if (answer.summary) lines.push(methodLinks(answer.summary));
     for (const hint of hints) lines.push(`- ${literal(hint)}`);
     return lines.join('\n\n');
   }

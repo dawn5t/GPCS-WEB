@@ -65,7 +65,7 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
       if (await refresh(token)) publish({ phase: pending ? 'failed' : 'ready', error: pending ? 'network_error' : null, retryable: !!pending });
     } catch (error) { failure(error, token); }
   }
-  async function send(message, pageObject = null, selection = null, retry = false) {
+  async function send(message, pageObject = null, selection = null, retry = false, pageCursor = null) {
     if (state.historyDeleting) return;
     if (['submitting', 'loading_scope', 'loading_history', 'closed'].includes(state.phase)) return;
     if (!state.resumable) { publish({ error: 'conversation_expired' }); return; }
@@ -82,6 +82,7 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
         requestId: requestId(), scopeKey: state.scope.scopeKey, conversationId,
         message, pageObject: pageObject ? { type: pageObject.type, id: String(pageObject.id) } : null,
         selection: selection ? { candidateId: selection.candidateId } : null,
+        ...(pageCursor ? { pageCursor } : {}),
       };
       pending = body;
       const result = await http('query', body);
@@ -201,11 +202,57 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
   }
   return {
     get state() { return state; }, open, send, loadConversations, loadConversation, deleteConversation,
+    moreExperiments() {
+      if (['search_changed', 'page_expired'].includes(state.error)) return;
+      const turn = state.turns.at(-1);
+      const cursor = turn?.answer.experimentSearch?.coverage.nextCursor;
+      if (cursor && conversationId && state.resumable) return send(turn.message, null, null, false, cursor);
+    },
     newConversation() { ++generation; controller?.abort(); stopHistory(); clear(); publish({ phase: state.scope?.available ? 'ready' : 'closed', error: null, historyError: null, historyErrorOperation: null }); },
     retry: () => pending ? send('', null, null, true) : open(),
     close() { ++generation; controller?.abort(); stopHistory(); publish({ phase: 'closed' }); },
     reset() { ++generation; controller?.abort(); invalidate(); publish({ scope: null, error: null, phase: 'closed' }); },
   };
+}
+
+// Stored turns stay independent for permission checks and history pagination.
+// The UI combines only consecutive pages of the same server-bound query.
+export function assistantDisplayTurns(turns) {
+  const display = [];
+  for (const turn of turns) {
+    const previous = display.at(-1);
+    const search = turn.answer.experimentSearch;
+    const older = previous?.answer.experimentSearch;
+    if (!search?.queryId || search.queryId !== older?.queryId ||
+        turn.answer.scopeKey !== previous.answer.scopeKey || turn.answer.conversationId !== previous.answer.conversationId) {
+      display.push(turn);
+      continue;
+    }
+    const items = new Map(older.items.map(item => [item.experimentId, item]));
+    for (const item of search.items) items.set(item.experimentId, item);
+    const sources = new Map(previous.answer.sources.map(source => [source.sourceId, source]));
+    if (search.methodsRequested) {
+      for (const item of search.items) {
+        if (item.methodId != null && !turn.answer.sources.some(source => source.sourceId === `method:${item.methodId}`)) sources.delete(`method:${item.methodId}`);
+      }
+    }
+    for (const source of turn.answer.sources) sources.set(source.sourceId, source);
+    const notices = new Map([...previous.answer.notices, ...turn.answer.notices].map(notice => [notice.code, notice]));
+    let methodsCoverage = search.methodsCoverage;
+    if (search.methodsRequested) {
+      const requested = new Set([...items.values()].map(item => item.methodId).filter(id => id != null));
+      const verified = [...requested].filter(id => sources.get(`method:${id}`)?.entityType === 'method' && sources.get(`method:${id}`).entityId === id).length;
+      methodsCoverage = { requested: requested.size, verified, complete: requested.size === verified };
+      if (methodsCoverage.complete) notices.delete('method_unavailable');
+    }
+    display[display.length - 1] = { ...turn, pageObject: previous.pageObject, answer: {
+      ...turn.answer, status: methodsCoverage?.complete === false ? 'partial' : turn.answer.status,
+      sources: [...sources.values()], notices: [...notices.values()], experimentSearch: {
+        ...search, methodsCoverage, items: [...items.values()], coverage: { ...search.coverage, verified: items.size },
+      },
+    } };
+  }
+  return display;
 }
 
 export function assistantSourceRoute(source, context) {

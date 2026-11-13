@@ -2,7 +2,7 @@
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { createResearchAssistant, assistantSourceRoute } from '../utils/researchAssistant.js'
+import { createResearchAssistant, assistantSourceRoute, assistantDisplayTurns } from '../utils/researchAssistant.js'
 import '../assets/ResearchAssistant.css'
 import { renderSafeNote } from '../utils/safeRichText.js'
 import { assistantAnswerMarkdown, copyAssistantMarkdown } from '../utils/assistantMarkdown.js'
@@ -45,7 +45,7 @@ const errorText = code => te('assistant.errors.' + code) ? t('assistant.errors.'
 const historyErrorText = computed(() => state.value.historyErrorOperation === 'delete'
   ? (state.value.historyError === 'turn_in_progress' ? errorText(state.value.historyError) : t('assistant.historyDeleteFailed'))
   : (state.value.historyError === 'network_error' ? t('assistant.historyLoadFailed') : errorText(state.value.historyError)))
-const messages = computed(() => state.value.turns.map(turn => {
+const messages = computed(() => assistantDisplayTurns(state.value.turns).map(turn => {
   const markdown = assistantAnswerMarkdown(turn.answer, { t: key => t('assistant.' + key, {}, { locale: 'zh' }), sourceUrl: (source, section) => {
     const target = sourceRoute(source)
     if (target && source.entityType === 'experiment' && section === 'records') target.hash = '#experiment-records'
@@ -232,6 +232,8 @@ onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTim
         <p v-if="turn.pageObject" class="research-assistant__meta">{{ $t('assistant.sentObject') }}: {{ label(turn.pageObject) }}</p>
         <div class="research-assistant__message-header"><strong>{{ $t('assistant.answer') }}</strong><AssistantCopyButton data-assistant-action="copy-answer" :label="$t('assistant.copyReply')" :copied="copied === turn.answer.requestId" @copy="copy(turn.markdown, turn.answer.requestId)" /></div>
         <div class="research-assistant__markdown" @click="followMarkdownLink" v-html="turn.answerHtml"></div>
+        <button v-if="index === messages.length - 1 && state.resumable && turn.answer.experimentSearch?.coverage.nextCursor && !['search_changed', 'page_expired'].includes(state.error)" class="gpcs-button" type="button" data-assistant-action="more-experiments" :disabled="busy || state.retryable" @click="client.moreExperiments()">{{ $t('assistant.moreExperiments') }}</button>
+        <button v-if="index === messages.length - 1 && ['search_changed', 'page_expired'].includes(state.error)" class="gpcs-button" type="button" :disabled="busy" @click="newConversation(turn.message)">{{ $t('assistant.restartSearch') }}</button>
         <button v-if="state.resumable === false" class="gpcs-button gpcs-button--quiet" type="button" data-assistant-action="ask-again" @click="newConversation(turn.message)">{{ $t('assistant.askAgain') }}</button>
         <div v-if="index === messages.length - 1" class="research-assistant__candidates">
           <button v-for="candidate in candidates" :key="candidate.candidateId" class="gpcs-button" :disabled="busy" @click="send(candidate)">{{ candidate.name }}（{{ label(candidate) }}）<span v-if="candidate.experimentId"> {{ $t('assistant.experiment') }} #{{ candidate.experimentId }}</span></button>

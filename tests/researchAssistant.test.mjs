@@ -1,10 +1,102 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+
+test('experiment pagination continues its original query and merges display pages without changing stored turns', async () => {
+  const { createResearchAssistant, assistantDisplayTurns } = await import('../src/utils/researchAssistant.js');
+  const requests = [];
+  const client = createResearchAssistant({ fetch: async (url, options) => {
+    if (url.endsWith('capabilities')) return Response.json({ available: true, scopeKey: 'scope' });
+    const body = JSON.parse(options.body); requests.push(body);
+    const ids = body.pageCursor ? ['2', '3'] : ['1', '2'];
+    return Response.json({ requestId: body.requestId, scopeKey: 'scope', conversationId: 'conversation', status: 'answer', summary: '', notices: [],
+      sources: ids.map(id => ({ sourceId: 'experiment:' + id, entityId: id, entityType: 'experiment', label: id })),
+      experimentSearch: { queryId: requests[0].requestId, items: ids.map(id => ({ experimentId: id, name: id, methodId: null, contextIds: [], recordIds: [], conditions: [] })),
+        coverage: { complete: !!body.pageCursor, total: 3, verified: 2, hasMore: !body.pageCursor, nextCursor: body.pageCursor ? null : 'opaque-next' } },
+    });
+  } });
+  await client.open();
+  await client.send('酿酒酵母宿主的所有实验');
+  await client.moreExperiments();
+  assert.equal(requests[1].pageCursor, 'opaque-next');
+  assert.equal(requests[1].message, requests[0].message);
+  assert.equal(requests[1].conversationId, 'conversation');
+  const display = assistantDisplayTurns(client.state.turns);
+  assert.equal(client.state.turns.length, 2);
+  assert.equal(display.length, 1);
+  assert.deepEqual(display[0].answer.experimentSearch.items.map(item => item.experimentId), ['1', '2', '3']);
+  assert.equal(display[0].answer.sources.length, 3);
+  assert.equal(display[0].answer.experimentSearch.coverage.complete, true);
+  assert.equal(client.state.turns[0].answer.experimentSearch.items.length, 2);
+  await client.moreExperiments();
+  assert.equal(requests.length, 2);
+  const separate = structuredClone(client.state.turns); separate[1].answer.experimentSearch.queryId = 'another-query';
+  assert.equal(assistantDisplayTurns(separate).length, 2);
+});
 import { createResearchAssistant } from '../src/utils/researchAssistant.js';
 
 const scope = { available: true, scopeKey: 'shared-v1', scopeLabel: 'Synthetic', readOnly: true };
 const response = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
 const answer = request => ({ requestId: request.requestId, scopeKey: request.scopeKey, conversationId: 'conversation', status: 'answer', summary: 'Measured zero', facts: [{ value: 0 }], sources: [] });
+
+test('a paging network retry keeps the opaque cursor and revocation removes every earlier page', async () => {
+  const requests = [];
+  let mode = 'first';
+  const client = createResearchAssistant({ fetch: async (url, options) => {
+    if (url.endsWith('capabilities')) return response(scope);
+    const body = JSON.parse(options.body); requests.push(body);
+    if (mode === 'offline') throw new TypeError('offline');
+    if (mode === 'denied') return response({ code: 'forbidden' }, 403);
+    return response({ ...answer(body), experimentSearch: { queryId: body.requestId, items: [], coverage: { nextCursor: 'next', hasMore: true } } });
+  } });
+  await client.open(); await client.send('experiments with host yeast');
+  mode = 'offline'; await client.moreExperiments();
+  assert.equal(client.state.retryable, true);
+  assert.equal(client.state.turns.length, 1);
+  mode = 'denied'; await client.retry();
+  assert.deepEqual(requests[1], requests[2]);
+  assert.equal(requests[2].pageCursor, 'next');
+  assert.equal(client.state.turns.length, 0);
+  assert.equal(client.state.scope, null);
+});
+
+test('a changed search keeps its previous answer but cannot continue a stale page token', async () => {
+  let count = 0;
+  const client = createResearchAssistant({ fetch: async (url, options) => {
+    if (url.endsWith('capabilities')) return response(scope);
+    const body = JSON.parse(options.body); count++;
+    if (body.pageCursor) return response({ code: 'search_changed' }, 409);
+    return response({ ...answer(body), experimentSearch: { queryId: body.requestId, items: [], coverage: { nextCursor: 'stale', hasMore: true } } });
+  } });
+  await client.open(); await client.send('original query'); await client.moreExperiments();
+  assert.equal(client.state.error, 'search_changed');
+  assert.equal(client.state.turns.length, 1);
+  await client.moreExperiments();
+  assert.equal(count, 2);
+});
+
+test('merged pages retain unresolved method failures and clear them only after that method is verified', async () => {
+  const { assistantDisplayTurns } = await import('../src/utils/researchAssistant.js');
+  const turn = (experimentId, methodId, verified) => ({ message: 'methods', answer: {
+    requestId: experimentId, conversationId: 'one', scopeKey: 'scope', status: verified ? 'answer' : 'partial',
+    sources: [{ sourceId: `experiment:${experimentId}`, entityType: 'experiment', entityId: experimentId, label: experimentId },
+      ...(verified ? [{ sourceId: `method:${methodId}`, entityType: 'method', entityId: methodId, label: methodId }] : [])],
+    notices: verified ? [] : [{ code: 'method_unavailable', text: 'Some registered methods could not be read.' }],
+    experimentSearch: { queryId: 'query', methodsRequested: true,
+      items: [{ experimentId, methodId }], coverage: { complete: true, verified: 1, hasMore: false },
+      methodsCoverage: { requested: 1, verified: verified ? 1 : 0, complete: verified } },
+  } });
+  const unresolved = assistantDisplayTurns([turn('1', '8', false), turn('2', '9', true)])[0].answer;
+  assert.equal(unresolved.status, 'partial');
+  assert.deepEqual(unresolved.experimentSearch.methodsCoverage, { requested: 2, verified: 1, complete: false });
+  assert.ok(unresolved.notices.some(item => item.code === 'method_unavailable'));
+  const resolved = assistantDisplayTurns([turn('1', '8', false), turn('2', '8', true)])[0].answer;
+  assert.equal(resolved.experimentSearch.methodsCoverage.complete, true);
+  assert.equal(resolved.status, 'answer');
+  assert.ok(!resolved.notices.some(item => item.code === 'method_unavailable'));
+  const lost = assistantDisplayTurns([turn('1', '8', true), turn('2', '8', false)])[0].answer;
+  assert.equal(lost.experimentSearch.methodsCoverage.complete, false);
+  assert.ok(!lost.sources.some(item => item.sourceId === 'method:8'));
+});
 
 test('opening shows verified scope and a submitted question keeps its page object', async () => {
   const client = createResearchAssistant({ fetch: async (url, options) => response(url.endsWith('capabilities') ? scope : answer(JSON.parse(options.body))) });
