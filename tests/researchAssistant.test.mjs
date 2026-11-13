@@ -87,6 +87,8 @@ test('candidate followup carries only candidate ID and current page context', as
 test('source destinations preserve access context and measurements preserve zero versus missing', async () => {
   const { assistantSourceRoute, assistantDisplayValue } = await import('../src/utils/researchAssistant.js');
   assert.deepEqual(assistantSourceRoute({ entityType: 'experiment', entityId: 8 }, 'current-context'), { name: 'experiment', params: { ID: '8' }, query: { context: 'current-context' } });
+  assert.deepEqual(assistantSourceRoute({ entityType: 'method', entityId: 3 }, 'current-context'), { name: 'method', params: { ID: '3' }, query: { context: 'current-context' } });
+  assert.equal(assistantSourceRoute({ entityType: 'method', entityId: '../3' }), null);
   assert.equal(assistantSourceRoute({ entityType: 'sample', entityId: 'javascript:alert(1)' }), null);
   assert.equal(assistantDisplayValue(0, 'missing'), '0');
   assert.equal(assistantDisplayValue(null, 'missing'), 'missing');

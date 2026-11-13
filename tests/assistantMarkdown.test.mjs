@@ -12,6 +12,29 @@ const answer = {
   coverage: { direct: { loaded: 2, total: null, hasMore: true, indexPartial: false }, context: null, records: null },
 };
 
+test('registered method steps preserve tables and both experiment and method source links when copied', () => {
+  const summary = '## 酵母方法\n\n### 1. 记录\n\n| 读数 |\n| --- |\n| 0 |\n\n第二段。';
+  const sources = [
+    { sourceId: 'experiment:1', entityType: 'experiment', entityId: '1', label: '登记实验' },
+    { sourceId: 'method:3', entityType: 'method', entityId: '3', label: '酵母方法' },
+  ];
+  const text = assistantAnswerMarkdown({ status: 'answer', summary, sources, notices: [], facts: [] }, {
+    t, sourceUrl: source => `/${source.entityType}/${source.entityId}?context=current`,
+  });
+  assert.ok(text.includes(summary));
+  assert.ok(text.includes('(/method/3?context=current)'));
+  assert.ok(text.includes('(/experiment/1?context=current)'));
+});
+
+test('method title result links and copied sources use the current access context', () => {
+  const text = assistantAnswerMarkdown({ status: 'answer', summary: '## 方法标题匹配\n\n- [酵母方法](/method/3)（编号 3）',
+    notices: [{ code: 'method_title_match', text: '按标题匹配。' }],
+    sources: [{ sourceId: 'method:3', entityType: 'method', entityId: '3', label: '酵母方法' }],
+  }, { t, sourceUrl: source => `/method/${source.entityId}?context=current` });
+  assert.equal((text.match(/\/method\/3\?context=current/g) || []).length, 2);
+  assert.ok(!text.includes('](/method/3)'));
+});
+
 test('part experiment answers show two sections with verified navigable entries', () => {
   const result = structuredClone(answer);
   result.summary = '- 当前列出已核实的关联。';

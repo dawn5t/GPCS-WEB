@@ -78,7 +78,15 @@ export function assistantAnswerMarkdown(answer, { t, sourceUrl = (source, sectio
   }
 
   const lines = [];
-  if (answer.summary) lines.push(answer.summary);
+  if (answer.summary) {
+    // Title-search lists are server-generated; method step Markdown remains verbatim.
+    const summary = codes.has('method_title_match') ? answer.summary.replace(/\]\(\/method\/([1-9]\d*)\)/g, (_, id) => {
+      const source = sources.find(item => item.entityType === 'method' && item.entityId === id && item.sourceId === `method:${id}`);
+      const url = source ? safeContentUrl(sourceUrl(source), { allowRelative: true }).replace(/\(/g, '%28').replace(/\)/g, '%29') : '';
+      return url ? `](${url})` : ']';
+    }) : answer.summary;
+    lines.push(summary);
+  }
   else if (answer.presentation === 'measurements' && answer.facts?.length) {
     const columns = ['experiment', 'record', 'sample', 'measurement', 'value', 'unit'];
     const table = [`| ${columns.map(t).join(' | ')} |`, '| --- | --- | --- | --- | --- | --- |'];

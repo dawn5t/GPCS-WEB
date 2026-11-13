@@ -209,7 +209,7 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
 }
 
 export function assistantSourceRoute(source, context) {
-  if (!['part', 'experiment'].includes(source.entityType) || !/^[1-9]\d*$/.test(String(source.entityId))) return null;
+  if (!['part', 'experiment', 'method'].includes(source.entityType) || !/^[1-9]\d*$/.test(String(source.entityId))) return null;
   return { name: source.entityType, params: { ID: String(source.entityId) }, query: context ? { context } : {} };
 }
 
