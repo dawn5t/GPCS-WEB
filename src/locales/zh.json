@@ -501,6 +501,7 @@
         },
         "fields": {
             "ID": "按编号",
+            "Functionality": "按功能",
             "Author": "按作者",
             "Date": "按日期",
             "Host": "按宿主",

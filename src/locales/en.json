@@ -502,6 +502,7 @@
         },
         "fields": {
             "ID": "ID",
+            "Functionality": "Function",
             "Author": "Author",
             "Date": "Date",
             "Host": "Host",
