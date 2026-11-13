@@ -430,6 +430,7 @@
         "Export as HTML": "Export as HTML"
     },
     "measure": {
+        "All conditions": "All conditions",
         "Name": "Name",
         "Value": "Value",
         "Unit": "Unit"
