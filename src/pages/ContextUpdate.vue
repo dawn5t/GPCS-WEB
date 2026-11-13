@@ -67,8 +67,8 @@ export default {
                         value: 'transcription'
                     },
                     {
-                        nameString: 'context.types.tranlsation',
-                        value: 'tranlsation'
+                        nameString: 'context.types.translation',
+                        value: 'translation'
                     },
                     {
                         nameString: 'context.types.other',
