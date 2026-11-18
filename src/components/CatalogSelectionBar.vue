@@ -5,13 +5,14 @@ import BaseDrawer from './BaseDrawer.vue';
 import PartSelectionExport from './PartSelectionExport.vue';
 import ContextSelectionExport from './ContextSelectionExport.vue';
 import ExperimentSelectionExport from './ExperimentSelectionExport.vue';
+import MethodSelectionExport from './MethodSelectionExport.vue';
 
 const props = defineProps({entity: String, selection: Object, items: Array, loading: Boolean});
 const open = ref(false), frozen = ref([]), listOpen = ref(false);
 const ids = computed(() => props.selection.ids.value);
 const all = computed(() => props.items.length > 0 && props.items.every(item => ids.value.includes(String(item.ID))));
 const some = computed(() => !all.value && props.items.some(item => ids.value.includes(String(item.ID))));
-const exporter = computed(() => ({part: PartSelectionExport, context: ContextSelectionExport, experiment: ExperimentSelectionExport}[props.entity]));
+const exporter = computed(() => ({part: PartSelectionExport, context: ContextSelectionExport, experiment: ExperimentSelectionExport, method: MethodSelectionExport}[props.entity]));
 const exportProps = computed(() => ({['root' + props.entity[0].toUpperCase() + props.entity.slice(1) + 'IDs']: frozen.value}));
 function begin() { frozen.value = props.selection.snapshot(); open.value = true; }
 function close() { open.value = false; }

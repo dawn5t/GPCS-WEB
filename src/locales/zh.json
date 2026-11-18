@@ -673,5 +673,19 @@
         "Review selection": "查看已选清单",
         "Remove": "移除",
         "Frozen selection": "本次导出已固定为 {count} 条；更改目录选择不会改变本次范围。"
+    },
+    "methodExport": {
+        "Scope": "仅导出所选方法。单个方法直接下载，多个方法打包为 ZIP。",
+        "md": "Markdown 保留公式源码，显示效果取决于阅读器。",
+        "Prepare": "准备文档",
+        "Progress": "已准备 {finished} / {total} 项",
+        "Packaging": "正在打包 {percent}%",
+        "Cancel": "取消",
+        "Result": "已准备 {success} / {total} 个方法",
+        "Partial": "部分方法失败。下载包包含成功文档及失败清单。",
+        "Retry failures": "重试失败项",
+        "Generate": "生成下载文件",
+        "Download": "下载",
+        "Export method": "导出 Markdown"
     }
 }

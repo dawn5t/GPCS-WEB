@@ -18,3 +18,5 @@
 .operation-description th, .operation-description td { padding: .5em .75em; border: 1px solid var(--color-border-soft); text-align: left; }
 .operation-description h3, .operation-description h4, .operation-description h5, .operation-description h6 { font-size: 1rem; margin: 1.5em 0 .5em; }
 .operation-description blockquote { margin: 1em 0; padding-left: 1em; border-left: 2px solid var(--color-border-soft); color: var(--color-text-secondary); }
+.operation-description .katex-display { overflow-x: auto; overflow-y: hidden; padding: .3rem 0; }
+.method-math-error { color: #9d2929; background: #fff2f2; padding: .15rem .35rem; white-space: pre-wrap; overflow-wrap: anywhere; }
