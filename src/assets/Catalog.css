@@ -1,3 +1,5 @@
+.catalog-heading { display: grid; gap: 20px; min-width: 0; }
+.catalog-heading > .gpcs-page-header { margin-bottom: 0; }
 .catalog-controls { display: grid; gap: 16px; }
 .catalog-selection { min-width: 0; }
 .catalog-selected-list { max-height: 18rem; overflow: auto; padding: 0; }

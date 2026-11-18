@@ -26,10 +26,12 @@ function clearFilters() { update({filter: '', searchField: '', searchText: '', d
 
 <template>
   <div class="list-page object-catalog" :aria-busy="result.loading">
+    <div class="catalog-heading">
     <PageHeader :title="$t('navigation.' + headings[entity])">
       <template #actions><RouterLink class="gpcs-button" :to="'/upload/' + entity" @click.capture="event => { if (!$requiresLogin('upload')) { event.preventDefault(); $redirectToLogin(); } }">{{ $t(entity + '.Upload') }}</RouterLink></template>
     </PageHeader>
     <CatalogControls :entity="entity" :query="query" @apply="update" />
+    </div>
     <ContextFacets v-if="entity === 'context'" :query="query" @apply="update" />
     <div v-if="hasFilters" class="catalog-applied">
       <span>{{ $t('catalogQuery.Applied') }}: {{ query.searchText || query.filter }} {{ query.dateFrom }} {{ query.dateTo }} {{ (query.hosts || []).join(', ') }} {{ (query.types || []).join(', ') }} {{ query.environmentFilter }}</span>
