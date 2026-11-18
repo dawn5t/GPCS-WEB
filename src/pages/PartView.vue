@@ -37,10 +37,12 @@ onDeactivated(() => { filtersOpen.value = false; });
 
 <template>
   <div class="gpcs-catalog">
-    <PageHeader :title="$t('navigation.Parts')" :description="$t('catalog.Description')">
+    <div class="catalog-heading">
+    <PageHeader :title="$t('navigation.Parts')">
       <template #actions><button type="button" class="gpcs-button" @click="$requiresLogin('upload') ? upload() : $redirectToLogin()">{{ $t('part.Upload') }}</button></template>
     </PageHeader>
     <CatalogControls entity="part" :query="state" @apply="updateQuery" />
+    </div>
     <div class="gpcs-catalog-layout">
       <aside class="gpcs-catalog-sidebar" :aria-label="$t('catalog.Filters')">
         <h2>{{ $t('catalog.Filters') }}</h2>

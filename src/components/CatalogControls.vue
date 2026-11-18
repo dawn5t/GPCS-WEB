@@ -42,7 +42,7 @@ function apply() {
 <template>
   <form class="catalog-controls" role="search" @submit.prevent="apply">
     <div class="gpcs-catalog-search">
-      <label class="gpcs-field"><span>{{ $t('home.Search field') }}</span>
+      <label class="gpcs-field gpcs-catalog-search__field"><span>{{ $t('home.Search field') }}</span>
         <select v-model="draft.field" data-testid="search-field">
           <option v-for="field in fields" :key="field" :value="field">{{ $t('searchBar.fields.' + labels[field]) }}</option>
           <option v-if="draft.field === 'expression'" value="expression">{{ $t('catalog.Filter expression') }}</option>
