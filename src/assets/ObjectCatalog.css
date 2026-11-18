@@ -16,7 +16,7 @@
 .object-catalog .table-view th { font-size: .8125rem; font-weight: 500; color: var(--color-text-secondary); background: none; white-space: nowrap; }
 .object-catalog .table-view td { font-size: .875rem; overflow-wrap: anywhere; min-width: 5rem; }
 .object-catalog .table-view td:nth-child(3) { min-width: 12rem; }
-.object-catalog .table-view a { text-decoration: underline; text-underline-offset: 3px; }
+.object-catalog .table-view a { text-decoration: none; }
 .object-catalog .context-facetList { gap: 8px; }
 .object-catalog .context-facetList > li { padding: 0; list-style: none; }
 .object-catalog .context-facetList button { padding: 6px 12px; font-size: .875rem; border: 1px solid var(--color-border-soft); background: white; border-radius: 3px; }

@@ -119,6 +119,27 @@ test('update failure retains values and never claims saved or performs readback'
     await vm.submit(); assert.equal(vm.savedID, null); assert.equal(gets, 0); assert.equal(vm.statusKind, 'error'); assert.equal(vm.metadataInput.values[1], 'draft');
 });
 
+test('Context editing submits the four standard types selected by their translated labels', async () => {
+    const page = load('ContextUpdate', { BaseUpdate: {}, MetadataInput: {}, ReferenceListEdit: {} });
+    for (const locale of ['en', 'zh']) {
+        const labels = JSON.parse(readFileSync(new URL(`../src/locales/${locale}.json`, import.meta.url), 'utf8')).context.types;
+        for (const kind of ['replication', 'transcription', 'translation', 'other']) {
+            let posted;
+            const { vm } = harness('update', {
+                post: async (url, data) => { posted = { url, data }; return { data: { message: '' } }; }
+            });
+            Object.assign(vm, page.data());
+            vm.metadataSpecs = [{ ID: 3, type: 'str', mandatory: true, name: 'Type' }];
+            const option = vm.metadataEnumerations[3].find(entry => labels[entry.nameString.split('.').at(-1)] === labels[kind]);
+            assert.ok(option, `${locale}: ${kind} is selectable`);
+            vm.metadataInput.values = { 3: option.value };
+            await vm.submit();
+            assert.equal(posted.url, '/api/context/update');
+            assert.deepEqual(posted.data.metadata, [{ ID: '3', value: kind }]);
+        }
+    }
+});
+
 test('update double submission stays locked through readback and old ID cannot overwrite current record', async () => {
     const post = deferred(), read = deferred(); let posts = 0;
     const { vm } = harness('update', { post: () => { posts++; return post.promise; }, get: () => read.promise });

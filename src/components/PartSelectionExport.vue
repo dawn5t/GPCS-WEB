@@ -1,5 +1,6 @@
 <script>
 import axios from 'axios';
+import { selectionExportLifecycle } from '@/utils/selectionExportLifecycle.js';
 
 import '@/assets/PartSelectionExport.css';
 import {
@@ -182,12 +183,7 @@ export default {
         this.clearPreview();
     },
     methods: {
-        clearDownload() {
-            if (this.downloadUrl)
-                URL.revokeObjectURL(this.downloadUrl);
-            this.downloadUrl = '';
-            this.downloadFileName = '';
-        },
+        ...selectionExportLifecycle(createExportArchive, URL),
         clearPreview() {
             this.operationGeneration++;
             if (this.state === 'scanning')
@@ -203,25 +199,17 @@ export default {
             this.packagingPercent = 0;
             this.state = 'idle';
         },
-        cancelPreparation() {
-            if (!this.isPreparing)
-                return;
-            this.operationGeneration++;
-            if (this.state === 'scanning')
-                gpcsRelationshipSession.cancel();
-            this.rootController?.abort();
-            this.rootController = null;
-            this.state = 'idle';
-        },
         async preparePreview() {
             if (this.rootPartIDs.length === 0)
                 return;
             this.clearPreview();
             const generation = this.operationGeneration;
+            const rootIDs = [...this.rootPartIDs];
+            const includeRelatedData = this.includeRelatedData;
             try {
                 const startedAt = new Date().toISOString();
                 let sessionResult = null;
-                if (this.includeRelatedData) {
+                if (includeRelatedData) {
                     this.state = 'scanning';
                     sessionResult = await gpcsRelationshipSession.load({
                         client: axios,
@@ -234,7 +222,7 @@ export default {
                 this.rootController = new AbortController();
                 const roots = await resolvePartSelectionRoots({
                     snapshot: sessionResult?.snapshot,
-                    rootPartIDs: this.rootPartIDs,
+                    rootPartIDs: rootIDs,
                     suppliedParts: this.rootParts,
                     client: axios,
                     signal: this.rootController.signal,
@@ -245,10 +233,10 @@ export default {
                 if (roots.failures.length > 0)
                     throw new Error(this.$t('partSelectionExport.Root failure'));
 
-                if (!this.includeRelatedData) {
+                if (!includeRelatedData) {
                     this.rootOnlySelection = buildPartExportSelection({
                         snapshot: createRootOnlySnapshot(startedAt),
-                        rootPartIDs: this.rootPartIDs,
+                        rootPartIDs: rootIDs,
                         rootParts: roots.parts,
                         includeRelatedData: false,
                     });
@@ -259,14 +247,14 @@ export default {
                 this.directSelection = buildPartExportSelection({
                     snapshot: sessionResult.snapshot,
                     index: sessionResult.index,
-                    rootPartIDs: this.rootPartIDs,
+                    rootPartIDs: rootIDs,
                     rootParts: roots.parts,
                     includeContextExpanded: false,
                 });
                 this.expandedSelection = buildPartExportSelection({
                     snapshot: sessionResult.snapshot,
                     index: sessionResult.index,
-                    rootPartIDs: this.rootPartIDs,
+                    rootPartIDs: rootIDs,
                     rootParts: roots.parts,
                     includeContextExpanded: true,
                 });
@@ -283,42 +271,6 @@ export default {
             } finally {
                 if (generation === this.operationGeneration)
                     this.rootController = null;
-            }
-        },
-        async createArchive() {
-            if (!this.activeSelection)
-                return;
-            if (this.includeRelatedData && !this.sessionState.result)
-                return;
-            const generation = ++this.operationGeneration;
-            this.clearDownload();
-            this.errorMessage = '';
-            this.state = 'packaging';
-            this.packagingPercent = 0;
-            try {
-                const result = await createExportArchive(
-                    this.activeSelection.snapshot,
-                    {
-                        scope: this.activeSelection.scope,
-                        relationshipCoverage: this.includeRelatedData
-                            ? this.sessionState.result.manifest
-                            : null,
-                        onProgress: percent => {
-                            if (generation === this.operationGeneration)
-                                this.packagingPercent = Math.round(percent);
-                        },
-                    },
-                );
-                if (generation !== this.operationGeneration)
-                    return;
-                this.downloadUrl = URL.createObjectURL(result.data);
-                this.downloadFileName = result.fileName;
-                this.state = 'ready';
-            } catch (error) {
-                if (generation !== this.operationGeneration)
-                    return;
-                this.state = 'failed';
-                this.errorMessage = error?.message ?? String(error);
             }
         },
         resetPreview() {

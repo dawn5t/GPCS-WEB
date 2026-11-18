@@ -3,10 +3,12 @@ import { ref } from 'vue';
 import authorizationConfig from './auth.config.js';
 import routerConfig from './router.config.js';
 
+export const catalogDataContext = ref(null);
+
 
 export const contextManager = {
     install(Vue) {
-        const contextID = ref(null);
+        const contextID = catalogDataContext;
 
         Vue.$context = {
             getContext() {

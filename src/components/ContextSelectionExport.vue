@@ -1,5 +1,6 @@
 <script>
 import axios from 'axios';
+import { selectionExportLifecycle } from '@/utils/selectionExportLifecycle.js';
 
 import '@/assets/PartSelectionExport.css';
 import {
@@ -69,6 +70,7 @@ export default {
             includeRelatedData: true,
             selection: null,
             rootFailures: [],
+            operationGeneration: 0,
             state: 'idle',
             errorMessage: '',
             packagingPercent: 0,
@@ -154,17 +156,12 @@ export default {
     },
     beforeUnmount() {
         this.unsubscribe?.();
-        this.rootController?.abort();
-        this.clearDownload();
+        this.clearPreview();
     },
     methods: {
-        clearDownload() {
-            if (this.downloadUrl)
-                URL.revokeObjectURL(this.downloadUrl);
-            this.downloadUrl = '';
-            this.downloadFileName = '';
-        },
+        ...selectionExportLifecycle(createExportArchive, URL),
         clearPreview() {
+            this.operationGeneration++;
             if (this.state === 'scanning')
                 gpcsRelationshipSession.cancel();
             this.rootController?.abort();
@@ -176,37 +173,34 @@ export default {
             this.packagingPercent = 0;
             this.state = 'idle';
         },
-        cancelPreparation() {
-            if (this.state === 'scanning')
-                gpcsRelationshipSession.cancel();
-            this.rootController?.abort();
-        },
         async preparePreview() {
             if (this.rootContextIDs.length === 0)
                 return;
-            this.clearDownload();
-            this.errorMessage = '';
-            this.rootFailures = [];
-            this.selection = null;
+            this.clearPreview();
+            const generation = this.operationGeneration;
+            const rootIDs = [...this.rootContextIDs];
+            const includeRelatedData = this.includeRelatedData;
             try {
                 const startedAt = new Date().toISOString();
                 let sessionResult = null;
-                if (this.includeRelatedData) {
+                if (includeRelatedData) {
                     this.state = 'scanning';
                     sessionResult = await gpcsRelationshipSession.load({
                         client: axios,
                     });
+                    if (generation !== this.operationGeneration) return;
                 }
 
                 this.state = 'resolving';
                 this.rootController = new AbortController();
                 const roots = await resolveContextSelectionRoots({
                     snapshot: sessionResult?.snapshot,
-                    rootContextIDs: this.rootContextIDs,
+                    rootContextIDs: rootIDs,
                     suppliedContexts: this.rootContexts,
                     client: axios,
                     signal: this.rootController.signal,
                 });
+                if (generation !== this.operationGeneration) return;
                 this.rootFailures = roots.failures;
                 if (roots.failures.length > 0) {
                     throw new Error(
@@ -219,12 +213,13 @@ export default {
                 this.selection = buildContextExportSelection({
                     snapshot: sourceSnapshot,
                     index: sessionResult?.index,
-                    rootContextIDs: this.rootContextIDs,
+                    rootContextIDs: rootIDs,
                     rootContexts: roots.contexts,
-                    includeRelatedData: this.includeRelatedData,
+                    includeRelatedData,
                 });
                 this.state = 'preview';
             } catch (error) {
+                if (generation !== this.operationGeneration) return;
                 if (error?.name === 'AbortError') {
                     this.state = 'idle';
                     return;
@@ -232,37 +227,7 @@ export default {
                 this.state = 'failed';
                 this.errorMessage = error?.message ?? String(error);
             } finally {
-                this.rootController = null;
-            }
-        },
-        async createArchive() {
-            if (!this.selection)
-                return;
-            if (this.includeRelatedData && !this.sessionState.result)
-                return;
-            this.clearDownload();
-            this.errorMessage = '';
-            this.state = 'packaging';
-            this.packagingPercent = 0;
-            try {
-                const result = await createExportArchive(
-                    this.selection.snapshot,
-                    {
-                        scope: this.selection.scope,
-                        relationshipCoverage: this.includeRelatedData
-                            ? this.sessionState.result.manifest
-                            : null,
-                        onProgress: percent => {
-                            this.packagingPercent = Math.round(percent);
-                        },
-                    },
-                );
-                this.downloadUrl = URL.createObjectURL(result.data);
-                this.downloadFileName = result.fileName;
-                this.state = 'ready';
-            } catch (error) {
-                this.state = 'failed';
-                this.errorMessage = error?.message ?? String(error);
+                if (generation === this.operationGeneration) this.rootController = null;
             }
         },
         resetPreview() {

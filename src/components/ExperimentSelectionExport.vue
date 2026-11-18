@@ -1,5 +1,6 @@
 <script>
 import axios from 'axios';
+import { selectionExportLifecycle } from '@/utils/selectionExportLifecycle.js';
 
 import '@/assets/PartSelectionExport.css';
 import {
@@ -40,6 +41,7 @@ export default {
                 completed: 0,
                 total: 1,
             },
+            operationGeneration: 0,
             state: 'idle',
             errorMessage: '',
             packagingPercent: 0,
@@ -104,17 +106,12 @@ export default {
         },
     },
     beforeUnmount() {
-        this.controller?.abort();
-        this.clearDownload();
+        this.clearPreview();
     },
     methods: {
-        clearDownload() {
-            if (this.downloadUrl)
-                URL.revokeObjectURL(this.downloadUrl);
-            this.downloadUrl = '';
-            this.downloadFileName = '';
-        },
+        ...selectionExportLifecycle(createExportArchive, URL),
         clearPreview() {
+            this.operationGeneration++;
             this.controller?.abort();
             this.controller = null;
             this.clearDownload();
@@ -129,29 +126,27 @@ export default {
             };
             this.state = 'idle';
         },
-        cancelPreparation() {
-            this.controller?.abort();
-        },
         async preparePreview() {
             if (this.rootExperimentIDs.length === 0)
                 return;
-            this.clearDownload();
-            this.errorMessage = '';
-            this.rootFailures = [];
-            this.selection = null;
+            this.clearPreview();
+            const generation = this.operationGeneration;
+            const rootIDs = [...this.rootExperimentIDs];
+            const includeRelatedData = this.includeRelatedData;
             this.state = 'resolving';
             this.controller = new AbortController();
             const startedAt = new Date().toISOString();
             try {
                 const selectionData = await resolveExperimentSelectionData({
-                    rootExperimentIDs: this.rootExperimentIDs,
-                    includeRelatedData: this.includeRelatedData,
+                    rootExperimentIDs: rootIDs,
+                    includeRelatedData,
                     client: axios,
                     signal: this.controller.signal,
                     onProgress: progress => {
-                        this.progress = progress;
+                        if (generation === this.operationGeneration) this.progress = progress;
                     },
                 });
+                if (generation !== this.operationGeneration) return;
                 this.rootFailures = selectionData.failures.experiments;
                 if (this.rootFailures.length > 0) {
                     throw new Error(
@@ -160,13 +155,14 @@ export default {
                 }
                 this.selection = buildExperimentExportSelection({
                     selectionData,
-                    includeRelatedData: this.includeRelatedData,
+                    includeRelatedData,
                     source: globalThis.location?.origin ?? '',
                     startedAt,
                     finishedAt: new Date().toISOString(),
                 });
                 this.state = 'preview';
             } catch (error) {
+                if (generation !== this.operationGeneration) return;
                 if (
                     error?.name === 'AbortError' ||
                     error?.code === 'ERR_CANCELED'
@@ -177,32 +173,7 @@ export default {
                 this.state = 'failed';
                 this.errorMessage = error?.message ?? String(error);
             } finally {
-                this.controller = null;
-            }
-        },
-        async createArchive() {
-            if (!this.selection)
-                return;
-            this.clearDownload();
-            this.errorMessage = '';
-            this.state = 'packaging';
-            this.packagingPercent = 0;
-            try {
-                const result = await createExportArchive(
-                    this.selection.snapshot,
-                    {
-                        scope: this.selection.scope,
-                        onProgress: percent => {
-                            this.packagingPercent = Math.round(percent);
-                        },
-                    },
-                );
-                this.downloadUrl = URL.createObjectURL(result.data);
-                this.downloadFileName = result.fileName;
-                this.state = 'ready';
-            } catch (error) {
-                this.state = 'failed';
-                this.errorMessage = error?.message ?? String(error);
+                if (generation === this.operationGeneration) this.controller = null;
             }
         },
         resetPreview() {
