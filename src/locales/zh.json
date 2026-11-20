@@ -714,6 +714,7 @@
         "matchingConditions": "匹配条件",
         "registeredMethod": "登记方法",
         "unregisteredMethod": "未登记方法",
+        "registeredMethodUnavailable": "暂时无法核实登记的方法，请在实验详情查看当前登记信息。",
         "conditionScope": { "experiment": "整体", "record": "记录", "effective": "有效条件", "context": "背景" },
         "experimentPlaceholder": "这个实验的整体条件是什么？",
         "partOverviewTitle": "元件概览",

@@ -28,6 +28,14 @@
 
 只获取部分记录时仍会提示结果可能不完整。模型说明不可用时，已核实的关联表或数据回退仍可查看。旧历史保留原摘要，停止自动附加所有测量和条件，不重新生成当时的回复。
 
+## 回答语言与简短查询
+
+新问题默认采用发送时的界面语言；明确要求“Please answer in English”或“请用中文回答”可覆盖该默认值。数据库原始名称、步骤及单位保留原文。候选选择、查看更多和网络重试沿用原轮语言，切换界面语言不改变已保存回答或其 Markdown 复制内容。升级前未记录语言的历史继续按原中文格式展示。
+
+可问“Which experiments used the current part? List only experiment IDs and names. Please answer in English.”，关联实验会以编号和名称两列展示，名称链接到实验详情。询问“Which method was used in the current experiment?”返回登记的方法和实验来源；需要方法步骤时再明确请求步骤。结果不完整或暂时无法核实时仍会保留说明。
+
 ## 本地联调
+
+前后端须配套升级：前端发送可选 `locale`，按响应 `answerLanguage`、`responseStyle` 和 `experimentMethod` 渲染。升级前备份助手历史库与网页构建，回退按助手部署说明使用配套历史副本。
 
 前端通过同源 `/assistant` 路径连接助手，另由 `/api` 读取GPCS。启动命令在仓库README；完整本机环境的启动、检查、停止说明由助手仓库维护。会话数据库属于助手运行数据，不放进Web仓库。

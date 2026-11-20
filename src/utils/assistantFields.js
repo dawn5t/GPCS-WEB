@@ -18,6 +18,8 @@ export function assistantFieldFollowup(turn) {
   if (!kind) return null;
   const page = kind === '段' ? fields.page : methods.page;
   if (!Number.isSafeInteger(page) || page < 1) return null;
-  const previous = new RegExp(`(?:[，,]\\s*)?第\\s*[1-9]\\d*\\s*${kind}\\s*[?？。!！]*$`);
-  return turn.message.replace(previous, '').replace(/[?？。!！]+$/, '') + `，第${page + 1}${kind}`;
+  const englishKind = kind === '段' ? 'segment' : 'page';
+  const previous = new RegExp(`(?:[，,]\\s*)?(?:第\\s*[1-9]\\d*\\s*${kind}|\\b${englishKind}\\s+[1-9]\\d*)\\s*[?？。.!！]*$`, 'i');
+  const suffix = turn.answer.answerLanguage === 'en' ? `, ${englishKind} ${page + 1}` : `，第${page + 1}${kind}`;
+  return turn.message.replace(previous, '').replace(/[?？。.!！]+$/, '') + suffix;
 }

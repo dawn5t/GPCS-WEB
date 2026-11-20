@@ -35,7 +35,7 @@ let opener
 let copyGeneration = 0
 let copyTimer
 let viewGeneration = 0
-const client = createResearchAssistant({ getContext: () => context?.getContext(), onChange: value => { state.value = value } })
+const client = createResearchAssistant({ getContext: () => context?.getContext(), getLocale: () => locale.value, onChange: value => { state.value = value } })
 const busy = computed(() => !!state.value.historyDeleting || ['loading_scope', 'loading_history', 'submitting'].includes(state.value.phase))
 const pageObject = computed(() => ['part', 'experiment', 'method', 'context'].includes(route.name) && /^[1-9]\d*$/.test(String(route.params.ID)) ? { type: route.name, id: String(route.params.ID) } : null)
 const candidates = computed(() => state.value.resumable && state.value.phase === 'choosing' ? state.value.turns.at(-1)?.answer.candidates || [] : [])
@@ -48,7 +48,7 @@ const historyErrorText = computed(() => state.value.historyErrorOperation === 'd
   ? (state.value.historyError === 'turn_in_progress' ? errorText(state.value.historyError) : t('assistant.historyDeleteFailed'))
   : (state.value.historyError === 'network_error' ? t('assistant.historyLoadFailed') : errorText(state.value.historyError)))
 const messages = computed(() => assistantDisplayTurns(state.value.turns).map(turn => {
-  const markdown = assistantAnswerMarkdown(turn.answer, { t: key => t('assistant.' + key, {}, { locale: 'zh' }), sourceUrl: (source, section) => {
+  const markdown = assistantAnswerMarkdown(turn.answer, { t: key => t('assistant.' + key, {}, { locale: turn.answer.answerLanguage ?? 'zh' }), sourceUrl: (source, section) => {
     const target = sourceRoute(source)
     if (target && source.entityType === 'experiment' && section === 'records') target.hash = '#experiment-records'
     return target ? new URL(router.resolve(target).href, window.location.origin).href : ''
@@ -150,7 +150,7 @@ async function send(selection = null) {
   historyOpen.value = false
   const text = selection ? `${t('assistant.choose')}: ${selection.name}` : draft.value
   const count = state.value.turns.length
-  await client.send(text, pageObject.value, selection)
+  await client.send(text, pageObject.value, { selection })
   if (draft.value === text && (state.value.turns.length !== count || ['ready', 'choosing'].includes(state.value.phase))) draft.value = ''
   if (props.open) await client.loadConversations()
 }
@@ -235,7 +235,7 @@ onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTim
         <div class="research-assistant__message-header"><strong>{{ $t('assistant.answer') }}</strong><AssistantCopyButton data-assistant-action="copy-answer" :label="$t('assistant.copyReply')" :copied="copied === turn.answer.requestId" @copy="copy(turn.markdown, turn.answer.requestId)" /></div>
         <div class="research-assistant__markdown" @click="followMarkdownLink" v-html="turn.answerHtml"></div>
         <AssistantFieldActions :answer="turn.answer" :context-key="context?.getContext() || ''" />
-        <button v-if="index === messages.length - 1 && state.resumable && turn.followup" class="gpcs-button" type="button" data-assistant-action="more-fields" :disabled="busy || state.retryable" @click="client.send(turn.followup, turn.pageObject)">{{ $t(turn.answer.visibleFields ? 'assistant.nextSegment' : 'assistant.nextMethodPage') }}</button>
+        <button v-if="index === messages.length - 1 && state.resumable && turn.followup" class="gpcs-button" type="button" data-assistant-action="more-fields" :disabled="busy || state.retryable" @click="client.send(turn.followup, turn.pageObject, { locale: turn.answer.answerLanguage ?? 'zh' })">{{ $t(turn.answer.visibleFields ? 'assistant.nextSegment' : 'assistant.nextMethodPage') }}</button>
         <button v-if="index === messages.length - 1 && state.resumable && turn.answer.experimentSearch?.coverage.nextCursor && !['search_changed', 'page_expired'].includes(state.error)" class="gpcs-button" type="button" data-assistant-action="more-experiments" :disabled="busy || state.retryable" @click="client.moreExperiments()">{{ $t('assistant.moreExperiments') }}</button>
         <button v-if="index === messages.length - 1 && ['search_changed', 'page_expired'].includes(state.error)" class="gpcs-button" type="button" :disabled="busy" @click="newConversation(turn.message)">{{ $t('assistant.restartSearch') }}</button>
         <button v-if="state.resumable === false" class="gpcs-button gpcs-button--quiet" type="button" data-assistant-action="ask-again" @click="newConversation(turn.message)">{{ $t('assistant.askAgain') }}</button>

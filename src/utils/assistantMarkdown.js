@@ -38,6 +38,21 @@ export function assistantAnswerMarkdown(answer, { t, sourceUrl = (source, sectio
     const url = source ? safeContentUrl(sourceUrl(source), { allowRelative: true }).replace(/\(/g, '%28').replace(/\)/g, '%29') : '';
     return url ? `](${url})` : ']';
   });
+  const registration = answer.experimentMethod;
+  if (registration) {
+    const experiment = verifiedSource('experiment', registration.experimentId);
+    if (!experiment) return t('invalidAnswer');
+    const lines = [`## ${t('registeredMethod')}`, `${t('experiment')}: ${link(experiment, experiment.label)}`];
+    if (registration.registrationState === 'verified') {
+      const method = verifiedSource('method', registration.methodId);
+      if (!method || method.label !== registration.methodName) return t('invalidAnswer');
+      lines.push(`${t('method')} ${literal(registration.methodId)}: ${link(method, registration.methodName)}`);
+    } else if (registration.registrationState === 'unregistered') lines.push(t('unregisteredMethod'));
+    else if (registration.registrationState === 'unavailable') lines.push(t('registeredMethodUnavailable'));
+    else return t('invalidAnswer');
+    for (const hint of hints) lines.push(`> ${literal(hint)}`);
+    return lines.join('\n\n');
+  }
   const search = answer.experimentSearch;
   if (search) {
     const rows = [];
@@ -122,10 +137,13 @@ export function assistantAnswerMarkdown(answer, { t, sourceUrl = (source, sectio
       if (!source || !association.relationshipKinds?.length || association.relationshipKinds.some(kind => !['direct-records', 'context-records'].includes(kind))) return t('invalidAnswer');
       if (seen.has(source.entityId)) continue;
       seen.add(source.entityId);
-      rows.push(`| ${link(source, source.entityId)} | ${link(source, source.label)} | ${literal(association.relationshipKinds.map(kind => t('briefRelationship.' + kind)).join('、'))} | ${link(source, t('viewMeasurements'), 'records')} |`);
+      rows.push(answer.responseStyle === 'ids_names'
+        ? `| ${link(source, source.entityId)} | ${link(source, source.label)} |`
+        : `| ${link(source, source.entityId)} | ${link(source, source.label)} | ${literal(association.relationshipKinds.map(kind => t('briefRelationship.' + kind)).join('、'))} | ${link(source, t('viewMeasurements'), 'records')} |`);
     }
     const lines = [`## ${t('part')} ${literal(part.label)}（part ${literal(part.entityId)}）${t('associatedExperiments')}`];
-    if (rows.length) lines.push(`| ${['experimentNumber', 'experimentName', 'relationshipTitle', 'measurementData'].map(t).join(' | ')} |\n| --- | --- | --- | --- |\n${rows.join('\n')}`);
+    const columns = answer.responseStyle === 'ids_names' ? ['experimentNumber', 'experimentName'] : ['experimentNumber', 'experimentName', 'relationshipTitle', 'measurementData'];
+    if (rows.length) lines.push(`| ${columns.map(t).join(' | ')} |\n| ${columns.map(() => '---').join(' | ')} |\n${rows.join('\n')}`);
     else lines.push(t('noVerifiedExperiments'));
     lines.push(`## ${t('explanation')}`);
     if (answer.summary) lines.push(answer.summary);

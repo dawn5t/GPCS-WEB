@@ -38,6 +38,58 @@ const scope = { available: true, scopeKey: 'shared-v1', scopeLabel: 'Synthetic',
 const response = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
 const answer = request => ({ requestId: request.requestId, scopeKey: request.scopeKey, conversationId: 'conversation', status: 'answer', summary: 'Measured zero', facts: [{ value: 0 }], sources: [] });
 
+test('sending freezes locale and page before refresh, and retries keep the original request', async () => {
+  let locale = 'en-US', release, delay = false, offline = true;
+  const bodies = [];
+  const client = createResearchAssistant({ getLocale: () => locale, fetch: async (url, options) => {
+    if (url.startsWith('/assistant/capabilities')) {
+      if (delay) await new Promise(resolve => { release = resolve; });
+      return response(scope);
+    }
+    const body = JSON.parse(options.body); bodies.push(body);
+    if (offline) throw new TypeError('offline');
+    return response({ ...answer(body), answerLanguage: body.locale });
+  } });
+  await client.open(); delay = true;
+  const page = { type: 'part', id: '84' };
+  const sending = client.send('Which experiments?', page);
+  locale = 'zh-CN'; page.id = '99'; release(); await sending;
+  assert.equal(bodies[0].locale, 'en');
+  assert.deepEqual(bodies[0].pageObject, { type: 'part', id: '84' });
+  offline = false; delay = false; await client.retry();
+  assert.deepEqual(bodies[1], bodies[0]);
+  await client.send('你好');
+  assert.equal(bodies[2].locale, 'zh');
+  assert.equal(client.state.turns[0].answer.answerLanguage, 'en');
+});
+
+test('candidate and page continuations keep the answered language after the UI changes', async () => {
+  let locale = 'en';
+  const bodies = [];
+  const client = createResearchAssistant({ getLocale: () => locale, fetch: async (url, options) => {
+    if (url.startsWith('/assistant/capabilities')) return response(scope);
+    const body = JSON.parse(options.body); bodies.push(body);
+    return response({ ...answer(body), answerLanguage: 'en', experimentSearch: { coverage: { nextCursor: 'page-two' } } });
+  } });
+  await client.open(); await client.send('find yeast'); locale = 'zh';
+  await client.send('选择', null, { selection: { candidateId: 'choice' } });
+  await client.moreExperiments();
+  assert.equal(bodies[1].locale, 'en');
+  assert.equal(bodies[2].locale, 'en');
+  assert.equal(bodies[2].pageCursor, 'page-two');
+});
+
+test('display pagination never combines different saved languages or styles', async () => {
+  const { assistantDisplayTurns } = await import('../src/utils/researchAssistant.js');
+  const turn = { message: 'query', answer: { scopeKey: 'scope', conversationId: 'one', sources: [], notices: [],
+    answerLanguage: 'en', responseStyle: 'brief', experimentSearch: { queryId: 'one', items: [], coverage: {} } } };
+  for (const change of [{ answerLanguage: 'zh' }, { responseStyle: 'default' }]) {
+    const next = structuredClone(turn); Object.assign(next.answer, change);
+    assert.equal(assistantDisplayTurns([turn, next]).length, 2);
+  }
+  assert.equal(assistantDisplayTurns([turn, structuredClone(turn)]).length, 1);
+});
+
 test('a paging network retry keeps the opaque cursor and revocation removes every earlier page', async () => {
   const requests = [];
   let mode = 'first';
@@ -169,7 +221,7 @@ test('candidate followup carries only candidate ID and current page context', as
   }});
   await client.open(); await client.send('find');
   assert.equal(client.state.phase, 'choosing');
-  await client.send('A', { type: 'experiment', id: '9' }, { candidateId: 'choice', id: 'forged' });
+  await client.send('A', { type: 'experiment', id: '9' }, { selection: { candidateId: 'choice', id: 'forged' } });
   assert.deepEqual(bodies[1].selection, { candidateId: 'choice' });
   assert.equal(bodies[1].conversationId, 'conversation');
   assert.equal(client.state.turns[0].pageObject, null);

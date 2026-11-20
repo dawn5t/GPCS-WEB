@@ -5,6 +5,37 @@ import { assistantAnswerMarkdown } from '../src/utils/assistantMarkdown.js';
 const labels = { 'status.partial': '部分结果', measurement: '测量', experiment: '实验', record: '记录', sample: '样本', value: '数值', unit: '单位', unknown: '未知', missing: '未记录', missingUnit: '未记录单位', sources: '来源', globalEnvironment: '整体条件', recordEnvironment: '记录条件', incomplete: '尚未完整读取', 'coverage.direct': '直接关联', distribution: '分布', invalidAnswer: '回答来源无法核对，请重新查询。', partialAssociations: '实验列表可能不完整。', partialData: '数据可能不完整。' };
 const t = key => labels[key] || key;
 
+test('registered method replies use verified identities, preserve names and omit unrequested steps', () => {
+  const result = { status: 'answer', responseStyle: 'brief', answerLanguage: 'en', summary: 'Unrequested steps', notices: [],
+    experimentMethod: { experimentId: '28', methodId: '9', methodName: 'Method [原文]', registrationState: 'verified' },
+    sources: [{ sourceId: 'experiment:28', entityType: 'experiment', entityId: '28', label: 'Experiment' },
+      { sourceId: 'method:9', entityType: 'method', entityId: '9', label: 'Method [原文]' }] };
+  const text = assistantAnswerMarkdown(result, { t, sourceUrl: source => `/${source.entityType}/${source.entityId}?context=now` });
+  assert.ok(text.includes('(/experiment/28?context=now)'));
+  assert.ok(text.includes('[Method \\[原文\\]](/method/9?context=now)'));
+  assert.ok(!text.includes('Unrequested steps'));
+  result.sources.pop();
+  assert.equal(assistantAnswerMarkdown(result, { t }), t('invalidAnswer'));
+  result.experimentMethod.registrationState = 'unavailable';
+  assert.ok(!assistantAnswerMarkdown(result, { t }).includes('/method/9'));
+  result.experimentMethod.registrationState = 'unregistered'; result.experimentMethod.methodId = null;
+  assert.ok(assistantAnswerMarkdown(result, { t }).includes('unregisteredMethod'));
+});
+
+test('IDs and names preference keeps a two-column linked table and partial coverage', () => {
+  const result = { status: 'partial', answerLanguage: 'en', responseStyle: 'ids_names', summary: '',
+    partExperiments: { partId: '17', experiments: [{ experimentId: '28', relationshipKinds: ['direct-records'] }] },
+    sources: [{ sourceId: 'part:17', entityType: 'part', entityId: '17', label: 'Part A' },
+      { sourceId: 'experiment:28', entityType: 'experiment', entityId: '28', label: 'E | zero' }],
+    notices: [], coverage: { direct: { hasMore: true } } };
+  const text = assistantAnswerMarkdown(result, { t });
+  assert.ok(text.includes('| experimentNumber | experimentName |\n| --- | --- |'));
+  assert.ok(text.includes('[28](/experiment/28)'));
+  assert.ok(text.includes('[E \\| zero](/experiment/28)'));
+  assert.ok(text.includes(t('partialAssociations')));
+  assert.ok(!text.includes('measurementData'));
+});
+
 test('experiment discovery copies verified links and matching conditions without losing zero or unknown values', () => {
   const result = {
     status: 'partial', summary: '两个实验登记了同一方法。\n- [培养方法](/method/3)', notices: [],

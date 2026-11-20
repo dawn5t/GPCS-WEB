@@ -10,7 +10,7 @@ function requestId() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-export function createResearchAssistant({ fetch: request = globalThis.fetch, getContext = () => null, onChange = () => {} } = {}) {
+export function createResearchAssistant({ fetch: request = globalThis.fetch, getContext = () => null, getLocale = () => null, onChange = () => {} } = {}) {
   let state = { phase: 'closed', scope: null, conversationId: null, turns: [], error: null, retryable: false, resumable: true,
     conversations: [], historyLoading: false, historyDeleting: null, historyError: null, historyErrorOperation: null, historyHasMore: false, historyTotal: 0, hasEarlier: false, nextBefore: null };
   let generation = 0;
@@ -27,6 +27,8 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
   function invalidate() { ++identityGeneration; deleteController?.abort(); stopHistory(); clear(); publish({ conversations: [], historyTotal: 0, historyHasMore: false, historyError: null, historyErrorOperation: null, historyDeleting: null }); }
   async function http(path, body, { signal = controller?.signal, method = body ? 'POST' : 'GET' } = {}) {
     const context = getContext();
+    const locale = getLocale();
+    if (!body && locale) path += (path.includes('?') ? '&' : '?') + 'locale=' + (locale.toLowerCase().startsWith('en') ? 'en' : 'zh');
     const result = await request('/assistant/' + path, {
       method, credentials: 'same-origin', signal,
       headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(context ? { Authorization: 'Context ' + context } : {}) },
@@ -65,13 +67,17 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
       if (await refresh(token)) publish({ phase: pending ? 'failed' : 'ready', error: pending ? 'network_error' : null, retryable: !!pending });
     } catch (error) { failure(error, token); }
   }
-  async function send(message, pageObject = null, selection = null, retry = false, pageCursor = null) {
+  async function send(message, pageObject = null, { selection = null, retry = false, pageCursor = null, locale = getLocale() } = {}) {
     if (state.historyDeleting) return;
     if (['submitting', 'loading_scope', 'loading_history', 'closed'].includes(state.phase)) return;
     if (!state.resumable) { publish({ error: 'conversation_expired' }); return; }
     if (pending && !retry) return;
     if (!retry && (!message.trim() || [...message].length > 2000)) { publish({ error: 'invalid_request' }); return; }
     const oldPending = retry ? pending : null;
+    const original = (selection || pageCursor) ? state.turns.at(-1)?.answer : null;
+    const capturedLocale = original?.answerLanguage ?? (locale ? (locale.toLowerCase().startsWith('en') ? 'en' : 'zh') : null);
+    const capturedPage = pageObject ? { type: pageObject.type, id: String(pageObject.id) } : null;
+    const capturedSelection = selection ? { candidateId: selection.candidateId } : null;
     stopHistory();
     controller?.abort(); controller = new AbortController();
     const token = ++generation;
@@ -80,8 +86,8 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
       if (!await refresh(token)) return;
       const body = oldPending || {
         requestId: requestId(), scopeKey: state.scope.scopeKey, conversationId,
-        message, pageObject: pageObject ? { type: pageObject.type, id: String(pageObject.id) } : null,
-        selection: selection ? { candidateId: selection.candidateId } : null,
+        message, pageObject: capturedPage, selection: capturedSelection,
+        ...(capturedLocale ? { locale: capturedLocale } : {}),
         ...(pageCursor ? { pageCursor } : {}),
       };
       pending = body;
@@ -206,10 +212,10 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
       if (['search_changed', 'page_expired'].includes(state.error)) return;
       const turn = state.turns.at(-1);
       const cursor = turn?.answer.experimentSearch?.coverage.nextCursor;
-      if (cursor && conversationId && state.resumable) return send(turn.message, null, null, false, cursor);
+      if (cursor && conversationId && state.resumable) return send(turn.message, null, { pageCursor: cursor });
     },
     newConversation() { ++generation; controller?.abort(); stopHistory(); clear(); publish({ phase: state.scope?.available ? 'ready' : 'closed', error: null, historyError: null, historyErrorOperation: null }); },
-    retry: () => pending ? send('', null, null, true) : open(),
+    retry: () => pending ? send('', null, { retry: true }) : open(),
     close() { ++generation; controller?.abort(); stopHistory(); publish({ phase: 'closed' }); },
     reset() { ++generation; controller?.abort(); invalidate(); publish({ scope: null, error: null, phase: 'closed' }); },
   };
@@ -224,7 +230,9 @@ export function assistantDisplayTurns(turns) {
     const search = turn.answer.experimentSearch;
     const older = previous?.answer.experimentSearch;
     if (!search?.queryId || search.queryId !== older?.queryId ||
-        turn.answer.scopeKey !== previous.answer.scopeKey || turn.answer.conversationId !== previous.answer.conversationId) {
+        turn.answer.scopeKey !== previous.answer.scopeKey || turn.answer.conversationId !== previous.answer.conversationId ||
+        (turn.answer.answerLanguage ?? 'zh') !== (previous.answer.answerLanguage ?? 'zh') ||
+        (turn.answer.responseStyle ?? 'default') !== (previous.answer.responseStyle ?? 'default')) {
       display.push(turn);
       continue;
     }

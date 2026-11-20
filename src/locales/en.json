@@ -715,6 +715,7 @@
         "matchingConditions": "Matching conditions",
         "registeredMethod": "Registered method",
         "unregisteredMethod": "No registered method",
+        "registeredMethodUnavailable": "The registered method could not be verified. Open the experiment to check its current registration.",
         "conditionScope": { "experiment": "Overall", "record": "Record", "effective": "Effective", "context": "Context" },
         "experimentPlaceholder": "What were the overall conditions for this experiment?",
         "partOverviewTitle": "Part overview",
