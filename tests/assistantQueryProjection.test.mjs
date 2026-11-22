@@ -4,6 +4,15 @@ import { assistantAnswerMarkdown } from '../src/utils/assistantMarkdown.js';
 import { assistantDisplayTurns, createResearchAssistant } from '../src/utils/researchAssistant.js';
 const t = key => key === 'columnState.unread' ? 'Not yet read' : key;
 const source = id => ({ sourceId: `experiment:${id}`, entityType: 'experiment', entityId: id, label: `Experiment ${id}` });
+
+test('compound measurement projection links experiment identity with its verified values', () => {
+  const answer={status:'partial',sources:[source('7')],facts:[{experimentId:'7',recordId:'row',measureName:'signal',value:0.211199998855591,unit:'a.u.',relationshipKinds:['direct-records'],sourceIds:['experiment:7']}],display:{columns:['experimentId','name','relationshipKinds','measurementName','value','unit','source'],unavailableColumns:[],columnIssues:[]}};
+  const md=assistantAnswerMarkdown(answer,{t});
+  assert.match(md,/\[7\]\(/); assert.match(md,/\[Experiment 7\]\(/);
+  assert.ok(md.includes('0\\.211199998855591')); assert.ok(md.includes('a\\.u\\.'));
+  assert.match(md,/partialData/); assert.match(md,/experiment-records/);
+  assert.doesNotMatch(md,/columnState.unavailable/);
+});
 test('requested measurement columns preserve zero, empty unit and escaped record identity', () => {
   const answer = { status:'answer', summary:'Ignore generated summary', sources:[source('12')], facts:[{experimentId:'12',recordId:'A|B&C',measureName:'OD600',value:0,unit:'',sourceIds:['experiment:12']}], display:{columns:['recordId','measurementName','value','unit','source'],columnIssues:[],unavailableColumns:[]}};
   const md=assistantAnswerMarkdown(answer,{t});
@@ -38,4 +47,13 @@ test('Methods and field buttons send opaque cursors without generating another q
   await client.open();await client.send('Original question');await client.moreExperiments();
   assert.equal(requests[1].message,'Original question');assert.equal(requests[1].pageCursor,'opaque');
  }
+});
+
+
+test('read but unknown method source state is distinct from budget unread', () => {
+  const translate = key => ({'columnState.unknown':'Source state undetermined','columnState.unread':'Not yet read'}[key] || key);
+  const answer = {status:'answer',sources:[source('1')],partExperiments:{partId:'58',experiments:[{experimentId:'1',relationshipKinds:['direct-records'],methodId:null}]},display:{columns:['experimentId','methodId'],unavailableColumns:[],columnIssues:[{entityType:'experiment',entityId:'1',recordId:null,column:'methodId',state:'unknown'}]}};
+  const markdown = assistantAnswerMarkdown(answer,{t:translate});
+  assert.match(markdown,/Source state undetermined/);
+  assert.doesNotMatch(markdown,/Not yet read|unregisteredMethod/);
 });

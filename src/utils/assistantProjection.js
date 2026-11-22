@@ -8,7 +8,7 @@ export function queryProjection(answer, { t, literal, value, link, verifiedSourc
   if (!association && !search && !facts.length) return null;
   const items = association?.experiments ?? search?.items ?? facts;
   const measurements = !association && !search;
-  const supported = measurements ? ['recordId','measurementName','value','unit','source']
+  const supported = measurements ? ['experimentId','name','relationshipKinds','recordId','measurementName','value','unit','source']
     : ['experimentId','name','methodId','source', ...(association ? ['relationshipKinds'] : ['matchingRecords','matchingConditions'])];
   const labels = {experimentId:'experimentNumber',name:'experimentName',relationshipKinds:'relationshipTitle',methodId:'registeredMethod',source:'sources',recordId:'record',measurementName:'measurement'};
   const rows = [];

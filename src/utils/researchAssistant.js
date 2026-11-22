@@ -209,7 +209,7 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
   return {
     get state() { return state; }, open, send, loadConversations, loadConversation, deleteConversation,
     moreExperiments() {
-      if (['search_changed', 'page_expired'].includes(state.error)) return;
+      if (['search_changed', 'source_changed', 'page_expired'].includes(state.error)) return;
       const turn = state.turns.at(-1);
       const cursor = assistantNextCursor(turn?.answer);
       if (cursor && conversationId && state.resumable) return send(turn.message, null, { pageCursor: cursor });

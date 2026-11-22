@@ -111,16 +111,16 @@ test('a paging network retry keeps the opaque cursor and revocation removes ever
   assert.equal(client.state.scope, null);
 });
 
-test('a changed search keeps its previous answer but cannot continue a stale page token', async () => {
+for (const changedCode of ['search_changed', 'source_changed']) test(`${changedCode} keeps its previous answer but cannot continue a stale page token`, async () => {
   let count = 0;
   const client = createResearchAssistant({ fetch: async (url, options) => {
     if (url.endsWith('capabilities')) return response(scope);
     const body = JSON.parse(options.body); count++;
-    if (body.pageCursor) return response({ code: 'search_changed' }, 409);
+    if (body.pageCursor) return response({ code: changedCode }, 409);
     return response({ ...answer(body), experimentSearch: { queryId: body.requestId, items: [], coverage: { nextCursor: 'stale', hasMore: true } } });
   } });
   await client.open(); await client.send('original query'); await client.moreExperiments();
-  assert.equal(client.state.error, 'search_changed');
+  assert.equal(client.state.error, changedCode);
   assert.equal(client.state.turns.length, 1);
   await client.moreExperiments();
   assert.equal(count, 2);
