@@ -1,3 +1,4 @@
+import { queryProjection, appliedQueryText } from './assistantProjection.js';
 import { assistantDisplayValue } from './researchAssistant.js';
 import { safeContentUrl } from './safeRichText.js';
 
@@ -6,7 +7,7 @@ function literal(value) {
   return String(value).replace(/&/g, '&amp;').replace(/([\\`*_{}\[\]()#+.!|<>-])/g, '\\$1').replace(/\r?\n/g, '<br>');
 }
 
-export function assistantAnswerMarkdown(answer, { t, sourceUrl = (source, section) => `/${source.entityType}/${source.entityId}${section === 'records' ? '#experiment-records' : ''}` }) {
+function answerMarkdown(answer, { t, sourceUrl = (source, section) => `/${source.entityType}/${source.entityId}${section === 'records' ? '#experiment-records' : ''}` }) {
   const value = item => literal(item === null ? t('unknown') : assistantDisplayValue(item, t('missing')));
   const sources = answer.sources || [];
   const brief = answer.partExperiments;
@@ -38,6 +39,8 @@ export function assistantAnswerMarkdown(answer, { t, sourceUrl = (source, sectio
     const url = source ? safeContentUrl(sourceUrl(source), { allowRelative: true }).replace(/\(/g, '%28').replace(/\)/g, '%29') : '';
     return url ? `](${url})` : ']';
   });
+  const projection = queryProjection(answer, { t, literal, value, link, verifiedSource });
+  if (projection !== null) return projection;
   const registration = answer.experimentMethod;
   if (registration) {
     const experiment = verifiedSource('experiment', registration.experimentId);
@@ -50,6 +53,9 @@ export function assistantAnswerMarkdown(answer, { t, sourceUrl = (source, sectio
     } else if (registration.registrationState === 'unregistered') lines.push(t('unregisteredMethod'));
     else if (registration.registrationState === 'unavailable') lines.push(t('registeredMethodUnavailable'));
     else return t('invalidAnswer');
+    const fieldIssue = answer.display?.columnIssues?.find(issue => issue.entityType === 'experiment'
+      && issue.entityId === registration.experimentId && issue.recordId == null && issue.column === 'methodId');
+    if (fieldIssue) lines.push(`${t('registeredMethodValue')}: ${literal(t('columnState.' + fieldIssue.state))}`);
     for (const hint of hints) lines.push(`> ${literal(hint)}`);
     return lines.join('\n\n');
   }
@@ -128,6 +134,7 @@ export function assistantAnswerMarkdown(answer, { t, sourceUrl = (source, sectio
   }
 
   if (brief) {
+    if (brief.coverage?.complete === false) addHint(t('partialAssociations'));
     const part = verifiedSource('part', brief.partId);
     if (!part || !Array.isArray(brief.experiments)) return t('invalidAnswer');
     const rows = [];
@@ -195,4 +202,10 @@ export async function copyAssistantMarkdown(text, { clipboard = globalThis.navig
     active?.focus({ preventScroll: true });
     if (selection) active.setSelectionRange(...selection);
   }
+}
+
+export function assistantAnswerMarkdown(answer, options) {
+  const body = answerMarkdown(answer, options);
+  const filters = appliedQueryText(answer.appliedQuery, { t: options.t, literal });
+  return filters ? filters + '\n\n' + body : body;
 }

@@ -211,7 +211,7 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
     moreExperiments() {
       if (['search_changed', 'page_expired'].includes(state.error)) return;
       const turn = state.turns.at(-1);
-      const cursor = turn?.answer.experimentSearch?.coverage.nextCursor;
+      const cursor = assistantNextCursor(turn?.answer);
       if (cursor && conversationId && state.resumable) return send(turn.message, null, { pageCursor: cursor });
     },
     newConversation() { ++generation; controller?.abort(); stopHistory(); clear(); publish({ phase: state.scope?.available ? 'ready' : 'closed', error: null, historyError: null, historyErrorOperation: null }); },
@@ -227,9 +227,33 @@ export function assistantDisplayTurns(turns) {
   const display = [];
   for (const turn of turns) {
     const previous = display.at(-1);
+    const association = turn.answer.partExperiments;
+    const oldAssociation = previous?.answer.partExperiments;
+    const samePresentation = previous && JSON.stringify(turn.answer.display?.columns ?? []) === JSON.stringify(previous.answer.display?.columns ?? []) &&
+      (turn.answer.display?.format ?? 'default') === (previous.answer.display?.format ?? 'default') &&
+      JSON.stringify(turn.answer.appliedQuery ?? null) === JSON.stringify(previous.answer.appliedQuery ?? null);
+    if (association?.queryId && association.queryId === oldAssociation?.queryId && association.partId === oldAssociation.partId &&
+        samePresentation && turn.answer.scopeKey === previous.answer.scopeKey && turn.answer.conversationId === previous.answer.conversationId &&
+        (turn.answer.answerLanguage ?? 'zh') === (previous.answer.answerLanguage ?? 'zh') &&
+        (turn.answer.responseStyle ?? 'default') === (previous.answer.responseStyle ?? 'default')) {
+      const items = new Map(oldAssociation.experiments.map(item => [item.experimentId, item]));
+      for (const item of association.experiments) {
+        const old = items.get(item.experimentId);
+        items.set(item.experimentId, { ...item, relationshipKinds: [...new Set([...(old?.relationshipKinds || []), ...item.relationshipKinds])] });
+      }
+      const sources = new Map([...previous.answer.sources, ...turn.answer.sources].map(source => [source.sourceId, source]));
+      const notices = new Map([...previous.answer.notices, ...turn.answer.notices].map(notice => [notice.code, notice]));
+      if (association.coverage?.complete) notices.delete('partial_coverage');
+      display[display.length - 1] = { ...turn, pageObject: previous.pageObject, answer: { ...turn.answer,
+        display: mergeColumnIssues(previous.answer.display, turn.answer.display, association.experiments),
+        sources: [...sources.values()], notices: [...notices.values()],
+        partExperiments: { ...association, experiments: [...items.values()], coverage: { ...association.coverage, verified: items.size } },
+      } };
+      continue;
+    }
     const search = turn.answer.experimentSearch;
     const older = previous?.answer.experimentSearch;
-    if (!search?.queryId || search.queryId !== older?.queryId ||
+    if (!samePresentation || !search?.queryId || search.queryId !== older?.queryId ||
         turn.answer.scopeKey !== previous.answer.scopeKey || turn.answer.conversationId !== previous.answer.conversationId ||
         (turn.answer.answerLanguage ?? 'zh') !== (previous.answer.answerLanguage ?? 'zh') ||
         (turn.answer.responseStyle ?? 'default') !== (previous.answer.responseStyle ?? 'default')) {
@@ -254,7 +278,7 @@ export function assistantDisplayTurns(turns) {
       if (methodsCoverage.complete) notices.delete('method_unavailable');
     }
     display[display.length - 1] = { ...turn, pageObject: previous.pageObject, answer: {
-      ...turn.answer, status: methodsCoverage?.complete === false ? 'partial' : turn.answer.status,
+      ...turn.answer, display: mergeColumnIssues(previous.answer.display, turn.answer.display, search.items), status: methodsCoverage?.complete === false ? 'partial' : turn.answer.status,
       sources: [...sources.values()], notices: [...notices.values()], experimentSearch: {
         ...search, methodsCoverage, items: [...items.values()], coverage: { ...search.coverage, verified: items.size },
       },
@@ -282,4 +306,16 @@ export function assistantEnvironmentText(environment, { missing, unknown, distri
     const spread = condition.distribution == null ? '' : ` (${distribution}: ${assistantDisplayValue(condition.distribution, missing)})`;
     return `${condition.name || missing}: ${value}${unit}${spread}`;
   }).join('\n');
+}
+
+export function assistantNextCursor(answer) {
+  return answer?.partExperiments?.coverage?.nextCursor ?? answer?.experimentSearch?.coverage?.nextCursor ?? answer?.visibleFields?.nextCursor ?? answer?.methodSearch?.nextCursor ?? null;
+}
+
+function mergeColumnIssues(previous, current, items) {
+  if (!current) return current;
+  const updated = new Set(items.map(item => String(item.experimentId)));
+  const issues = new Map((previous?.columnIssues || []).filter(issue => !updated.has(issue.entityId)).map(issue => [JSON.stringify([issue.entityType,issue.entityId,issue.recordId,issue.column]), issue]));
+  for (const issue of current.columnIssues || []) issues.set(JSON.stringify([issue.entityType,issue.entityId,issue.recordId,issue.column]),issue);
+  return { ...current, columnIssues: [...issues.values()] };
 }

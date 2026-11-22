@@ -10,16 +10,3 @@ export function assistantFieldActions(answer) {
   return { calibrations, originals: verified && Array.isArray(original.value)
     ? { partId: Number(fields.entityId), files: original.value } : null };
 }
-
-export function assistantFieldFollowup(turn) {
-  const fields = turn.answer.visibleFields;
-  const methods = turn.answer.methodSearch;
-  const kind = fields && fields.page < fields.pageCount ? '段' : methods?.hasMore ? '页' : null;
-  if (!kind) return null;
-  const page = kind === '段' ? fields.page : methods.page;
-  if (!Number.isSafeInteger(page) || page < 1) return null;
-  const englishKind = kind === '段' ? 'segment' : 'page';
-  const previous = new RegExp(`(?:[，,]\\s*)?(?:第\\s*[1-9]\\d*\\s*${kind}|\\b${englishKind}\\s+[1-9]\\d*)\\s*[?？。.!！]*$`, 'i');
-  const suffix = turn.answer.answerLanguage === 'en' ? `, ${englishKind} ${page + 1}` : `，第${page + 1}${kind}`;
-  return turn.message.replace(previous, '').replace(/[?？。.!！]+$/, '') + suffix;
-}

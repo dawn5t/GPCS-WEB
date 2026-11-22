@@ -2,14 +2,13 @@
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { createResearchAssistant, assistantSourceRoute, assistantDisplayTurns } from '../utils/researchAssistant.js'
+import { createResearchAssistant, assistantSourceRoute, assistantDisplayTurns, assistantNextCursor } from '../utils/researchAssistant.js'
 import '../assets/ResearchAssistant.css'
 import { renderSafeNote } from '../utils/safeRichText.js'
 import { assistantAnswerMarkdown, copyAssistantMarkdown } from '../utils/assistantMarkdown.js'
 import { initialAssistantWindow, fitAssistantWindow, moveAssistantWindow, resizeAssistantWindow } from '../utils/assistantWindow.js'
 import AssistantCopyButton from './AssistantCopyButton.vue'
 import AssistantFieldActions from './AssistantFieldActions.vue'
-import { assistantFieldFollowup } from '../utils/assistantFields.js'
 
 const props = defineProps({ open: Boolean })
 const emit = defineEmits(['close'])
@@ -53,7 +52,7 @@ const messages = computed(() => assistantDisplayTurns(state.value.turns).map(tur
     if (target && source.entityType === 'experiment' && section === 'records') target.hash = '#experiment-records'
     return target ? new URL(router.resolve(target).href, window.location.origin).href : ''
   } })
-  return { ...turn, followup: assistantFieldFollowup(turn), markdown, questionHtml: renderSafeNote(turn.message, { allowImages: false }), answerHtml: renderSafeNote(markdown, { allowImages: false }) }
+  return { ...turn, markdown, questionHtml: renderSafeNote(turn.message, { allowImages: false }), answerHtml: renderSafeNote(markdown, { allowImages: false }) }
 }))
 
 function resetWindow() { geometry.value = initialAssistantWindow(viewport()) }
@@ -235,8 +234,7 @@ onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTim
         <div class="research-assistant__message-header"><strong>{{ $t('assistant.answer') }}</strong><AssistantCopyButton data-assistant-action="copy-answer" :label="$t('assistant.copyReply')" :copied="copied === turn.answer.requestId" @copy="copy(turn.markdown, turn.answer.requestId)" /></div>
         <div class="research-assistant__markdown" @click="followMarkdownLink" v-html="turn.answerHtml"></div>
         <AssistantFieldActions :answer="turn.answer" :context-key="context?.getContext() || ''" />
-        <button v-if="index === messages.length - 1 && state.resumable && turn.followup" class="gpcs-button" type="button" data-assistant-action="more-fields" :disabled="busy || state.retryable" @click="client.send(turn.followup, turn.pageObject, { locale: turn.answer.answerLanguage ?? 'zh' })">{{ $t(turn.answer.visibleFields ? 'assistant.nextSegment' : 'assistant.nextMethodPage') }}</button>
-        <button v-if="index === messages.length - 1 && state.resumable && turn.answer.experimentSearch?.coverage.nextCursor && !['search_changed', 'page_expired'].includes(state.error)" class="gpcs-button" type="button" data-assistant-action="more-experiments" :disabled="busy || state.retryable" @click="client.moreExperiments()">{{ $t('assistant.moreExperiments') }}</button>
+        <button v-if="index === messages.length - 1 && state.resumable && assistantNextCursor(turn.answer) && !['search_changed', 'page_expired'].includes(state.error)" class="gpcs-button" type="button" data-assistant-action="more-experiments" :disabled="busy || state.retryable" @click="client.moreExperiments()">{{ $t('assistant.continueQuery') }}</button>
         <button v-if="index === messages.length - 1 && ['search_changed', 'page_expired'].includes(state.error)" class="gpcs-button" type="button" :disabled="busy" @click="newConversation(turn.message)">{{ $t('assistant.restartSearch') }}</button>
         <button v-if="state.resumable === false" class="gpcs-button gpcs-button--quiet" type="button" data-assistant-action="ask-again" @click="newConversation(turn.message)">{{ $t('assistant.askAgain') }}</button>
         <div v-if="index === messages.length - 1" class="research-assistant__candidates">

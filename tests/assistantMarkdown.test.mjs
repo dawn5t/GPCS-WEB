@@ -22,6 +22,34 @@ test('registered method replies use verified identities, preserve names and omit
   assert.ok(assistantAnswerMarkdown(result, { t }).includes('unregisteredMethod'));
 });
 
+test('method registration distinguishes missing, null and empty source fields without inventing a method link', () => {
+  const states = { missing: 'Field missing', null: 'Unknown null', empty: 'Empty string' };
+  const translate = key => states[key.replace('columnState.', '')] || t(key);
+  for (const state of ['missing', 'null', 'empty']) {
+    const answer = { status: 'answer', experimentMethod: { experimentId: '79', methodId: null, methodName: null, registrationState: 'unregistered' },
+      display: { columns: ['methodId'], columnIssues: [{ entityType: 'experiment', entityId: '79', recordId: null, column: 'methodId', state }] },
+      sources: [{ sourceId: 'experiment:79', entityType: 'experiment', entityId: '79', label: 'Experiment 79' }] };
+    const markdown = assistantAnswerMarkdown(answer, { t: translate });
+    assert.ok(markdown.includes(states[state]), state);
+    assert.ok(markdown.includes('unregisteredMethod'));
+    assert.ok(markdown.includes('/experiment/79'));
+    assert.ok(!markdown.includes('/method/'));
+    answer.display.columnIssues[0].entityId = '113';
+    assert.ok(!assistantAnswerMarkdown(answer, { t: translate }).includes(states[state]), 'Another experiment cannot supply this field state');
+  }
+});
+
+test('legacy method zero remains unregistered while its explicit source-value notice is copied', () => {
+  const answer = { experimentMethod: { experimentId: '79', methodId: null, methodName: null, registrationState: 'unregistered' },
+    sources: [{ sourceId: 'experiment:79', entityType: 'experiment', entityId: '79', label: 'Experiment 79' }],
+    notices: [{ code: 'method_zero_sentinel', text: 'The original method ID is 0; GPCS uses 0 for no registered method.' }] };
+  const markdown = assistantAnswerMarkdown(answer, { t });
+  assert.ok(markdown.includes('unregisteredMethod'));
+  assert.ok(markdown.includes('The original method ID is 0'));
+  assert.ok(markdown.includes('/experiment/79'));
+  assert.ok(!markdown.includes('/method/0'));
+});
+
 test('IDs and names preference keeps a two-column linked table and partial coverage', () => {
   const result = { status: 'partial', answerLanguage: 'en', responseStyle: 'ids_names', summary: '',
     partExperiments: { partId: '17', experiments: [{ experimentId: '28', relationshipKinds: ['direct-records'] }] },
