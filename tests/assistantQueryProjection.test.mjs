@@ -1,9 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { assistantAnswerMarkdown } from '../src/utils/assistantMarkdown.js';
 import { assistantDisplayTurns, createResearchAssistant } from '../src/utils/researchAssistant.js';
 const t = key => key === 'columnState.unread' ? 'Not yet read' : key;
 const source = id => ({ sourceId: `experiment:${id}`, entityType: 'experiment', entityId: id, label: `Experiment ${id}` });
+
+test('association Markdown explains an empty direct-only experiment search', () => {
+  const zh = JSON.parse(readFileSync(new URL('../src/locales/zh.json', import.meta.url), 'utf8')).assistant;
+  const translate = key => key.split('.').reduce((current, part) => current?.[part], zh) ?? key;
+  const markdown = assistantAnswerMarkdown({
+    status: 'empty', sources: [], display: { columns: ['experimentId', 'source'] },
+    partExperiments: { partId: '3', experiments: [], coverage: { complete: true, total: 0 } },
+    appliedQuery: { resultKind: 'experiments', relationshipKinds: ['direct-records'] },
+  }, { t: translate });
+  assert.match(markdown, /实验关联范围：\s*直接关联/);
+  assert.match(markdown, /0 \/ 0/);
+  assert.doesNotMatch(markdown, /经遗传背景关联/);
+});
+
+test('background records and background-only experiments have distinct captions', () => {
+  const en = JSON.parse(readFileSync(new URL('../src/locales/en.json', import.meta.url), 'utf8')).assistant;
+  const translate = key => key.split('.').reduce((current, part) => current?.[part], en) ?? key;
+  const answer = { status: 'empty', sources: [], appliedQuery: { relationshipKinds: ['context-records'] } };
+  const experiments = assistantAnswerMarkdown({ ...answer,
+    appliedQuery: { ...answer.appliedQuery, resultKind: 'experiments' } }, { t: translate });
+  const records = assistantAnswerMarkdown({ ...answer,
+    appliedQuery: { ...answer.appliedQuery, resultKind: 'records' } }, { t: translate });
+  assert.match(experiments, /Experiment relationship scope: Through genetic context only/);
+  assert.match(records, /Record relationship scope: Through genetic context\n/);
+});
 
 test('compound measurement projection links experiment identity with its verified values', () => {
   const answer={status:'partial',sources:[source('7')],facts:[{experimentId:'7',recordId:'row',measureName:'signal',value:0.211199998855591,unit:'a.u.',relationshipKinds:['direct-records'],sourceIds:['experiment:7']}],display:{columns:['experimentId','name','relationshipKinds','measurementName','value','unit','source'],unavailableColumns:[],columnIssues:[]}};

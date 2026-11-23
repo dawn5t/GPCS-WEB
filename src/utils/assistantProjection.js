@@ -50,6 +50,19 @@ export function appliedQueryText(query, { t, literal }) {
   if (!query) return '';
   const conditions = (query.hosts || []).map(host => `${t('host')}: ${literal(host.value)} (${t('queryMatch.'+host.match)})`);
   for (const c of query.conditions || []) conditions.push(`${literal(c.field)} ${t('queryOperator.'+c.op)} ${literal(c.value)}${c.unit ? ' '+literal(c.unit) : ''} (${t('conditionScope.'+c.scope)})`);
-  if (!conditions.length) return '';
-  return `${t('appliedFilters')}: ${conditions.join('; ')}${query.sameRecord ? '. '+t('sameRecordRequired') : ''}`;
+  const sections = [];
+  if (conditions.length) {
+    sections.push(`${t('appliedFilters')}: ${conditions.join('; ')}${query.sameRecord ? '. '+t('sameRecordRequired') : ''}`);
+  }
+  const relations = query.relationshipKinds || [];
+  if (relations.length) {
+    const records = query.resultKind === 'records';
+    const label = records ? 'recordRelationshipScope' : 'experimentRelationshipScope';
+    const backgroundOnly = !records && relations.length === 1 && relations[0] === 'context-records';
+    const names = backgroundOnly
+      ? t('backgroundOnlyRelationship')
+      : relations.map(kind => t('briefRelationship.' + kind)).join(', ');
+    sections.push(`${t(label)} ${literal(names)}`);
+  }
+  return sections.join('\n\n');
 }
