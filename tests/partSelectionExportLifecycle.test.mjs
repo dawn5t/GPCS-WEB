@@ -19,15 +19,16 @@ function deferred() {
     return {promise, resolve, reject};
 }
 
-function harness({load, resolveRoots, archive} = {}) {
-    const calls = {cancel: 0, roots: [], archives: [], created: [], revoked: []};
-    const result = {snapshot: {}, index: {}, manifest: {status: 'COMPLETE'}};
+function harness({load, validate, resolveRoots, archive} = {}) {
+    const calls = {roots: [], targeted: [], checks: [], archives: [], created: [], revoked: []};
+    const result = {snapshot: {}, dataVersion: {indexVersion: 'ready'}, manifest: {status: 'COMPLETE'}};
     const dependencies = {
         selectionExportLifecycle,
         axios: {},
         buildManifest: () => ({}),
         buildPartExportSelection: options => ({snapshot: options, scope: {}, counts: {parts: 1}}),
-        diffPartExportCounts: () => ({}),
+        markRaw: value => value,
+        catalogDataContext: {value: null},
         resolvePartSelectionRoots: options => {
             calls.roots.push(options);
             return resolveRoots ? resolveRoots(options) : Promise.resolve({parts: [{ID: 1}], failures: []});
@@ -36,10 +37,13 @@ function harness({load, resolveRoots, archive} = {}) {
             calls.archives.push(options);
             return archive(snapshot, options);
         },
-        gpcsRelationshipSession: {
-            getState: () => ({result, progress: {total: 0, completed: 0}}),
-            load: () => load ? load() : Promise.resolve(result),
-            cancel: () => { calls.cancel++; },
+        prepareTargetedPartExport: options => {
+            calls.targeted.push(options);
+            return load ? load(options) : Promise.resolve(result);
+        },
+        validateTargetedPartExport: options => {
+            calls.checks.push(options);
+            return validate ? validate(options) : Promise.resolve();
         },
         URL: {
             createObjectURL: data => { calls.created.push(data); return `blob:${calls.created.length}`; },
@@ -55,14 +59,14 @@ function harness({load, resolveRoots, archive} = {}) {
     return {vm, component, calls};
 }
 
-test('closing during a cached scan stops before resolving roots', async () => {
+test('closing during a targeted preview cancels the request and discards the result', async () => {
     const {vm, calls} = harness();
     const prepare = vm.preparePreview();
-    assert.equal(vm.state, 'scanning');
+    assert.equal(vm.state, 'preparing');
     vm.cancelPreparation();
     assert.equal(vm.state, 'idle');
     await prepare;
-    assert.equal(calls.cancel, 1);
+    assert.equal(calls.targeted[0].signal.aborted, true);
     assert.equal(calls.roots.length, 0);
     assert.equal(vm.hasPreview, false);
 });
@@ -81,11 +85,11 @@ test('cancelled roots cannot replace a newer preview or clear its controller', a
     await oldPrepare;
     assert.equal(vm.state, 'resolving');
     assert.equal(vm.rootController, currentController);
-    assert.equal(vm.rootOnlySelection, null);
+    assert.equal(vm.activeSelection, null);
     second.resolve({parts: [{ID: 1}], failures: []});
     await newPrepare;
     assert.equal(vm.state, 'preview');
-    assert.equal(vm.rootOnlySelection.snapshot.rootParts[0].ID, 1);
+    assert.equal(vm.activeSelection.snapshot.rootParts[0].ID, 1);
 });
 
 test('late preparation failures cannot overwrite a replacement operation', async () => {
@@ -96,7 +100,7 @@ test('late preparation failures cannot overwrite a replacement operation', async
     const newPrepare = vm.preparePreview();
     first.reject(new Error('stale failure'));
     await oldPrepare;
-    assert.equal(vm.state, 'scanning');
+    assert.equal(vm.state, 'preparing');
     assert.equal(vm.errorMessage, '');
     vm.cancelPreparation();
     second.resolve({snapshot: {}, index: {}});
@@ -166,5 +170,30 @@ test('a replacement archive ignores the old progress and rejection', async () =>
     await newArchive;
     assert.equal(vm.downloadFileName, 'new.zip');
     component.beforeUnmount.call(vm);
+    assert.deepEqual(calls.revoked, ['blob:1']);
+});
+
+test('same-component warm preview validates the existing result and download rejects a changed version', async () => {
+    let versionChanged = false;
+    const {vm, calls} = harness({
+        validate: () => versionChanged
+            ? Promise.reject(Object.assign(new Error('stale'), {code: 'selection_source_changed'}))
+            : Promise.resolve(),
+        archive: async () => ({data: 'zip', fileName: 'prepared.zip'}),
+    });
+    await vm.preparePreview();
+    const preview = vm.activeSelection;
+    vm.resetPreview();
+    await vm.preparePreview();
+    assert.equal(vm.activeSelection, preview);
+    assert.equal(calls.targeted.length, 1);
+    await vm.generateArchive();
+    assert.equal(vm.downloadFileName, 'prepared.zip');
+    versionChanged = true;
+    await vm.downloadArchive();
+    assert.equal(calls.checks.length, 3);
+    assert.equal(vm.activeSelection, null);
+    assert.equal(vm.state, 'failed');
+    assert.equal(vm.downloadUrl, '');
     assert.deepEqual(calls.revoked, ['blob:1']);
 });

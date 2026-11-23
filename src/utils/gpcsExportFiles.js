@@ -250,8 +250,9 @@ export function buildManifest(snapshot, {
 export function buildExportFiles(snapshot, {
   scope = null,
   relationshipCoverage = null,
+  preparedManifest = null,
 } = {}) {
-  const manifest = buildManifest(snapshot, { scope, relationshipCoverage });
+  const manifest = preparedManifest ?? buildManifest(snapshot, { scope, relationshipCoverage });
   const experimentRows = snapshot.experiments.map(experiment => ({
     ID: experiment.ID,
     name: experiment.name,
@@ -323,6 +324,7 @@ export function buildExportFiles(snapshot, {
 export async function createExportArchive(snapshot, {
   scope = null,
   relationshipCoverage = null,
+  preparedManifest = null,
   outputType = 'blob',
   timestamp = formatTimestamp(),
   onProgress = () => {},
@@ -330,6 +332,7 @@ export async function createExportArchive(snapshot, {
   const { files, manifest } = buildExportFiles(snapshot, {
     scope,
     relationshipCoverage,
+    preparedManifest,
   });
   const { default: JSZip } = await import('jszip');
   const zip = new JSZip();

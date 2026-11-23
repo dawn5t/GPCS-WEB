@@ -15,7 +15,8 @@ export function selectionExportLifecycle(createArchive, urls = URL) {
       try {
         const result = await createArchive(selection.snapshot, {
           scope: selection.scope,
-          relationshipCoverage: this.includeRelatedData ? this.sessionState?.result?.manifest ?? null : null,
+          relationshipCoverage: selection.relationshipCoverage ?? null,
+          preparedManifest: selection.manifest ?? null,
           onProgress: percent => { if (generation === this.operationGeneration) this.packagingPercent = Math.round(percent); },
         });
         if (generation !== this.operationGeneration) return;
