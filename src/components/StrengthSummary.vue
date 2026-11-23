@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import StatusNote from './StatusNote.vue'
+import { sampleConditionFields } from '../utils/partSampleSelection.js'
 
 const props = defineProps({
   state: { type: String, default: 'missing' },
@@ -9,8 +10,9 @@ const props = defineProps({
   isStandard: { type: Boolean, default: false },
   reason: { type: String, default: '' },
   canRestoreDefault: { type: Boolean, default: false },
+  sampleSelection: { type: Object, default: null },
 })
-defineEmits(['select', 'export-current', 'restore-default'])
+defineEmits(['select', 'export-current', 'restore-default', 'sample-details'])
 const { locale } = useI18n()
 const copy = computed(() => String(locale.value).toLowerCase().startsWith('zh') ? {
   title: '当前测量强度', select: '选择测量条件', change: '更换测量条件', export: '导出当前测量',
@@ -52,11 +54,55 @@ function provenanceText(value) {
 }
 const provenance = computed(() => props.measurement?.provenance)
 const hasProvenance = computed(() => provenance.value !== null && provenance.value !== undefined && provenance.value !== '')
+const group = computed(() => props.sampleSelection?.group)
+const sampleResult = computed(() => props.sampleSelection?.result)
+const conditions = computed(() => sampleConditionFields(group.value))
 </script>
 
 <template>
-  <section class="strength-summary" :aria-label="copy.title">
-    <template v-if="selected">
+  <section class="strength-summary" :aria-label="group ? $t('sampleStatistics.title') : copy.title">
+    <template v-if="group">
+      <template v-if="group.status === 'ready'">
+        <p class="strength-summary__caption">{{ $t('sampleStatistics.mean') }}</p>
+        <p class="strength-summary__value">
+          <strong>{{ group.mean.toFixed(3) }}</strong> <span>{{ group.sourceUnit || group.measurementName }}</span> <span class="strength-summary__context strength-summary__sample-count">n = {{ group.n }}</span>
+        </p>
+      </template>
+      <StatusNote v-else :kind="group.status === 'incomplete' ? 'partial' : 'empty'"
+        :title="$t(`sampleStatistics.states.${group.status}`)" />
+      <dl class="strength-summary__details" :aria-label="$t('sampleStatistics.conditions')">
+        <div v-if="group.medium">
+          <dt>{{ $t('sampleStatistics.medium') }}</dt>
+          <dd>{{ group.medium === 'SD-All' ? $t('sampleStatistics.sdAll') : group.medium }}</dd>
+        </div>
+        <div v-if="group.cultureHours != null">
+          <dt>{{ $t('sampleStatistics.duration') }}</dt>
+          <dd>{{ $t('sampleStatistics.afterTransfer', { hours: group.cultureHours }) }}</dd>
+        </div>
+        <div v-if="group.condition && !group.medium && group.cultureHours == null">
+          <dt>{{ $t('sampleStatistics.condition') }}</dt><dd>{{ group.condition }}</dd>
+        </div>
+        <div v-for="(field, index) in conditions" :key="index">
+          <dt>{{ label(field.name) }}</dt>
+          <dd>{{ display(field.value) }}<template v-if="field.unit">{{ ` ${field.unit}` }}</template></dd>
+        </div>
+        <div v-if="group.host">
+          <dt>{{ $t('sampleStatistics.host') }}</dt>
+          <dd>{{ locale === 'zh' && group.host === 'Saccharomyces cerevisiae' ? '酿酒酵母' : group.host }}</dd>
+        </div>
+        <div>
+          <dt>{{ $t('sampleStatistics.experiment') }}</dt>
+          <dd><RouterLink :to="{ name: 'experiment', params: { ID: sampleResult.experimentID } }">{{ sampleResult.experimentID }}</RouterLink></dd>
+        </div>
+        <div v-if="group.contextID">
+          <dt>{{ $t('sampleStatistics.context') }}</dt>
+          <dd><RouterLink :to="{ name: 'context', params: { ID: group.contextID } }">
+            {{ group.contextName ? `${group.contextName} (${group.contextID})` : group.contextID }}
+          </RouterLink></dd>
+        </div>
+      </dl>
+    </template>
+    <template v-else-if="selected">
       <p class="strength-summary__caption">{{ copy.title }}</p>
       <p class="strength-summary__value"><strong>{{ measurement.value }}</strong> <span>{{ display(measurement.unit) }}</span></p>
       <p class="strength-summary__context">{{ isStandard ? copy.standard : ['display-default', 'first-valid-default'].includes(reason) ? copy.displayDefault : copy.selected }}</p>
@@ -76,9 +122,14 @@ const hasProvenance = computed(() => provenance.value !== null && provenance.val
       {{ noData ? copy.emptyDetail : defaultProblem ? copy.defaultHelp : copy.choose }}
     </StatusNote>
     <div class="strength-summary__actions">
-      <button v-if="!noData" type="button" class="gpcs-button" @click="$emit('select')">{{ selected ? copy.change : copy.select }}</button>
+      <button type="button" class="gpcs-button" @click="$emit('select')">
+        {{ selected || group ? copy.change : noData ? $t('sampleStatistics.select') : copy.select }}
+      </button>
       <button v-if="canRestoreDefault" type="button" class="gpcs-button gpcs-button--quiet" @click="$emit('restore-default')">{{ copy.restoreDefault }}</button>
-      <button v-if="selected" type="button" class="gpcs-button gpcs-button--quiet" @click="$emit('export-current')">{{ copy.export }}</button>
+      <button v-if="group" type="button" class="gpcs-button gpcs-button--quiet" aria-controls="part-sample-details" @click="$emit('sample-details')">
+        {{ $t('sampleStatistics.viewDetails') }}
+      </button>
+      <button v-else-if="selected" type="button" class="gpcs-button gpcs-button--quiet" @click="$emit('export-current')">{{ copy.export }}</button>
     </div>
   </section>
 </template>
@@ -89,6 +140,7 @@ const hasProvenance = computed(() => provenance.value !== null && provenance.val
 .strength-summary__value { margin: var(--space-2) 0; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
 .strength-summary__value strong { font-size: 2rem; font-weight: 600; }
 .strength-summary__value span { margin-left: var(--space-2); }
+.strength-summary__sample-count { white-space: nowrap; }
 .strength-summary__details { display: grid; gap: var(--space-3) var(--space-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); margin: var(--space-5) 0; }
 .strength-summary__details div { min-width: 0; }
 .strength-summary__details dt { color: var(--color-text-secondary); font-size: 0.8125rem; }

@@ -3,6 +3,7 @@ import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseDrawer from './BaseDrawer.vue'
 import StatusNote from './StatusNote.vue'
+import { sampleConditionFields } from '../utils/partSampleSelection.js'
 import { selectStrength } from '../utils/partStrength.js'
 
 const props = defineProps({
@@ -10,9 +11,14 @@ const props = defineProps({
   measurements: { type: Array, default: () => [] },
   selection: { type: Object, default: null },
   profile: { type: Object, default: null },
+  sampleDraft: { type: Object, default: null },
+  sampleApplied: { type: Boolean, default: false },
 })
-const emit = defineEmits(['apply', 'cancel'])
-const { locale } = useI18n()
+const emit = defineEmits([
+  'apply', 'cancel', 'sample-open', 'sample-close', 'sample-experiment', 'sample-group', 'sample-more',
+  'sample-apply', 'sample-retry',
+])
+const { locale, t, te } = useI18n()
 const copy = computed(() => String(locale.value).toLowerCase().startsWith('zh') ? {
   title: '选择测量条件', intro: '先选择宿主，再选择一条完整的测量记录。不同单位、参考元件或来源的记录分别保留。',
   host: '宿主菌株', chooseHost: '请选择宿主', unknownHost: '未提供宿主', records: '条件、方法与来源', source: '来源',
@@ -27,6 +33,7 @@ const copy = computed(() => String(locale.value).toLowerCase().startsWith('zh') 
   empty: 'No measurement records', choose: 'Choose a host to view available measurements.', apply: 'Apply selection', cancel: 'Cancel', duplicate: 'Duplicate record identities prevent a unique selection.',
 })
 const formId = `measurement-selector-${useId()}`
+const source = ref('registered')
 const draftHost = ref(null)
 const draftID = ref(null)
 const hostKey = (measurement) => JSON.stringify(measurement.strain ?? null)
@@ -43,11 +50,24 @@ function restoreApplied() {
   draftID.value = applied.measurement?.id ?? null
   draftHost.value = applied.measurement ? hostKey(applied.measurement) : null
 }
-watch(() => props.open, (open) => { if (open) restoreApplied() }, { immediate: true })
+function changeSource() {
+  emit(source.value === 'samples' ? 'sample-open' : 'sample-close')
+}
+watch(() => props.open, (open) => {
+  if (!open) return
+  restoreApplied()
+  source.value = props.sampleApplied || !props.measurements.some(measurement => measurement.valid) ? 'samples' : 'registered'
+  changeSource()
+}, { immediate: true })
 watch(() => props.measurements, () => { if (props.open) restoreApplied() })
 function changeHost() { draftID.value = null }
+const canApply = computed(() => source.value === 'samples'
+  ? props.sampleDraft?.groupID != null && !props.sampleDraft.pending
+  : draftResult.value.state === 'selected')
 function apply() {
-  if (draftResult.value.state === 'selected') emit('apply', { measurementID: draftResult.value.measurement.id })
+  if (!canApply.value) return
+  if (source.value === 'samples') emit('sample-apply')
+  else emit('apply', { measurementID: draftResult.value.measurement.id })
 }
 function display(value) {
   if (value === null || value === undefined || value === '') return copy.value.unavailable
@@ -62,11 +82,100 @@ function provenanceText(value) {
 function hasProvenance(measurement) {
   return measurement.provenance !== null && measurement.provenance !== undefined && measurement.provenance !== ''
 }
+function issueText(issue) {
+  const key = `sampleStatistics.reasons.${issue.code}`
+  return te(key) ? t(key) : issue.code.replaceAll('_', ' ')
+}
+function groupLabelIdentity(group) {
+  return JSON.stringify([group.measurementName, group.condition, group.sourceUnit, group.contextID,
+    group.partIDs, group.referenceSampleIDs, group.backgroundSampleIDs, group.replicateGroup])
+}
+const groupLabelCounts = computed(() => {
+  const counts = new Map()
+  for (const group of props.sampleDraft?.result?.groups ?? []) {
+    const key = groupLabelIdentity(group)
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  return counts
+})
+function optionConditions(group) {
+  if (groupLabelCounts.value.get(groupLabelIdentity(group)) < 2) return sampleConditionFields(group)
+  const fields = group.conditions.filter(field => field.name !== 'Condition')
+  const scope = group.records[0]?.conditions.find(field => field.name === 'NormalizationScope')
+  return scope == null ? fields : [...fields, scope]
+}
 </script>
 
 <template>
-  <BaseDrawer :open="open" :title="copy.title" @close="emit('cancel')">
+  <BaseDrawer :open="open" :title="measurements.length ? copy.title : $t('sampleStatistics.select')" @close="emit('cancel')">
     <form :id="formId" class="measurement-selector" @submit.prevent="apply">
+      <label v-if="measurements.length" class="gpcs-field">
+        <span>{{ $t('sampleStatistics.source') }}</span>
+        <select v-model="source" class="measurement-selector__source" @change="changeSource">
+          <option value="registered">{{ $t('sampleStatistics.registered') }}</option>
+          <option value="samples">{{ $t('sampleStatistics.groups') }}</option>
+        </select>
+      </label>
+      <template v-if="source === 'samples'">
+        <p v-if="sampleDraft?.notice" role="status">{{ $t(`sampleStatistics.issues.${sampleDraft.notice}`) }}</p>
+        <StatusNote v-if="sampleDraft?.failure" kind="error"
+          :title="$t(`sampleStatistics.issues.${sampleDraft.failure.kind}`)">
+          <template #actions>
+            <button type="button" class="gpcs-button" @click="emit('sample-retry')">{{ $t('sampleStatistics.retry') }}</button>
+          </template>
+        </StatusNote>
+        <p v-if="sampleDraft?.partial" role="status">{{ $t('sampleStatistics.partialExperiments') }}</p>
+        <p v-if="sampleDraft?.pending && ['list', 'more', 'refresh'].includes(sampleDraft.pending)" role="status">
+          {{ $t('sampleStatistics.loadingExperiments') }}
+        </p>
+        <label v-if="sampleDraft?.experiments.length" class="gpcs-field">
+          <span>{{ $t('sampleStatistics.experiment') }}</span>
+          <select class="measurement-selector__experiment" :value="sampleDraft.experimentID ?? ''"
+            @change="emit('sample-experiment', Number($event.target.value))">
+            <option value="" disabled>{{ $t('sampleStatistics.chooseExperiment') }}</option>
+            <option v-for="experiment in sampleDraft.experiments" :key="experiment.experimentId" :value="experiment.experimentId">
+              {{ experiment.name }} ({{ experiment.experimentId }})
+            </option>
+          </select>
+        </label>
+        <StatusNote v-else-if="sampleDraft?.version && !sampleDraft.pending && !sampleDraft.failure && !sampleDraft.partial"
+          :title="$t('sampleStatistics.noExperiments')" />
+        <div v-if="sampleDraft?.nextCursor">
+          <button type="button" class="gpcs-button gpcs-button--quiet" :disabled="!!sampleDraft.pending" @click="emit('sample-more')">
+            {{ $t('sampleStatistics.moreExperiments') }}
+          </button>
+        </div>
+        <p v-if="sampleDraft?.pending === 'result'" role="status">{{ $t('sampleStatistics.loadingGroups') }}</p>
+        <p v-if="sampleDraft?.pending === 'apply'" role="status">{{ $t('sampleStatistics.verifying') }}</p>
+        <fieldset v-if="sampleDraft?.result?.groups.length" class="measurement-selector__records measurement-selector__sample-groups">
+          <legend>{{ $t('sampleStatistics.chooseGroup') }}</legend>
+          <label v-for="group in sampleDraft.result.groups" :key="group.id" class="measurement-selector__option">
+            <input type="radio" :name="`${formId}-sample-group`" :value="group.id" :checked="sampleDraft.groupID === group.id"
+              @change="emit('sample-group', group.id)">
+            <span class="measurement-selector__record">
+              <strong>{{ group.measurementName }}{{ group.condition ? ` ${group.condition}` : '' }}</strong>
+              <span v-if="group.sourceUnit">{{ group.sourceUnit }}</span>
+              <span v-if="group.contextID">{{ group.contextName ? `${group.contextName} (${group.contextID})` : group.contextID }}</span>
+              <span v-if="group.partIDs?.length > 1">{{ $t('sampleStatistics.parts') }} {{ group.partIDs.join(', ') }}</span>
+              <span v-if="group.referenceSampleIDs?.length">{{ $t('sampleStatistics.referenceSamples') }} {{ group.referenceSampleIDs.join(', ') }}</span>
+              <span v-if="group.backgroundSampleIDs?.length">{{ $t('sampleStatistics.backgroundSamples') }} {{ group.backgroundSampleIDs.join(', ') }}</span>
+              <span v-if="group.replicateGroup">{{ $t('sampleStatistics.replicateGroup') }} {{ group.replicateGroup }}</span>
+              <span v-for="(field, index) in optionConditions(group)" :key="index">
+                {{ field.name === 'NormalizationScope' ? $t('sampleStatistics.normalizationScope') : label(field.name) }}
+                {{ display(field.value) }}<template v-if="field.unit">{{ ` ${field.unit}` }}</template>
+              </span>
+              <span v-if="group.status !== 'ready'">{{ $t(`sampleStatistics.states.${group.status}`) }}</span>
+            </span>
+          </label>
+        </fieldset>
+        <StatusNote v-else-if="sampleDraft?.result?.issues.length" kind="partial" :title="$t('sampleStatistics.states.incomplete')">
+          <ul>
+            <li v-for="(issue, index) in sampleDraft.result.issues" :key="index">{{ issueText(issue) }} {{ issue.detail }}</li>
+          </ul>
+        </StatusNote>
+        <StatusNote v-else-if="sampleDraft?.result" :title="$t('sampleStatistics.noGroups')" />
+      </template>
+      <template v-else>
       <p class="measurement-selector__intro">{{ copy.intro }}</p>
       <StatusNote v-if="!measurements.length" :title="copy.empty" />
       <template v-else>
@@ -95,10 +204,11 @@ function hasProvenance(measurement) {
         </fieldset>
         <StatusNote v-if="draftResult.reason === 'duplicate-id'" kind="warning" :title="copy.duplicate" />
       </template>
+      </template>
     </form>
     <template #footer>
       <button type="button" class="gpcs-button" @click="emit('cancel')">{{ copy.cancel }}</button>
-      <button type="submit" :form="formId" class="gpcs-button gpcs-button--primary" :disabled="draftResult.state !== 'selected'">{{ copy.apply }}</button>
+      <button type="submit" :form="formId" class="gpcs-button gpcs-button--primary" :disabled="!canApply">{{ copy.apply }}</button>
     </template>
   </BaseDrawer>
 </template>

@@ -1,15 +1,18 @@
 <script>
 import axios from 'axios';
 import { markRaw } from 'vue';
+import { catalogDataContext } from '@/auth.js';
 import PageHeader from '@/components/PageHeader.vue';
 import SectionNav from '@/components/SectionNav.vue';
 import BiologicalBackground from '@/components/BiologicalBackground.vue';
 import StatusNote from '@/components/StatusNote.vue';
 import StrengthSummary from '@/components/StrengthSummary.vue';
 import MeasurementSelector from '@/components/MeasurementSelector.vue';
+import SampleStatisticsDetails from '@/components/SampleStatisticsDetails.vue';
 import SequenceFeatureViewer from '@/components/SequenceFeatureViewer.vue';
 import PartOriginalFiles from '@/components/PartOriginalFiles.vue';
 import { normalizeMeasurements, selectStrength } from '@/utils/partStrength.js';
+import { createPartSampleSelection } from '@/utils/partSampleSelection.js';
 import { normalizeFeatures } from '@/utils/sequenceFeatures.js';
 import MeasureCollectionTooltip from '/src/components/MeasureCollectionTooltip.vue';
 import CalibrationPreview from '@/components/CalibrationPreview.vue';
@@ -28,6 +31,8 @@ export default {
             requestController: null,
             strengthSelection: null,
             selectorOpen: false,
+            sampleSelection: null,
+            sampleState: null,
             selectedFeatureID: null,
             exportError: false,
             exportingCurrent: false,
@@ -35,12 +40,19 @@ export default {
         };
     },
     created() {
+        this.sampleSelection = markRaw(createPartSampleSelection({
+            client: axios,
+            getScope: () => ({ partID: Number(this.ID), context: this.dataContext }),
+            onChange: state => { this.sampleState = markRaw(state); },
+            save: this.saveSampleJSON,
+        }));
         this.fetchItem();
     },
     beforeUnmount() {
         this.requestGeneration += 1;
         this.exportAttempt += 1;
         this.requestController?.abort();
+        this.sampleSelection.clear();
     },
     components: {
         PageHeader, SectionNav, BiologicalBackground, StatusNote, StrengthSummary, MeasurementSelector, SequenceFeatureViewer,
@@ -49,7 +61,7 @@ export default {
         PartPreview, 
         ReferenceList,
         PropertyExport,
-        PartRelationships, PartOriginalFiles
+        PartRelationships, PartOriginalFiles, SampleStatisticsDetails
     },
     props: {
         ID: String
@@ -70,6 +82,7 @@ export default {
                 strength: 'Measured strength', background: 'Biological background', references: 'References', relationships: 'Related data',
             };
         },
+        dataContext() { return catalogDataContext.value; },
         measurements() { return normalizeMeasurements(this.part); },
         sections() {
             return ['strength', 'sequence', 'background', 'references', 'relationships'].map(name =>
@@ -83,7 +96,8 @@ export default {
             return selectStrength({ measurements: this.measurements, displayDefault: this.part.strengthDisplayDefault });
         },
         canRestoreDefaultStrength() {
-            return this.strengthSelection !== null && ['display-default', 'first-valid-default'].includes(this.defaultStrengthResult.reason);
+            return (this.strengthSelection !== null || !!this.sampleState?.applied)
+                && ['display-default', 'first-valid-default'].includes(this.defaultStrengthResult.reason);
         },
         appliedStrengthSelection() {
             return this.strengthSelection ?? (this.strengthResult.measurement
@@ -91,7 +105,7 @@ export default {
         },
         sequenceFeatures() { return normalizeFeatures(this.part); },
         currentProperties() {
-            return this.strengthResult.measurement ? [this.strengthResult.measurement.raw] : [];
+            return !this.sampleState?.applied && this.strengthResult.measurement ? [this.strengthResult.measurement.raw] : [];
         },
         propertyGroups() {
             return Object.fromEntries(Object.entries(this.part.properties || {}).map(([name, records]) =>
@@ -135,6 +149,7 @@ export default {
           this.loading = true;
           this.loadError = false;
           this.selectorOpen = false;
+          this.sampleSelection.clear();
           this.strengthSelection = null;
           this.selectedFeatureID = null;
           this.exportError = false;
@@ -165,10 +180,49 @@ export default {
         },
         applyStrength(selection) {
             this.strengthSelection = selection;
+            this.sampleSelection.clear();
+            this.finishSelection();
+        },
+        closeSelector() {
+            this.sampleSelection.close();
+            this.selectorOpen = false;
+        },
+        finishSelection() {
             this.selectorOpen = false;
             this.exportError = false;
             this.exportAttempt += 1;
             this.exportingCurrent = false;
+        },
+        async applySampleSelection(retry = false) {
+            const generation = this.requestGeneration;
+            const applied = await (retry ? this.sampleSelection.retry() : this.sampleSelection.apply());
+            if (applied && generation === this.requestGeneration && !this.sampleState?.draft && this.sampleState?.applied) {
+                this.finishSelection();
+                this.$nextTick(() => this.$refs.strengthSummary?.$el.querySelector('.strength-summary__actions button')?.focus());
+            }
+        },
+        viewSampleDetails() {
+            const details = this.$refs.moreProperties;
+            if (!details || !this.sampleState?.applied) return;
+            details.open = true;
+            this.$nextTick(() => {
+                const target = details.querySelector('#part-sample-details');
+                target?.focus({ preventScroll: true });
+                target?.scrollIntoView({ block: 'start' });
+            });
+        },
+        saveSampleJSON({ fileName, text }) {
+            const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = fileName;
+            document.body.appendChild(link);
+            try {
+                link.click();
+            } finally {
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }
         },
         restoreDefaultStrength() {
             this.applyStrength(null);
@@ -244,7 +298,8 @@ export default {
         ID(newVal, oldVal) {
             if (newVal && newVal !== oldVal)
                 this.fetchItem(newVal);
-        }
+        },
+        dataContext() { this.fetchItem(); },
     }
 };
 </script>
@@ -260,13 +315,20 @@ export default {
         <div class="gpcs-part-detail__identity"><span>{{ $t('part.ID') }} {{ part.ID }}</span><span v-if="part.functionality">{{ displayedPartType(part.functionality) }}</span></div>
     </PageHeader>
 
-    <StrengthSummary id="part-strength" tabindex="-1" :state="strengthResult.state" :reason="strengthResult.reason" :measurement="strengthResult.measurement"
+    <StrengthSummary id="part-strength" ref="strengthSummary" tabindex="-1" :state="strengthResult.state" :reason="strengthResult.reason" :measurement="strengthResult.measurement"
         :is-standard="strengthResult.isStandard || false" :can-restore-default="canRestoreDefaultStrength"
-        @select="selectorOpen = true" @restore-default="restoreDefaultStrength" @export-current="exportCurrent" />
+        :sample-selection="sampleState?.applied"
+        @select="selectorOpen = true" @restore-default="restoreDefaultStrength" @export-current="exportCurrent" @sample-details="viewSampleDetails" />
     <p v-if="exportError" role="alert">{{ copy.exportError }}</p>
+    <p v-if="sampleState?.issue" role="alert">{{ $t(`sampleStatistics.issues.${sampleState.issue}`) }}</p>
     <div hidden><PropertyExport ref="currentExport" :ID="part.ID" :properties="currentProperties" :urlPrefix="urlPrefix" /></div>
     <MeasurementSelector :open="selectorOpen" :measurements="measurements" :selection="appliedStrengthSelection"
-        @apply="applyStrength" @cancel="selectorOpen = false" />
+        :sample-applied="!!sampleState?.applied" :sample-draft="sampleState?.draft"
+        @apply="applyStrength" @cancel="closeSelector"
+        @sample-open="sampleSelection.open" @sample-close="sampleSelection.close"
+        @sample-experiment="sampleSelection.selectExperiment" @sample-group="sampleSelection.selectGroup"
+        @sample-more="sampleSelection.loadMore" @sample-apply="applySampleSelection()"
+        @sample-retry="applySampleSelection(true)" />
 
     <SectionNav :items="sections" @select="focusSection" />
 
@@ -278,8 +340,11 @@ export default {
         <PartOriginalFiles :part-i-d="part.ID" :source-files="part.sourceFiles || []" />
     </section>
 
-    <details class="gpcs-part-detail__more">
+    <details v-if="totalPropertyCount || sampleState?.applied" ref="moreProperties" class="gpcs-part-detail__more">
         <summary>{{ copy.more }}</summary>
+        <SampleStatisticsDetails v-if="sampleState?.applied" :selection="sampleState.applied"
+            :downloading="sampleState.downloading" @download="sampleSelection.download" />
+        <template v-if="totalPropertyCount">
         <p>{{ copy.exportNote }}</p>
         <div class="detail-sectionHeader">
             <div class="gpcs-part-detail__counts"><span>{{ copy.selected }}: {{ selectedPropertyCount }}</span><span>{{ copy.total }}: {{ totalPropertyCount }}</span></div>
@@ -356,6 +421,7 @@ export default {
             <CalibrationPreview ref="calibrationPreview" />
             <PartPreview ref="partPreview" />
         </div>
+        </template>
     </details>
 
     <section id="part-background" tabindex="-1" class="gpcs-part-detail__section" aria-labelledby="part-background-title">
