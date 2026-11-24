@@ -1,32 +1,11 @@
 import {collectExternalReferences, flattenRecords} from './gpcsDataExport.js';
 import {buildManifest} from './gpcsExportFiles.js';
+import {
+    BATCH_HEADERS, OBJECT_TYPES, PREPARE_PATH, PREPARE_TIMEOUT_MS, collectTargetedPartExportBatches,
+    ensure, equalIDs, sameVersion, selectionFailure, validID, validVersion,
+} from './gpcsTargetedPartExportBatches.js';
 
-const PART_EXPORT_PREPARE_PATH = '/api/export/part-selection/prepare';
 const VERSION_PATH = '/api/export/part-selection/version';
-const VERSION_FIELDS = ['dataset', 'indexVersion', 'strengthPreferencesVersion'];
-const OBJECT_TYPES = ['parts', 'experiments', 'contexts', 'methods'];
-const PREPARE_TIMEOUT_MS = 20000;
-
-function failure(code) {
-    return Object.assign(new Error(code), {code});
-}
-
-function ensure(condition) {
-    if (!condition)
-        throw failure('invalid_selection_response');
-}
-
-function validID(value) {
-    return Number.isSafeInteger(value) && value > 0;
-}
-
-function equalIDs(left, right) {
-    return Array.isArray(left) && left.length === right.length && left.every((id, i) => id === right[i]);
-}
-
-function validVersion(value) {
-    return value && VERSION_FIELDS.every(field => typeof value[field] === 'string' && value[field] !== '');
-}
 
 function validateObjects(data, roots, relationMode) {
     ensure(data && equalIDs(data.scope?.rootPartIDs, roots) && data.scope.relationMode === relationMode);
@@ -136,20 +115,31 @@ function projectSelection(data, source) {
 }
 
 export async function prepareTargetedPartExport({
-    client, rootPartIDs, relationMode, signal, source = globalThis.location?.origin ?? '',
+    client, rootPartIDs, relationMode, signal, onProgress, source = globalThis.location?.origin ?? '',
 }) {
     const roots = [...new Set(rootPartIDs.map(Number))].sort((a, b) => a - b);
     if (!roots.length || !roots.every(validID))
-        throw failure('invalid_selection_request');
-    const {data} = await client.post(PART_EXPORT_PREPARE_PATH, {rootPartIDs: roots, relationMode}, {
-        signal, timeout: PREPARE_TIMEOUT_MS,
+        throw selectionFailure('invalid_selection_request');
+    const request = {rootPartIDs: roots, relationMode};
+    const started = performance.now();
+    const response = await client.post(PREPARE_PATH, request, {
+        headers: BATCH_HEADERS, signal, timeout: PREPARE_TIMEOUT_MS,
     });
-    validateObjects(data, roots, relationMode);
-    return projectSelection(data, source);
+    const complete = data => {
+        validateObjects(data, roots, relationMode);
+        return projectSelection(data, source);
+    };
+    if (response.data?.kind === 'batch-plan') {
+        return collectTargetedPartExportBatches({
+            response, request, client, signal, started, onProgress,
+            validateVersion: validateTargetedPartExport, complete,
+        });
+    }
+    return complete(response.data);
 }
 
 export async function validateTargetedPartExport({client, dataVersion, signal}) {
     const {data} = await client.get(VERSION_PATH, {signal, timeout: 5000});
-    if (!validVersion(data) || !VERSION_FIELDS.every(field => data[field] === dataVersion[field]))
-        throw failure('selection_source_changed');
+    if (!sameVersion(data, dataVersion))
+        throw selectionFailure('selection_source_changed');
 }
