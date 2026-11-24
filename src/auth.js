@@ -5,6 +5,10 @@ import routerConfig from './router.config.js';
 
 export const catalogDataContext = ref(null);
 
+function isReadOnlyPartSelection(request) {
+    return request.url === '/api/export/part-selection/prepare' &&
+        (!request.baseURL || new URL(request.baseURL, window.location.href).origin === window.location.origin);
+}
 
 export const contextManager = {
     install(Vue) {
@@ -35,7 +39,7 @@ export const contextManager = {
                         const requestMethod = request.method.toUpperCase();
                         if (contextID.value)
                             request.headers.set('Authorization', 'Context ' + contextID.value);
-                        else if (requestMethod == 'POST' && 
+                        else if (requestMethod == 'POST' && !isReadOnlyPartSelection(request) &&
                                  authorizationConfig.postData.requireContext)
                             return Promise.reject('unauthorized');
                         return request;

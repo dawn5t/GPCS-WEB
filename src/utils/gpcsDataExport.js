@@ -202,7 +202,7 @@ export function collectInternalPartIDs(contexts) {
   return sortedIDs(IDs);
 }
 
-function collectExternalReferences(contexts) {
+export function collectExternalReferences(contexts) {
   const references = new Map();
   for (const context of contexts) {
     const inspect = reference => {
@@ -235,7 +235,7 @@ function collectMethodIDs(experiments) {
   return sortedIDs(experiments.map(experiment => experiment.methodID));
 }
 
-function flattenRecords(experiments, contextsByID) {
+export function flattenRecords(experiments, contextsByID, suppliedPositions = null) {
   const records = [];
   for (const experiment of experiments) {
     for (const [index, record] of (experiment.records ?? []).entries()) {
@@ -246,7 +246,7 @@ function flattenRecords(experiments, contextsByID) {
         experimentID: experiment.ID,
         experimentName: experiment.name,
         recordID: record.ID,
-        recordIndex: index + 1,
+        recordIndex: suppliedPositions?.get(experiment.ID)?.[index] ?? index + 1,
         sampleID: record.sampleID,
         name: record.name,
         value: record.value,

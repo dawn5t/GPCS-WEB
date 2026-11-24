@@ -90,6 +90,16 @@ export default {
         hasPreview() {
             return Boolean(this.selection);
         },
+        activeSelection() {
+            if (!this.selection)
+                return null;
+            return {
+                ...this.selection,
+                relationshipCoverage: this.includeRelatedData
+                    ? this.sessionState.result?.manifest ?? null
+                    : null,
+            };
+        },
         countNames() {
             return COUNT_NAMES;
         },
@@ -98,11 +108,9 @@ export default {
                 return null;
             if (this.includeRelatedData && !this.sessionState.result)
                 return null;
-            return buildManifest(this.selection.snapshot, {
-                scope: this.selection.scope,
-                relationshipCoverage: this.includeRelatedData
-                    ? this.sessionState.result.manifest
-                    : null,
+            return buildManifest(this.activeSelection.snapshot, {
+                scope: this.activeSelection.scope,
+                relationshipCoverage: this.activeSelection.relationshipCoverage,
             });
         },
         scopeIncomplete() {
