@@ -42,18 +42,18 @@ export function referencePresentation(reference) {
 }
 
 /** Browser-only renderer. Sanitization precedes narrowly scoped DOM formatting. */
-export function renderSafeNote(note) {
+export function renderSafeNote(note, { allowImages = true } = {}) {
     if (typeof note !== 'string' || !note.trim()) return '';
-    return sanitizeNoteHtml(marked.parse(note, { async: false }));
+    return sanitizeNoteHtml(marked.parse(note, { async: false }), { allowImages });
 }
 
 /** Shared sanitization for Markdown parsers; never relax for generated math. */
-export function sanitizeNoteHtml(html, { embeddedImages = false } = {}) {
+export function sanitizeNoteHtml(html, { embeddedImages = false, allowImages = true } = {}) {
     const fragment = DOMPurify.sanitize(html, {
         ALLOWED_TAGS: [
             'p', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
             'strong', 'em', 'b', 'i', 'u', 's', 'del', 'sub', 'sup',
-            'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'a', 'img',
+            'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'a', ...(allowImages ? ['img'] : []),
             'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
             'figure', 'figcaption', 'span', 'div',
         ],

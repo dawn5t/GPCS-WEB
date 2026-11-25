@@ -5,6 +5,9 @@ import LocaleSwitcher from './LocaleSwitcher.vue'
 import logo from '../assets/brand/gpcs-logo.svg'
 import '../assets/AppHeader.css'
 
+defineProps({ assistantOpen: Boolean })
+const emit = defineEmits(['open-assistant'])
+
 const route = useRoute()
 const mobileQuery = window.matchMedia('(max-width: 1080px)')
 const isMobile = ref(mobileQuery.matches)
@@ -143,6 +146,7 @@ onBeforeUnmount(() => {
         </ul>
       </nav>
       <div class="gpcs-header__actions">
+        <button type="button" class="gpcs-button gpcs-button--quiet" :aria-expanded="assistantOpen" aria-controls="research-assistant" @click="closeMenus(); emit('open-assistant')">{{ $t('assistant.title') }}</button>
         <LocaleSwitcher />
         <button
           ref="menuTrigger"

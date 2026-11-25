@@ -1,0 +1,263 @@
+<script setup>
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { createResearchAssistant, assistantSourceRoute, assistantDisplayTurns, assistantNextCursor } from '../utils/researchAssistant.js'
+import '../assets/ResearchAssistant.css'
+import { renderSafeNote } from '../utils/safeRichText.js'
+import { assistantAnswerMarkdown, copyAssistantMarkdown } from '../utils/assistantMarkdown.js'
+import { initialAssistantWindow, fitAssistantWindow, moveAssistantWindow, resizeAssistantWindow } from '../utils/assistantWindow.js'
+import AssistantCopyButton from './AssistantCopyButton.vue'
+import AssistantFieldActions from './AssistantFieldActions.vue'
+
+const props = defineProps({ open: Boolean })
+const emit = defineEmits(['close'])
+const route = useRoute()
+const router = useRouter()
+const { t, te, locale } = useI18n()
+const context = getCurrentInstance().appContext.app.$context
+const state = ref({ phase: 'closed', turns: [], scope: null })
+const input = ref(null)
+const draft = ref('')
+const body = ref(null)
+const historyOpen = ref(false)
+const manualCopy = ref(null)
+const copyField = ref(null)
+const copied = ref('')
+const viewport = () => ({ width: window.innerWidth, height: window.innerHeight })
+const desktop = ref(window.innerWidth >= 768)
+const geometry = ref(initialAssistantWindow(viewport()))
+const interaction = ref(null)
+const resizeEdges = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
+const windowStyle = computed(() => desktop.value ? { left: `${geometry.value.x}px`, top: `${geometry.value.y}px`, width: `${geometry.value.width}px`, height: `${geometry.value.height}px`, right: 'auto', bottom: 'auto' } : {})
+let opener
+let copyGeneration = 0
+let copyTimer
+let viewGeneration = 0
+const client = createResearchAssistant({ getContext: () => context?.getContext(), getLocale: () => locale.value, onChange: value => { state.value = value } })
+const busy = computed(() => !!state.value.historyDeleting || ['loading_scope', 'loading_history', 'submitting'].includes(state.value.phase))
+const pageObject = computed(() => ['part', 'experiment', 'method', 'context'].includes(route.name) && /^[1-9]\d*$/.test(String(route.params.ID)) ? { type: route.name, id: String(route.params.ID) } : null)
+const candidates = computed(() => state.value.resumable && state.value.phase === 'choosing' ? state.value.turns.at(-1)?.answer.candidates || [] : [])
+const label = object => `${t('assistant.' + object.type)} #${object.id}`
+const placeholder = computed(() => pageObject.value?.type === 'context' ? 'assistant.contextPlaceholder' : pageObject.value?.type === 'method' ? 'assistant.methodPlaceholder' : !pageObject.value ? 'assistant.catalogPlaceholder' :
+  pageObject.value.type === 'experiment' ? 'assistant.experimentPlaceholder' : 'assistant.placeholder')
+const sourceRoute = source => assistantSourceRoute(source, context?.getContext())
+const errorText = code => te('assistant.errors.' + code) ? t('assistant.errors.' + code) : t('assistant.errors.general')
+const historyErrorText = computed(() => state.value.historyErrorOperation === 'delete'
+  ? (state.value.historyError === 'turn_in_progress' ? errorText(state.value.historyError) : t('assistant.historyDeleteFailed'))
+  : (state.value.historyError === 'network_error' ? t('assistant.historyLoadFailed') : errorText(state.value.historyError)))
+const messages = computed(() => assistantDisplayTurns(state.value.turns).map(turn => {
+  const markdown = assistantAnswerMarkdown(turn.answer, { t: key => t('assistant.' + key, {}, { locale: turn.answer.answerLanguage ?? 'zh' }), sourceUrl: (source, section) => {
+    const target = sourceRoute(source)
+    if (target && source.entityType === 'experiment' && section === 'records') target.hash = '#experiment-records'
+    return target ? new URL(router.resolve(target).href, window.location.origin).href : ''
+  } })
+  return { ...turn, markdown, questionHtml: renderSafeNote(turn.message, { allowImages: false }), answerHtml: renderSafeNote(markdown, { allowImages: false }) }
+}))
+
+function resetWindow() { geometry.value = initialAssistantWindow(viewport()) }
+function beginWindow(event, kind = 'move') {
+  if (!desktop.value || event.button !== 0 || (kind === 'move' && event.target.closest('button,a,input,textarea'))) return
+  event.preventDefault()
+  endWindow()
+  interaction.value = { pointerId: event.pointerId, kind, x: event.clientX, y: event.clientY, rect: { ...geometry.value } }
+  // Continue a mouse gesture when its pointer leaves the title bar or resize edge.
+  window.addEventListener('pointermove', updateWindow)
+  window.addEventListener('pointerup', endWindow)
+  window.addEventListener('pointercancel', endWindow)
+  window.addEventListener('blur', endWindow)
+}
+function updateWindow(event) {
+  const active = interaction.value
+  if (!active || active.pointerId !== event.pointerId) return
+  if (!event.buttons) { endWindow(); return }
+  const dx = event.clientX - active.x, dy = event.clientY - active.y
+  geometry.value = active.kind === 'move' ? moveAssistantWindow(active.rect, dx, dy, viewport()) : resizeAssistantWindow(active.rect, active.kind, dx, dy, viewport())
+}
+function endWindow() {
+  interaction.value = null
+  window.removeEventListener('pointermove', updateWindow)
+  window.removeEventListener('pointerup', endWindow)
+  window.removeEventListener('pointercancel', endWindow)
+  window.removeEventListener('blur', endWindow)
+}
+function resizeViewport() {
+  endWindow()
+  desktop.value = window.innerWidth >= 768
+  if (desktop.value) geometry.value = fitAssistantWindow(geometry.value, viewport())
+}
+function windowKeys(event, resize = false) {
+  if (!desktop.value || (!resize && event.target !== event.currentTarget)) return
+  const delta = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[event.key]
+  if (!delta) return
+  event.preventDefault(); event.stopPropagation()
+  geometry.value = resize ? resizeAssistantWindow(geometry.value, 'se', ...delta, viewport()) : moveAssistantWindow(geometry.value, ...delta, viewport())
+}
+function newConversation(message = '') {
+  ++viewGeneration
+  client.newConversation(); draft.value = message; historyOpen.value = false
+  nextTick(() => input.value?.focus())
+}
+async function toggleHistory() {
+  historyOpen.value = !historyOpen.value
+  if (historyOpen.value) await client.loadConversations()
+}
+async function selectConversation(id) {
+  ++viewGeneration
+  await client.loadConversation(id)
+  if (state.value.conversationId === id && state.value.phase !== 'failed') { historyOpen.value = false; draft.value = '' }
+}
+async function deleteConversation(id) {
+  const token = viewGeneration, selected = state.value.conversationId
+  const previousDraft = draft.value, scopeKey = state.value.scope?.scopeKey
+  await client.deleteConversation(id)
+  if (token === viewGeneration && selected === id && state.value.conversationId === null
+      && scopeKey === state.value.scope?.scopeKey && !state.value.historyError && draft.value === previousDraft) draft.value = ''
+}
+function formatDate(value) {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(locale.value, { dateStyle: 'short', timeStyle: 'short' })
+}
+async function copy(text, id) {
+  const token = ++copyGeneration
+  clearTimeout(copyTimer)
+  const scopeKey = state.value.scope?.scopeKey, cid = state.value.conversationId
+  copied.value = ''
+  const success = await copyAssistantMarkdown(text)
+  if (token !== copyGeneration || !props.open || scopeKey !== state.value.scope?.scopeKey || cid !== state.value.conversationId) return
+  if (success) {
+    copied.value = id
+    copyTimer = setTimeout(() => { if (token === copyGeneration) copied.value = '' }, 1500)
+  }
+  else {
+    manualCopy.value = text
+    await nextTick()
+    if (token === copyGeneration) { copyField.value?.focus(); copyField.value?.select() }
+  }
+}
+function followMarkdownLink(event) {
+  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  const anchor = event.target.closest('a[href]')
+  if (!anchor) return
+  const target = new URL(anchor.href, window.location.href)
+  const match = /^\/(part|experiment|method|context)\/([1-9]\d*)$/.exec(target.pathname)
+  if (target.origin !== window.location.origin || !match) return
+  event.preventDefault()
+  router.push({ name: match[1], params: { ID: match[2] }, query: context?.getContext() ? { context: context.getContext() } : {}, hash: match[1] === 'experiment' && target.hash === '#experiment-records' ? target.hash : '' })
+}
+async function send(selection = null) {
+  historyOpen.value = false
+  const text = selection ? `${t('assistant.choose')}: ${selection.name}` : draft.value
+  const count = state.value.turns.length
+  await client.send(text, pageObject.value, { selection })
+  if (draft.value === text && (state.value.turns.length !== count || ['ready', 'choosing'].includes(state.value.phase))) draft.value = ''
+  if (props.open) await client.loadConversations()
+}
+function close() { emit('close') }
+function containMobileFocus(event) {
+  if (!window.matchMedia('(max-width: 767px)').matches) return
+  const controls = [...event.currentTarget.querySelectorAll('button:not(:disabled), a[href], textarea:not(:disabled), [tabindex="0"]')].filter(element => element.tabIndex >= 0 && element.getClientRects().length)
+  const first = controls[0], last = controls.at(-1)
+  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
+  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
+}
+function escape(event) { if (props.open && event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); close() } }
+watch(() => props.open, async open => {
+  if (open) {
+    opener = document.activeElement
+    client.open().then(() => { if (props.open) client.loadConversations() })
+    await nextTick(); input.value?.focus()
+  } else {
+    ++viewGeneration
+    ++copyGeneration; clearTimeout(copyTimer); manualCopy.value = null; copied.value = ''
+    client.close()
+    endWindow()
+    await nextTick(); opener?.focus?.()
+  }
+})
+// Ordinary site links omit the query string; retain the existing session hint.
+watch(() => route.query.context, value => { if (value != null) context?.updateContext() })
+watch(() => context?.getContext(), () => {
+  ++viewGeneration
+  client.reset()
+  if (props.open) client.open().then(() => client.loadConversations())
+})
+watch(() => state.value.turns.at(-1)?.answer.requestId, async () => { await nextTick(); if (body.value) body.value.scrollTop = body.value.scrollHeight })
+watch([() => state.value.conversationId, () => state.value.scope?.scopeKey], () => { ++copyGeneration; clearTimeout(copyTimer); manualCopy.value = null; copied.value = '' })
+document.addEventListener('keydown', escape)
+window.addEventListener('resize', resizeViewport)
+onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTimer); client.close(); endWindow(); document.removeEventListener('keydown', escape); window.removeEventListener('resize', resizeViewport) })
+</script>
+
+<template>
+  <aside v-if="open" id="research-assistant" class="research-assistant" :class="{ 'research-assistant--interacting': interaction }" :style="windowStyle" role="region" :aria-label="$t('assistant.title')" @keydown.tab="containMobileFocus">
+    <header class="research-assistant__header" :tabindex="desktop ? 0 : -1" :aria-label="$t('assistant.moveWindow')" @pointerdown="beginWindow($event)" @keydown="windowKeys($event)">
+      <h2>{{ $t('assistant.title') }}</h2>
+      <div class="research-assistant__actions">
+        <button v-if="desktop" class="gpcs-button gpcs-button--quiet" type="button" data-assistant-action="reset-window" @click="resetWindow">{{ $t('assistant.resetWindow') }}</button>
+        <button class="gpcs-button gpcs-button--quiet" type="button" data-assistant-action="close" @click="close">{{ $t('assistant.close') }}</button>
+      </div>
+    </header>
+    <div class="research-assistant__toolbar">
+      <button class="gpcs-button" type="button" data-assistant-action="new" :disabled="!state.scope?.available" @click="newConversation()">{{ $t('assistant.newConversation') }}</button>
+      <button class="gpcs-button gpcs-button--quiet" type="button" data-assistant-action="history" :aria-expanded="historyOpen" aria-controls="assistant-history" :disabled="busy" @click="toggleHistory">{{ $t('assistant.history') }}<span v-if="state.historyTotal"> ({{ state.historyTotal }})</span></button>
+      <span v-if="state.historyLoading" role="status">{{ $t('assistant.loading_history') }}</span>
+    </div>
+    <section v-if="historyOpen" id="assistant-history" class="research-assistant__history" :aria-label="$t('assistant.history')">
+      <p v-if="!state.conversations?.length && !state.historyLoading">{{ $t('assistant.noHistory') }}</p>
+      <ul>
+        <li v-for="item in state.conversations" :key="item.conversationId">
+          <button type="button" class="research-assistant__history-item" :aria-current="item.conversationId === state.conversationId ? 'true' : undefined" :disabled="busy" @click="selectConversation(item.conversationId)">
+            <strong>{{ item.title }}</strong><span>{{ formatDate(item.updatedAt) }}</span><span>{{ $t('assistant.turnCount', item.turnCount) }}</span><span v-if="!item.resumable">{{ $t('assistant.archived') }}</span>
+          </button>
+          <button class="gpcs-button gpcs-button--quiet" type="button" :aria-label="$t('assistant.deleteConversation') + ': ' + item.title" :disabled="busy || state.historyLoading" @click="deleteConversation(item.conversationId)">{{ $t('assistant.delete') }}</button>
+        </li>
+      </ul>
+      <button v-if="state.historyHasMore" class="gpcs-button" type="button" :disabled="state.historyLoading" @click="client.loadConversations({ more: true })">{{ $t('assistant.moreConversations') }}</button>
+      <p class="research-assistant__meta">{{ $t('assistant.historyStorage') }}</p>
+    </section>
+    <p v-if="state.historyError" class="research-assistant__history-error" role="status">{{ historyErrorText }}</p>
+    <div ref="body" class="research-assistant__body">
+      <section class="research-assistant__guide" :aria-label="$t('assistant.guideTitle')">
+        <strong>{{ $t('assistant.guideTitle') }}</strong>
+        <p>{{ $t('assistant.guideText') }}</p>
+        <p v-if="pageObject">{{ $t('assistant.pageObject') }}: {{ label(pageObject) }}</p>
+        <p v-if="!state.scope" role="status">{{ $t('assistant.scopePending') }}</p>
+        <p v-else-if="!state.scope.available" role="status">{{ errorText(state.scope.reasonCode) }}</p>
+      </section>
+      <p v-if="state.resumable === false" class="research-assistant__archive-notice" role="status">{{ $t('assistant.archivedNotice') }}</p>
+      <button v-if="state.hasEarlier" class="gpcs-button" type="button" :disabled="busy" @click="client.loadConversation(state.conversationId, { earlier: true })">{{ $t('assistant.earlierMessages') }}</button>
+      <article v-for="(turn, index) in messages" :key="turn.answer.requestId" class="research-assistant__turn">
+        <div class="research-assistant__message-header"><strong>{{ $t('assistant.question') }}</strong><AssistantCopyButton data-assistant-action="copy-question" :label="$t('assistant.copyQuestion')" :copied="copied === turn.answer.requestId + ':question'" @copy="copy(turn.message, turn.answer.requestId + ':question')" /></div>
+        <div class="research-assistant__markdown research-assistant__question" @click="followMarkdownLink" v-html="turn.questionHtml"></div>
+        <p v-if="turn.pageObject" class="research-assistant__meta">{{ $t('assistant.sentObject') }}: {{ label(turn.pageObject) }}</p>
+        <div class="research-assistant__message-header"><strong>{{ $t('assistant.answer') }}</strong><AssistantCopyButton data-assistant-action="copy-answer" :label="$t('assistant.copyReply')" :copied="copied === turn.answer.requestId" @copy="copy(turn.markdown, turn.answer.requestId)" /></div>
+        <div class="research-assistant__markdown" @click="followMarkdownLink" v-html="turn.answerHtml"></div>
+        <AssistantFieldActions :answer="turn.answer" :context-key="context?.getContext() || ''" />
+        <button v-if="index === messages.length - 1 && state.resumable && assistantNextCursor(turn.answer) && !['search_changed', 'source_changed', 'page_expired'].includes(state.error)" class="gpcs-button" type="button" data-assistant-action="more-experiments" :disabled="busy || state.retryable" @click="client.moreExperiments()">{{ $t('assistant.continueQuery') }}</button>
+        <button v-if="index === messages.length - 1 && ['search_changed', 'source_changed', 'page_expired'].includes(state.error)" class="gpcs-button" type="button" :disabled="busy" @click="newConversation(turn.message)">{{ $t('assistant.restartSearch') }}</button>
+        <button v-if="state.resumable === false" class="gpcs-button gpcs-button--quiet" type="button" data-assistant-action="ask-again" @click="newConversation(turn.message)">{{ $t('assistant.askAgain') }}</button>
+        <div v-if="index === messages.length - 1" class="research-assistant__candidates">
+          <button v-for="candidate in candidates" :key="candidate.candidateId" class="gpcs-button" :disabled="busy" @click="send(candidate)">{{ candidate.name }}（{{ label(candidate) }}）<span v-if="candidate.experimentId"> {{ $t('assistant.experiment') }} #{{ candidate.experimentId }}</span></button>
+        </div>
+      </article>
+      <section v-if="manualCopy !== null" class="research-assistant__manual-copy">
+        <label for="assistant-copy-text">{{ $t('assistant.copyFailed') }}</label>
+        <textarea id="assistant-copy-text" ref="copyField" :value="manualCopy" readonly rows="6" />
+        <button class="gpcs-button" type="button" @click="manualCopy = null">{{ $t('assistant.close') }}</button>
+      </section>
+    </div>
+    <form class="research-assistant__composer" @submit.prevent="send()">
+      <p role="status" aria-live="polite">{{ state.historyDeleting ? $t('assistant.deletingHistory') : busy ? $t('assistant.' + state.phase) : state.error ? errorText(state.error) : '' }}</p>
+      <div v-if="state.error" class="research-assistant__actions">
+        <button class="gpcs-button" type="button" :disabled="busy" @click="client.retry()">{{ $t(state.retryable ? 'assistant.recover' : 'assistant.refresh') }}</button>
+        <button v-if="['unauthenticated', 'forbidden'].includes(state.error)" class="gpcs-button" type="button" @click="context?.redirectToLogin()">{{ $t('assistant.login') }}</button>
+        <button v-if="!state.retryable" class="gpcs-button" type="button" @click="newConversation()">{{ $t('assistant.newConversation') }}</button>
+      </div>
+      <label for="assistant-question">{{ $t('assistant.question') }}</label>
+      <textarea id="assistant-question" ref="input" v-model="draft" rows="3" maxlength="2000" :disabled="state.resumable === false" :placeholder="$t(placeholder)" />
+      <div class="research-assistant__actions"><span>{{ draft.length }} / 2000</span><button class="gpcs-button gpcs-button--primary" :disabled="busy || !state.scope?.available || state.retryable || state.resumable === false || !draft.trim()">{{ $t('assistant.send') }}</button></div>
+    </form>
+    <button v-for="edge in resizeEdges" :key="edge" class="research-assistant__resize" :class="'research-assistant__resize--' + edge" type="button" :tabindex="edge === 'se' && desktop ? 0 : -1" :aria-label="$t('assistant.resizeWindow') + ' ' + edge" @pointerdown="beginWindow($event, edge)" @keydown="windowKeys($event, true)"><span v-if="edge === 'se'" aria-hidden="true">↘</span></button>
+  </aside>
+</template>

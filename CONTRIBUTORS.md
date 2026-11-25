@@ -8,3 +8,4 @@
 ## Large language models (LLMs)
 
 - OpenAI GPT-6
+- OpenAI GPT-6.1
