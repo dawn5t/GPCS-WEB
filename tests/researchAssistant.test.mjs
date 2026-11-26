@@ -167,7 +167,7 @@ test('network retry preserves request ID and object; explicit failure starts a n
     if (url.endsWith('capabilities')) return response(scope);
     const body = JSON.parse(options.body); bodies.push(body);
     if (mode === 'network') throw new TypeError('offline');
-    if (mode === 'failure') return response({ code: 'query_timeout' }, 504);
+    if (mode === 'failure') return response({ code: 'query_timeout', requestId: body.requestId }, 504);
     return response(answer(body));
   }});
   await client.open(); await client.send('this?', { type: 'part', id: '12' });
@@ -178,6 +178,55 @@ test('network retry preserves request ID and object; explicit failure starts a n
   mode = 'ok'; await client.send('this?', { type: 'experiment', id: '8' });
   assert.notEqual(bodies[1].requestId, bodies[2].requestId);
   assert.equal(client.state.turns[0].pageObject.id, '8');
+});
+
+test('confirmed failed query retries the same task with a fresh ID after navigation', async () => {
+  const bodies = [];
+  const client = createResearchAssistant({ fetch: async (url, options) => {
+    if (url.startsWith('/assistant/capabilities')) return response(scope);
+    const body = JSON.parse(options.body); bodies.push(body);
+    if (bodies.length === 1) return response({ requestId: body.requestId, code: 'query_timeout', retryable: true, conversationId: 'conversation' }, 504);
+    return response(answer(body));
+  } });
+  await client.open();
+  await client.send('这个元件呢？', { type: 'part', id: '84' });
+  assert.equal(client.state.retryable, true);
+  await client.retry();
+  assert.notEqual(bodies[0].requestId, bodies[1].requestId);
+  assert.deepEqual(bodies[1], { ...bodies[0], requestId: bodies[1].requestId, conversationId: 'conversation' });
+  assert.equal(client.state.turns.length, 1);
+});
+
+test('a gateway outage before send and a cache verification outage preserve the original task', async () => {
+  let mode = 'ok';
+  const posts = [];
+  const client = createResearchAssistant({ fetch: async (url, options) => {
+    if (url.endsWith('capabilities')) {
+      return mode === 'gateway' ? new Response('Unavailable', {status: 503}) : response(scope);
+    }
+    const body = JSON.parse(options.body);
+    posts.push(body);
+    if (mode === 'network') throw new TypeError('lost response');
+    if (mode === 'postGateway') return response({requestId: null, code: 'gpcs_unavailable'}, 503);
+    if (mode === 'verification') return response({requestId: body.requestId, code: 'gpcs_unavailable', recoverRequest: true}, 503);
+    return response(answer(body));
+  } });
+  await client.open();
+  mode = 'gateway';
+  await client.send('original question', {type: 'part', id: '84'});
+  assert.equal(client.state.retryable, true);
+  assert.equal(posts.length, 0);
+  mode = 'network'; await client.retry();
+  mode = 'postGateway'; await client.retry();
+  assert.equal(client.state.retryable, true);
+  mode = 'verification'; await client.retry();
+  assert.equal(client.state.retryable, true);
+  mode = 'ok'; await client.retry();
+  assert.equal(posts.length, 4);
+  assert.deepEqual(posts[0], posts[1]);
+  assert.deepEqual(posts[1], posts[2]);
+  assert.deepEqual(posts[2], posts[3]);
+  assert.equal(client.state.turns.length, 1);
 });
 
 test('permission failure clears previous evidence and scope change blocks sending', async () => {

@@ -250,13 +250,13 @@ onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTim
     <form class="research-assistant__composer" @submit.prevent="send()">
       <p role="status" aria-live="polite">{{ state.historyDeleting ? $t('assistant.deletingHistory') : busy ? $t('assistant.' + state.phase) : state.error ? errorText(state.error) : '' }}</p>
       <div v-if="state.error" class="research-assistant__actions">
-        <button class="gpcs-button" type="button" :disabled="busy" @click="client.retry()">{{ $t(state.retryable ? 'assistant.recover' : 'assistant.refresh') }}</button>
+        <button class="gpcs-button" type="button" :disabled="busy" @click="client.retry()">{{ $t(state.canReviseFailed ? 'assistant.retryQuery' : state.retryable ? 'assistant.recover' : 'assistant.refresh') }}</button>
         <button v-if="['unauthenticated', 'forbidden'].includes(state.error)" class="gpcs-button" type="button" @click="context?.redirectToLogin()">{{ $t('assistant.login') }}</button>
         <button v-if="!state.retryable" class="gpcs-button" type="button" @click="newConversation()">{{ $t('assistant.newConversation') }}</button>
       </div>
       <label for="assistant-question">{{ $t('assistant.question') }}</label>
       <textarea id="assistant-question" ref="input" v-model="draft" rows="3" maxlength="2000" :disabled="state.resumable === false" :placeholder="$t(placeholder)" />
-      <div class="research-assistant__actions"><span>{{ draft.length }} / 2000</span><button class="gpcs-button gpcs-button--primary" :disabled="busy || !state.scope?.available || state.retryable || state.resumable === false || !draft.trim()">{{ $t('assistant.send') }}</button></div>
+      <div class="research-assistant__actions"><span>{{ draft.length }} / 2000</span><button class="gpcs-button gpcs-button--primary" :disabled="busy || !state.scope?.available || (state.retryable && !state.canReviseFailed) || state.resumable === false || !draft.trim()">{{ $t('assistant.send') }}</button></div>
     </form>
     <button v-for="edge in resizeEdges" :key="edge" class="research-assistant__resize" :class="'research-assistant__resize--' + edge" type="button" :tabindex="edge === 'se' && desktop ? 0 : -1" :aria-label="$t('assistant.resizeWindow') + ' ' + edge" @pointerdown="beginWindow($event, edge)" @keydown="windowKeys($event, true)"><span v-if="edge === 'se'" aria-hidden="true">↘</span></button>
   </aside>

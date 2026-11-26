@@ -12,7 +12,7 @@ function requestId() {
 
 export function createResearchAssistant({ fetch: request = globalThis.fetch, getContext = () => null, getLocale = () => null, onChange = () => {} } = {}) {
   let state = { phase: 'closed', scope: null, conversationId: null, turns: [], error: null, retryable: false, resumable: true,
-    conversations: [], historyLoading: false, historyDeleting: null, historyError: null, historyErrorOperation: null, historyHasMore: false, historyTotal: 0, hasEarlier: false, nextBefore: null };
+    canReviseFailed: false, conversations: [], historyLoading: false, historyDeleting: null, historyError: null, historyErrorOperation: null, historyHasMore: false, historyTotal: 0, hasEarlier: false, nextBefore: null };
   let generation = 0;
   let controller;
   let conversationId = null;
@@ -22,7 +22,7 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
   let identityGeneration = 0;
   let deleteController;
   const publish = patch => { state = { ...state, ...patch }; onChange(state); };
-  function clear() { conversationId = null; pending = null; publish({ conversationId: null, turns: [], retryable: false, resumable: true, hasEarlier: false, nextBefore: null }); }
+  function clear() { conversationId = null; pending = null; publish({ conversationId: null, turns: [], retryable: false, canReviseFailed: false, resumable: true, hasEarlier: false, nextBefore: null }); }
   function stopHistory() { ++historyGeneration; historyController?.abort(); publish({ historyLoading: false }); }
   function invalidate() { ++identityGeneration; deleteController?.abort(); stopHistory(); clear(); publish({ conversations: [], historyTotal: 0, historyHasMore: false, historyError: null, historyErrorOperation: null, historyDeleting: null }); }
   async function http(path, body, { signal = controller?.signal, method = body ? 'POST' : 'GET' } = {}) {
@@ -35,17 +35,27 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     let data;
-    try { data = await result.json(); } catch { throw { code: 'upstream_invalid', status: result.status, definite: !result.ok }; }
-    if (!result.ok) throw { ...data, status: result.status, definite: true };
+    try { data = await result.json(); } catch { throw { code: 'upstream_invalid', status: result.status, definite: !result.ok && result.status < 500 }; }
+    if (!result.ok) {
+      const unconfirmedPost = body && result.status >= 500 && data?.requestId !== body.requestId;
+      throw { ...data, status: result.status, definite: !unconfirmedPost };
+    }
     return data;
   }
   async function refresh(token) {
-    const scope = await http('capabilities');
+    let scope;
+    try {
+      scope = await http('capabilities');
+    } catch (error) {
+      if (error.status >= 500 && error.status < 600) throw { ...error, definite: false };
+      throw error;
+    }
     if (token !== generation) return false;
     const changed = state.scope && state.scope.scopeKey !== scope.scopeKey;
-    if (changed || !scope.available) invalidate();
+    const temporarilyUnavailable = !changed && !scope.available && scope.reasonCode === 'gpcs_unavailable';
+    if (changed || (!scope.available && !temporarilyUnavailable)) invalidate();
     publish({ scope });
-    if (!scope.available) throw { code: scope.reasonCode || 'scope_unresolved', definite: true };
+    if (!scope.available) throw { code: scope.reasonCode || 'scope_unresolved', definite: !temporarilyUnavailable };
     if (changed) throw { code: 'scope_changed', definite: true };
     return true;
   }
@@ -55,8 +65,14 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
       invalidate(); publish({ scope: null });
     }
     if (['conversation_expired', 'conversation_limit', 'request_expired'].includes(error.code)) clear();
-    if (error.definite) pending = null;
-    publish({ phase: 'failed', error: error.code || 'network_error', retryable: !!pending });
+    const canReviseFailed = error.retryable === true && pending && error.requestId === pending.requestId
+      && typeof error.conversationId === 'string' && (!conversationId || error.conversationId === conversationId);
+    if (canReviseFailed) {
+      conversationId = error.conversationId;
+      pending = { ...pending, conversationId, requestId: requestId() };
+    } else if (error.definite && !(pending && error.recoverRequest === true && error.requestId === pending.requestId)) pending = null;
+    publish({ phase: 'failed', error: error.code || 'network_error', conversationId,
+      retryable: !!pending, canReviseFailed: !!canReviseFailed });
   }
   async function open() {
     stopHistory();
@@ -71,7 +87,7 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
     if (state.historyDeleting) return;
     if (['submitting', 'loading_scope', 'loading_history', 'closed'].includes(state.phase)) return;
     if (!state.resumable) { publish({ error: 'conversation_expired' }); return; }
-    if (pending && !retry) return;
+    if (pending && !retry && !state.canReviseFailed) return;
     if (!retry && (!message.trim() || [...message].length > 2000)) { publish({ error: 'invalid_request' }); return; }
     const oldPending = retry ? pending : null;
     const original = (selection || pageCursor) ? state.turns.at(-1)?.answer : null;
@@ -81,9 +97,8 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
     stopHistory();
     controller?.abort(); controller = new AbortController();
     const token = ++generation;
-    publish({ phase: 'submitting', error: null });
+    publish({ phase: 'submitting', error: null, canReviseFailed: false });
     try {
-      if (!await refresh(token)) return;
       const body = oldPending || {
         requestId: requestId(), scopeKey: state.scope.scopeKey, conversationId,
         message, pageObject: capturedPage, selection: capturedSelection,
@@ -91,6 +106,7 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
         ...(pageCursor ? { pageCursor } : {}),
       };
       pending = body;
+      if (!await refresh(token)) return;
       const result = await http('query', body);
       if (token !== generation) return;
       if (result.scopeKey !== state.scope.scopeKey) throw { code: 'scope_changed', definite: true };
