@@ -9,6 +9,7 @@ import { assistantAnswerMarkdown, copyAssistantMarkdown } from '../utils/assista
 import { initialAssistantWindow, fitAssistantWindow, moveAssistantWindow, resizeAssistantWindow } from '../utils/assistantWindow.js'
 import AssistantCopyButton from './AssistantCopyButton.vue'
 import AssistantFieldActions from './AssistantFieldActions.vue'
+import SingleFileInput from './SingleFileInput.vue'
 
 const props = defineProps({ open: Boolean })
 const emit = defineEmits(['close'])
@@ -248,7 +249,8 @@ onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTim
         <p v-if="uploadState.targetLabel" class="research-assistant__meta">{{ $t('assistant.upload.target', { name: uploadState.targetLabel }) }}</p>
         <form v-if="uploadOpen && (!uploadState.requestId || uploadState.canResubmit)" @submit.prevent="submitUpload">
           <label for="assistant-experiment-file">{{ $t('assistant.upload.file') }}</label>
-          <input id="assistant-experiment-file" type="file" accept=".csv,.xlsx" :disabled="uploadState.busy" @change="uploadFile = $event.target.files[0] || null" />
+          <SingleFileInput id="assistant-experiment-file" accept=".csv,.xlsx" :filename="uploadFile?.name"
+            :disabled="uploadState.busy" @change="uploadFile = $event.target.files[0] || null" />
           <button class="gpcs-button gpcs-button--primary" :disabled="uploadState.busy || !uploadFile">{{ $t(uploadState.canResubmit ? 'assistant.upload.resubmit' : 'assistant.upload.submit') }}</button>
         </form>
         <div role="status">
