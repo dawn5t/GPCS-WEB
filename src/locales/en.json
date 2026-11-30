@@ -722,14 +722,53 @@
     "assistant": {
         "title": "Research assistant",
         "mode": { "label": "Assistant workspace", "ask": "Ask", "dataEntry": "Data entry" },
-        "entryType": { "label": "Record type", "experiment": "Experiment", "method": "Method", "part": "Part" },
+        "entryType": { "label": "Record type", "experiment": "Experiment", "method": "Method", "part": "Part", "context": "Context" },
+        "contextEntry": {
+            "title": "Register a genetic context",
+            "file": "GenBank original (.gb or .gbk)",
+            "fileSize": "File size",
+            "bytes": "{size} bytes",
+            "chooseType": "Choose a context type",
+            "preflight": "Check context draft",
+            "unsaved": "Save your changes before checking or confirming this context.",
+            "objectId": "Context ID: {id}",
+            "detail": "Open context details",
+            "readbackScope": "Readback checks the name, host, type, references and unit summary. The report records the uploaded file’s digest. GPCS does not provide the archived file for comparison.",
+            "fields": { "name": "Context name", "host": "Host", "contextType": "Context type" },
+            "status": { "needs_review": "Review the preflight findings.", "ready": "Ready to confirm registration.", "confirmed": "Version confirmed." },
+            "validation": { "file": "Choose a .gb or .gbk file.", "name": "Enter the context name.", "host": "Enter the host.", "contextType": "Select the context type." },
+            "busy": {
+                "create": "Checking the context draft…",
+                "edit": "Saving changes…",
+                "recover": "Checking draft status…",
+                "confirm": "Registering the confirmed version…",
+                "recheck": "Checking the context and its receipt…"
+            },
+            "receiptStatus": {
+                "processing": "Registration is in progress…",
+                "blocked": "Preflight blocked context registration. See the QC report.",
+                "reservation_conflict": "Another request is handling this context, or a context with this name exists. See the QC report.",
+                "rejected": "The target dataset rejected context registration. See the QC report.",
+                "uncertain": "Registration is unconfirmed. Check the status again.",
+                "awaiting_readback": "The context was registered. Verification is pending.",
+                "mismatch": "The registered context differs from the confirmed draft. See the QC report.",
+                "verified": "Context registered and details verified.",
+                "existing": "Existing context details verified."
+            },
+            "errors": {
+                "invalid_fields": "Review the context fields and try again.",
+                "file_type": "Choose a GenBank file with a .gb or .gbk suffix.",
+                "draft_missing": "No context draft was found. Choose the original file and prepare it again.",
+                "confirm_unknown": "The registration result is unknown. Check the draft status to recover it."
+            }
+        },
         "partEntry": {
             "title": "Register a part",
             "file": "GenBank original (.gb or .gbk)",
             "fileSize": "File size",
             "bytes": "{size} bytes",
             "nameHelp": "Use the approved name that matches the label in the GenBank file.",
-            "chooseFunctionality": "Choose a function",
+            "chooseType": "Choose a function",
             "labelMatched": "The registered name matches the source label {name}.",
             "preflight": "Check part draft",
             "unsaved": "Save your changes before checking or confirming this part.",

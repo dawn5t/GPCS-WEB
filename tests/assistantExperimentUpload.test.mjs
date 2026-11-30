@@ -67,7 +67,7 @@ test('upload stays unavailable on a query-only deployment', async () => {
   assert.equal(client.state.requestId, null);
 });
 
-for (const type of ['method', 'part']) test(`a ${type}-only deployment preserves a prior experiment receipt without requesting it`, async () => {
+for (const type of ['method', 'part', 'context']) test(`a ${type}-only deployment preserves a prior experiment receipt without requesting it`, async () => {
   const storage = sessionStorage();
   const key = 'gpcs.assistant.experiment-upload';
   const previousRequestId = 'c92e6373-5310-490d-8ec8-eb8fd0925144';

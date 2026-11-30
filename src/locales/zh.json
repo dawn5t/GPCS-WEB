@@ -721,14 +721,53 @@
     "assistant": {
         "title": "科研助手",
         "mode": { "label": "助手工作区", "ask": "问答", "dataEntry": "录入" },
-        "entryType": { "label": "录入类型", "experiment": "实验", "method": "方法", "part": "元件" },
+        "entryType": { "label": "录入类型", "experiment": "实验", "method": "方法", "part": "元件", "context": "遗传背景" },
+        "contextEntry": {
+            "title": "登记遗传背景",
+            "file": "GenBank 原件（.gb 或 .gbk）",
+            "fileSize": "文件大小",
+            "bytes": "{size} 字节",
+            "chooseType": "选择遗传背景类型",
+            "preflight": "预检遗传背景草稿",
+            "unsaved": "请先保存修改，再重新预检或确认登记。",
+            "objectId": "遗传背景编号：{id}",
+            "detail": "查看遗传背景详情",
+            "readbackScope": "回读核对名称、宿主、类型、引用及单元概要。报告保留上传文件的摘要。GPCS 当前未提供归档原件供比对。",
+            "fields": { "name": "遗传背景名称", "host": "宿主", "contextType": "类型" },
+            "status": { "needs_review": "请检查预检发现的问题。", "ready": "可以确认登记。", "confirmed": "已确认该版本。" },
+            "validation": { "file": "请选择 .gb 或 .gbk 文件。", "name": "请输入遗传背景名称。", "host": "请输入宿主。", "contextType": "请选择遗传背景类型。" },
+            "busy": {
+                "create": "正在预检遗传背景草稿…",
+                "edit": "正在保存修改…",
+                "recover": "正在查询草稿状态…",
+                "confirm": "正在登记已确认的版本…",
+                "recheck": "正在核对遗传背景和回执…"
+            },
+            "receiptStatus": {
+                "processing": "正在登记遗传背景…",
+                "blocked": "预检未通过，遗传背景登记已停止。请查看 QC 报告。",
+                "reservation_conflict": "另一请求正在处理此遗传背景，或目标库中已有同名遗传背景。请查看 QC 报告。",
+                "rejected": "目标库拒绝登记此遗传背景。请查看 QC 报告。",
+                "uncertain": "登记结果待核对。请再次查询状态。",
+                "awaiting_readback": "遗传背景已登记，等待回读核验。",
+                "mismatch": "回读遗传背景与确认的草稿有差异。请查看 QC 报告。",
+                "verified": "遗传背景已登记，详情核验通过。",
+                "existing": "已有遗传背景详情核验通过。"
+            },
+            "errors": {
+                "invalid_fields": "请检查遗传背景字段后重试。",
+                "file_type": "请选择 .gb 或 .gbk 格式的 GenBank 文件。",
+                "draft_missing": "未找到遗传背景草稿。请重新选择原件并预检。",
+                "confirm_unknown": "登记结果未知。请查询草稿状态以恢复本次登记。"
+            }
+        },
         "partEntry": {
             "title": "登记元件",
             "file": "GenBank 原件（.gb 或 .gbk）",
             "fileSize": "文件大小",
             "bytes": "{size} 字节",
             "nameHelp": "请填写已确认的正式名称，并与 GenBank 文件中的标签保持一致。",
-            "chooseFunctionality": "选择元件功能",
+            "chooseType": "选择元件功能",
             "labelMatched": "正式名称与原件标签 {name} 一致。",
             "preflight": "预检元件草稿",
             "unsaved": "请先保存修改，再重新预检或确认登记。",

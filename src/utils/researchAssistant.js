@@ -18,7 +18,7 @@ const finishedUploadStatuses = ['blocked', 'reservation_conflict', 'rejected', '
 const emptyUploadResult = { status: null, experimentId: null, reportUrl: null, canStartNew: false, canResubmit: false };
 export const uploadRequestErrors = { 400: 'invalid_file', 403: 'denied', 408: 'transfer_timeout', 411: 'length_required',
   413: 'file_too_large', 415: 'file_type', 422: 'invalid_file' };
-const unavailableUpload = { available: false, experimentAvailable: false, draftsAvailable: false, methodAvailable: false, partAvailable: false, targetLabel: '' };
+const unavailableUpload = { available: false, experimentAvailable: false, draftsAvailable: false, methodAvailable: false, partAvailable: false, contextAvailable: false, targetLabel: '' };
 const emptyUploadState = { ...unavailableUpload, requestId: null, busy: false, error: null, ...emptyUploadResult };
 
 export function hasAssistantObjectEntry(value, type) {
@@ -30,7 +30,9 @@ function uploadCapability(value) {
   const experimentAvailable = value.experimentAvailable !== false;
   const methodAvailable = hasAssistantObjectEntry(value, 'method');
   const partAvailable = hasAssistantObjectEntry(value, 'part');
-  return { available: experimentAvailable || methodAvailable || partAvailable, experimentAvailable, methodAvailable, partAvailable,
+  const contextAvailable = hasAssistantObjectEntry(value, 'context');
+  return { available: experimentAvailable || methodAvailable || partAvailable || contextAvailable,
+    experimentAvailable, methodAvailable, partAvailable, contextAvailable,
     draftsAvailable: experimentAvailable && value.draftsAvailable === true,
     targetLabel: typeof value.targetLabel === 'string' ? value.targetLabel : '' };
 }
