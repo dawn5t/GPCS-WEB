@@ -42,7 +42,10 @@ function answerMarkdown(answer, { t, sourceUrl = (source, section) => `/${source
   const afterTable = answer.display?.sourcePlacement === 'afterTable';
   const tableLink = afterTable ? (_source, label) => literal(label) : link;
   const sourceList = [];
-  if (afterTable && sources.length) {
+  const columns = answer.display?.columns;
+  const readingsWithoutLinks = !brief && !answer.experimentSearch && answer.facts?.length && columns?.length
+    && !columns.some(column => ['experimentId', 'name', 'source'].includes(column));
+  if ((afterTable || readingsWithoutLinks) && sources.length) {
     const links = [];
     for (const source of sources) {
       if (verifiedSource(source.entityType, source.entityId) !== source) return t('invalidAnswer');

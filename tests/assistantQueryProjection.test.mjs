@@ -6,6 +6,20 @@ import { assistantDisplayTurns, createResearchAssistant } from '../src/utils/res
 const t = key => key === 'columnState.unread' ? 'Not yet read' : key;
 const source = id => ({ sourceId: `experiment:${id}`, entityType: 'experiment', entityId: id, label: `Experiment ${id}` });
 
+test('a measurement table with just the requested readings retains its experiment link', () => {
+  const answer = {
+    status: 'answer',
+    sources: [source('17')],
+    facts: [{ experimentId: '17', recordId: 'R-3', measureName: 'Readout', value: 0,
+      unit: '', sourceIds: ['experiment:17'] }],
+    display: { columns: ['measurementName', 'value', 'unit'] },
+  };
+  const markdown = assistantAnswerMarkdown(answer, { t });
+  assert.match(markdown, /\| measurement \| value \| unit \|/);
+  assert.match(markdown, /\| Readout \| 0 \| missingUnit \|/);
+  assert.match(markdown.split('missingUnit |').at(-1), /\[Experiment 17\]\(\/experiment\/17#experiment-records\)/);
+});
+
 test('source placement alone keeps each original table and appends verified links', () => {
   const sources = [source('2'), {sourceId:'part:3',entityType:'part',entityId:'3',label:'Part 3'}];
   const fixtures = [
