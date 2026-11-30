@@ -4,7 +4,8 @@ import '/src/assets/OperationEdit.css';
 export default {
     props: {
         stepList: Array,
-        validationError: String
+        validationError: String,
+        validationErrorId: { type: String, default: 'operation-field-error' }
     },
     data() {
         return {
@@ -80,14 +81,14 @@ export default {
     <li v-for="(step, index) in steps" :key="index">
         <div class="list-step-name">
             <input class="input-step-name" type="text"
-                :aria-invalid="Boolean(validationError && index + 1 < steps.length && !step.name.trim())" :aria-describedby="validationError ? 'operation-field-error' : undefined"
+                :aria-invalid="Boolean(validationError && index + 1 < steps.length && !step.name.trim())" :aria-describedby="validationError ? validationErrorId : undefined"
                 v-model="step.name" :required="index + 1 < steps.length"
                 :placeholder="$t('method.operation.Step name')" :aria-label="$t('method.operation.Step name') + ' ' + (index + 1)"
                 @input="onStepNameChanged(index)" />
         </div>
         <div class="list-step-description">
             <textarea class="input-step-description"
-                :aria-invalid="Boolean(validationError && index + 1 < steps.length && !step.description.trim())" :aria-describedby="validationError ? 'operation-field-error' : undefined"
+                :aria-invalid="Boolean(validationError && index + 1 < steps.length && !step.description.trim())" :aria-describedby="validationError ? validationErrorId : undefined"
                 v-model="step.description" :required="index + 1 < steps.length"
                 :placeholder="$t('method.operation.Step description')" :aria-label="$t('method.operation.Step description') + ' ' + (index + 1)"
                 @input="onStepDescriptionChanged(index)">

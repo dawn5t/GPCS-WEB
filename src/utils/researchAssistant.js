@@ -18,7 +18,21 @@ const finishedUploadStatuses = ['blocked', 'reservation_conflict', 'rejected', '
 const emptyUploadResult = { status: null, experimentId: null, reportUrl: null, canStartNew: false, canResubmit: false };
 export const uploadRequestErrors = { 400: 'invalid_file', 403: 'denied', 408: 'transfer_timeout', 411: 'length_required',
   413: 'file_too_large', 415: 'file_type', 422: 'invalid_file' };
-const emptyUploadState = { available: false, draftsAvailable: false, targetLabel: '', requestId: null, busy: false, error: null, ...emptyUploadResult };
+const unavailableUpload = { available: false, experimentAvailable: false, draftsAvailable: false, methodAvailable: false, targetLabel: '' };
+const emptyUploadState = { ...unavailableUpload, requestId: null, busy: false, error: null, ...emptyUploadResult };
+
+export function hasAssistantMethodEntry(value) {
+  return value?.available === true && Array.isArray(value.entryTypes) && value.entryTypes.includes('method');
+}
+
+function uploadCapability(value) {
+  if (value?.available !== true) return unavailableUpload;
+  const experimentAvailable = value.experimentAvailable !== false;
+  const methodAvailable = hasAssistantMethodEntry(value);
+  return { available: experimentAvailable || methodAvailable, experimentAvailable, methodAvailable,
+    draftsAvailable: experimentAvailable && value.draftsAvailable === true,
+    targetLabel: typeof value.targetLabel === 'string' ? value.targetLabel : '' };
+}
 
 export async function assistantUploadJson(request, url, body) {
   const json = body && !(body instanceof FormData);
@@ -49,7 +63,7 @@ export function createAssistantExperimentUpload({ fetch: request = globalThis.fe
   let confirmedReceiptId;
   const publish = patch => { state = { ...state, ...patch }; onChange(state); };
   const http = (url, body) => assistantUploadJson(request, url, body);
-  const deny = () => publish({ ...emptyUploadResult, available: false, draftsAvailable: false, targetLabel: '', error: 'denied' });
+  const deny = () => publish({ ...emptyUploadResult, ...unavailableUpload, error: 'denied' });
 
   function showReceipt(receipt, id) {
     const result = normalizeUploadReceipt(receipt, id);
@@ -60,7 +74,7 @@ export function createAssistantExperimentUpload({ fetch: request = globalThis.fe
   async function refresh() {
     if (!state.available && state.error === 'denied') return open();
     const id = state.requestId;
-    if (!state.available || !id || state.busy) return;
+    if (!state.experimentAvailable || !id || state.busy) return;
     const token = generation;
     publish({ busy: true, error: null, canResubmit: false });
     try {
@@ -74,11 +88,12 @@ export function createAssistantExperimentUpload({ fetch: request = globalThis.fe
         return;
       }
       // The receipt endpoint also returns 404 when the operator is unauthorized.
-      const authorized = (await http(uploadEndpoint))?.available === true;
+      const capability = uploadCapability(await http(uploadEndpoint));
       if (token !== generation) return;
-      if (!authorized) { deny(); return; }
+      if (!capability.available) { deny(); return; }
+      if (!capability.experimentAvailable) { publish({ ...capability, ...emptyUploadResult, requestId: null }); return; }
       const canResubmit = confirmedReceiptId !== id;
-      publish({ ...emptyUploadResult, canResubmit, error: canResubmit ? 'receipt_missing' : 'status_unavailable' });
+      publish({ ...capability, ...emptyUploadResult, canResubmit, error: canResubmit ? 'receipt_missing' : 'status_unavailable' });
     } catch (error) {
       if (token !== generation) return;
       if ([401, 403].includes(error.status)) deny();
@@ -91,14 +106,16 @@ export function createAssistantExperimentUpload({ fetch: request = globalThis.fe
   async function open() {
     if (state.busy) return;
     const token = ++generation;
-    publish({ available: false, draftsAvailable: false, busy: true });
+    publish({ ...unavailableUpload, busy: true });
     try {
-      const options = await http(uploadEndpoint);
-      if (token !== generation || options?.available !== true) return;
-      let id = state.requestId;
-      try { id = getStorage().getItem(uploadStorageKey); } catch { /* Current in-memory receipt remains usable. */ }
-      publish({ available: true, draftsAvailable: options.draftsAvailable === true, targetLabel: typeof options.targetLabel === 'string' ? options.targetLabel : '',
-        requestId: uploadUuid.test(id) ? id : null, error: null, ...emptyUploadResult });
+      const capability = uploadCapability(await http(uploadEndpoint));
+      if (token !== generation || !capability.available) return;
+      let id = null;
+      if (capability.experimentAvailable) {
+        id = state.requestId;
+        try { id = getStorage().getItem(uploadStorageKey); } catch { /* Current in-memory receipt remains usable. */ }
+      }
+      publish({ ...capability, requestId: uploadUuid.test(id) ? id : null, error: null, ...emptyUploadResult });
     } catch {
       // Older deployments may not serve the upload capability endpoint.
     } finally {
@@ -108,7 +125,7 @@ export function createAssistantExperimentUpload({ fetch: request = globalThis.fe
   }
 
   async function submit(file) {
-    if (!state.available || state.busy || (state.requestId && !state.canResubmit) || !file) return;
+    if (!state.experimentAvailable || state.busy || (state.requestId && !state.canResubmit) || !file) return;
     const resubmitting = state.canResubmit;
     const token = generation;
     const id = state.requestId ?? requestId();

@@ -721,6 +721,50 @@
     "assistant": {
         "title": "科研助手",
         "mode": { "label": "助手工作区", "ask": "问答", "dataEntry": "录入" },
+        "entryType": { "label": "录入类型", "experiment": "实验", "method": "方法" },
+        "methodEntry": {
+            "title": "登记实验方法",
+            "preflight": "预检方法草稿",
+            "confirm": "确认登记第 {version} 版",
+            "continue": "继续登记第 {version} 版",
+            "startNew": "新建方法草稿",
+            "restoreVersion": "使用已保存版本",
+            "unsaved": "请先保存修改，再确认登记。",
+            "discardEdits": "要放弃未保存的修改，新建方法草稿吗？",
+            "objectId": "方法编号：{id}",
+            "detail": "查看方法详情",
+            "fields": { "name": "方法标题", "author": "作者", "date": "方法日期", "operations": "操作步骤" },
+            "validation": {
+                "name": "请输入有效的方法标题。",
+                "author": "请输入有效的作者名称。",
+                "date": "请输入有效日期，格式为 YYYY-MM-DD。",
+                "operations": "请填写至少一个步骤，每步都需填写名称和说明。"
+            },
+            "busy": {
+                "create": "正在预检方法草稿…",
+                "edit": "正在保存修改…",
+                "recover": "正在查询草稿状态…",
+                "confirm": "正在登记已确认的版本…",
+                "recheck": "正在核对方法和回执…"
+            },
+            "receiptStatus": {
+                "processing": "正在登记方法…",
+                "blocked": "预检未通过，方法登记已停止。请查看 QC 报告。",
+                "reservation_conflict": "另一请求正在处理此方法，或目标库中已有同名方法。请查看 QC 报告。",
+                "rejected": "目标库拒绝登记此方法。请查看 QC 报告。",
+                "uncertain": "登记结果待核对。请再次查询状态。",
+                "awaiting_readback": "方法已登记，等待回读核验。",
+                "mismatch": "回读方法与确认的草稿有差异。请查看 QC 报告。",
+                "verified": "方法登记并核验通过。",
+                "existing": "已有方法核验通过。"
+            },
+            "errors": {
+                "invalid_fields": "请检查方法字段后重试。",
+                "request_too_large": "草稿超过大小限制。请缩短文本后重试。",
+                "draft_missing": "未找到方法草稿。请填写字段并重新预检。",
+                "confirm_unknown": "登记结果未知。请查询草稿状态以恢复本次登记。"
+            }
+        },
         "experimentDraft": {
             "title": "实验草稿",
             "open": "整理后上传",

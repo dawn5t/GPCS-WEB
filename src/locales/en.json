@@ -722,6 +722,50 @@
     "assistant": {
         "title": "Research assistant",
         "mode": { "label": "Assistant workspace", "ask": "Ask", "dataEntry": "Data entry" },
+        "entryType": { "label": "Record type", "experiment": "Experiment", "method": "Method" },
+        "methodEntry": {
+            "title": "Register a method",
+            "preflight": "Check method draft",
+            "confirm": "Confirm registration of version {version}",
+            "continue": "Continue registration of version {version}",
+            "startNew": "New method draft",
+            "restoreVersion": "Use the saved version",
+            "unsaved": "Save your changes before confirming this method.",
+            "discardEdits": "Discard the unsaved changes and start a new method draft?",
+            "objectId": "Method ID: {id}",
+            "detail": "Open method details",
+            "fields": { "name": "Method title", "author": "Author", "date": "Method date", "operations": "Procedure steps" },
+            "validation": {
+                "name": "Enter a valid method title.",
+                "author": "Enter a valid author name.",
+                "date": "Enter a valid date in YYYY-MM-DD format.",
+                "operations": "Enter at least one step with a name and description."
+            },
+            "busy": {
+                "create": "Checking the method draft…",
+                "edit": "Saving changes…",
+                "recover": "Checking draft status…",
+                "confirm": "Registering the confirmed version…",
+                "recheck": "Checking the method and its receipt…"
+            },
+            "receiptStatus": {
+                "processing": "Registration is in progress…",
+                "blocked": "Preflight blocked method registration. See the QC report.",
+                "reservation_conflict": "Another request is handling this method, or a method with this title already exists. See the QC report.",
+                "rejected": "The target dataset rejected method registration. See the QC report.",
+                "uncertain": "Registration is unconfirmed. Check the status again.",
+                "awaiting_readback": "The method was registered. Verification is pending.",
+                "mismatch": "The registered method differs from the confirmed draft. See the QC report.",
+                "verified": "Method registered and verified.",
+                "existing": "Existing method verified."
+            },
+            "errors": {
+                "invalid_fields": "Review the method fields, then try again.",
+                "request_too_large": "The draft exceeds the size limit. Shorten the text and try again.",
+                "draft_missing": "No method draft was found. Fill in the fields to prepare it again.",
+                "confirm_unknown": "The registration result is unknown. Check the draft status to recover it."
+            }
+        },
         "experimentDraft": {
             "title": "Experiment draft",
             "open": "Prepare before upload",

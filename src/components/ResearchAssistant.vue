@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { createAssistantExperimentUpload, createResearchAssistant, assistantSourceRoute, assistantDisplayTurns, assistantNextCursor } from '../utils/researchAssistant.js'
 import { createAssistantExperimentDraft } from '../utils/assistantExperimentDraft.js'
+import { createAssistantMethodDraft } from '../utils/assistantMethodDraft.js'
 import '../assets/ResearchAssistant.css'
 import { renderSafeNote } from '../utils/safeRichText.js'
 import { assistantAnswerMarkdown, copyAssistantMarkdown } from '../utils/assistantMarkdown.js'
@@ -11,6 +12,7 @@ import { initialAssistantWindow, fitAssistantWindow, moveAssistantWindow, resize
 import AssistantCopyButton from './AssistantCopyButton.vue'
 import AssistantExperimentEntry from './AssistantExperimentEntry.vue'
 import AssistantFieldActions from './AssistantFieldActions.vue'
+import AssistantMethodEntry from './AssistantMethodEntry.vue'
 
 const props = defineProps({ open: Boolean })
 const emit = defineEmits(['close'])
@@ -23,10 +25,20 @@ const uploadClient = createAssistantExperimentUpload({ onChange: value => { uplo
 const uploadState = ref(uploadClient.state)
 const draftClient = createAssistantExperimentDraft({ onChange: value => { draftState.value = value } })
 const draftState = ref(draftClient.state)
+const methodClient = createAssistantMethodDraft({ onChange: value => { methodState.value = value } })
+const methodState = ref(methodClient.state)
 const modeKey = 'gpcs.assistant.mode'
+const entryKey = 'gpcs.assistant.entry-type'
 const preferredMode = ref('ask')
-try { if (sessionStorage.getItem(modeKey) === 'data-entry') preferredMode.value = 'data-entry' } catch { /* The mode remains available in this window. */ }
-const mode = computed(() => uploadState.value.available ? preferredMode.value : 'ask')
+const preferredEntry = ref('experiment')
+try {
+  if (sessionStorage.getItem(modeKey) === 'data-entry') preferredMode.value = 'data-entry'
+  if (sessionStorage.getItem(entryKey) === 'method') preferredEntry.value = 'method'
+} catch { /* The selection remains available in this window. */ }
+const methodAvailable = computed(() => uploadState.value.methodAvailable && methodState.value.available)
+const dataEntryAvailable = computed(() => uploadState.value.experimentAvailable || methodAvailable.value)
+const mode = computed(() => dataEntryAvailable.value ? preferredMode.value : 'ask')
+const entryType = computed(() => methodAvailable.value && (!uploadState.value.experimentAvailable || preferredEntry.value === 'method') ? 'method' : 'experiment')
 const dataModeButton = ref(null)
 const input = ref(null)
 const draft = ref('')
@@ -169,6 +181,10 @@ function selectMode(value) {
   preferredMode.value = value
   try { sessionStorage.setItem(modeKey, value) } catch { /* The mode remains available in this window. */ }
 }
+function selectEntry(value) {
+  preferredEntry.value = value
+  try { sessionStorage.setItem(entryKey, value) } catch { /* The selection remains available in this window. */ }
+}
 function containMobileFocus(event) {
   if (!window.matchMedia('(max-width: 767px)').matches) return
   const controls = [...event.currentTarget.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled), [tabindex="0"]')].filter(element => element.tabIndex >= 0 && element.getClientRects().length)
@@ -192,6 +208,7 @@ watch(() => props.open, async open => {
     ++copyGeneration; clearTimeout(copyTimer); manualCopy.value = null; copied.value = ''
     uploadClient.close()
     draftClient.close()
+    methodClient.close()
     client.close()
     endWindow()
     await nextTick(); opener?.focus?.()
@@ -199,6 +216,9 @@ watch(() => props.open, async open => {
 })
 watch(() => uploadState.value.draftsAvailable, available => {
   if (props.open) draftClient.open(available)
+})
+watch(() => uploadState.value.methodAvailable, available => {
+  if (props.open) methodClient.open(available)
 })
 watch(() => draftState.value.error, error => {
   if (error === 'denied') uploadClient.close()
@@ -210,6 +230,7 @@ watch(() => context?.getContext(), () => {
   client.reset()
   uploadClient.close()
   draftClient.close()
+  methodClient.close()
   if (props.open) {
     client.open().then(() => client.loadConversations())
     uploadClient.open()
@@ -219,7 +240,7 @@ watch(() => state.value.turns.at(-1)?.answer.requestId, async () => { await next
 watch([() => state.value.conversationId, () => state.value.scope?.scopeKey], () => { ++copyGeneration; clearTimeout(copyTimer); manualCopy.value = null; copied.value = '' })
 document.addEventListener('keydown', escape)
 window.addEventListener('resize', resizeViewport)
-onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTimer); client.close(); uploadClient.close(); draftClient.close(); endWindow(); document.removeEventListener('keydown', escape); window.removeEventListener('resize', resizeViewport) })
+onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTimer); client.close(); uploadClient.close(); draftClient.close(); methodClient.close(); endWindow(); document.removeEventListener('keydown', escape); window.removeEventListener('resize', resizeViewport) })
 </script>
 
 <template>
@@ -231,7 +252,7 @@ onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTim
         <button class="gpcs-button gpcs-button--quiet" type="button" data-assistant-action="close" @click="close">{{ $t('assistant.close') }}</button>
       </div>
     </header>
-    <div v-if="uploadState.available" class="research-assistant__toolbar research-assistant__modes" role="group" :aria-label="$t('assistant.mode.label')">
+    <div v-if="dataEntryAvailable" class="research-assistant__toolbar research-assistant__modes" role="group" :aria-label="$t('assistant.mode.label')">
       <button class="gpcs-button" :class="mode === 'ask' ? 'gpcs-button--primary' : 'gpcs-button--quiet'" type="button" data-testid="assistant-mode-ask" :aria-pressed="mode === 'ask'" @click="selectMode('ask')">{{ $t('assistant.mode.ask') }}</button>
       <button ref="dataModeButton" class="gpcs-button" :class="mode === 'data-entry' ? 'gpcs-button--primary' : 'gpcs-button--quiet'" type="button" data-testid="assistant-mode-data-entry" :aria-pressed="mode === 'data-entry'" @click="selectMode('data-entry')">{{ $t('assistant.mode.dataEntry') }}</button>
     </div>
@@ -254,11 +275,20 @@ onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTim
       <p class="research-assistant__meta">{{ $t('assistant.historyStorage') }}</p>
     </section>
     <p v-if="state.historyError" v-show="mode === 'ask'" class="research-assistant__history-error" role="status">{{ historyErrorText }}</p>
-    <div v-if="uploadState.available" v-show="mode === 'data-entry'" class="research-assistant__body">
+    <div v-if="methodAvailable" v-show="mode === 'data-entry'" class="research-assistant__toolbar" role="group" :aria-label="$t('assistant.entryType.label')">
+      <button v-if="uploadState.experimentAvailable" data-testid="assistant-entry-type-experiment" class="gpcs-button" :class="entryType === 'experiment' ? '' : 'gpcs-button--quiet'" type="button" :aria-pressed="entryType === 'experiment'" @click="selectEntry('experiment')">{{ $t('assistant.entryType.experiment') }}</button>
+      <button data-testid="assistant-entry-type-method" class="gpcs-button" :class="entryType === 'method' ? '' : 'gpcs-button--quiet'" type="button" :aria-pressed="entryType === 'method'" @click="selectEntry('method')">{{ $t('assistant.entryType.method') }}</button>
+    </div>
+    <div v-if="uploadState.experimentAvailable" v-show="mode === 'data-entry' && entryType === 'experiment'" class="research-assistant__body">
       <AssistantExperimentEntry :upload="uploadState" :drafts="draftState"
         @quick-submit="uploadClient.submit" @quick-recover="uploadClient.refresh" @quick-new="uploadClient.startNew"
         @draft-create="draftClient.create" @draft-recover="draftClient.recover" @draft-new="draftClient.startNew"
         @draft-edit="draftClient.edit" @draft-suggest="draftClient.suggest" @draft-confirm="draftClient.confirm" @draft-recheck="draftClient.recheck" />
+    </div>
+    <div v-if="methodAvailable" v-show="mode === 'data-entry' && entryType === 'method'" class="research-assistant__body">
+      <AssistantMethodEntry :state="methodState" :target-label="uploadState.targetLabel" :context-key="context?.getContext() || ''"
+        @create="methodClient.create" @edit="methodClient.edit" @confirm="methodClient.confirm" @recover="methodClient.recover"
+        @recheck="methodClient.recheck" @new="methodClient.startNew" />
     </div>
     <div v-show="mode === 'ask'" ref="body" class="research-assistant__body">
       <section class="research-assistant__guide" :aria-label="$t('assistant.guideTitle')">
