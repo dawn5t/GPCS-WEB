@@ -689,6 +689,7 @@
         "Export method": "导出 Markdown"
     },
     "assistant": {
+        "referenceScope": { "page": "当前页面", "previous": "刚才查询" },
         "title": "科研助手",
         "close": "关闭",
         "guideTitle": "如何提问",
@@ -799,6 +800,7 @@
             "context-records": "实验遗传背景包含此元件"
         },
         "errors": {
+            "plan_unverified": "本次查询要求未能核实，查询尚未执行。你可以重试或修改问题。",
             "general": "本次检索未完成，请重试。",
             "network_error": "连接中断，结果未知。请取回本轮结果后再提新问题。",
             "scope_unresolved": "尚未确认允许访问的数据范围，检索已暂停。",

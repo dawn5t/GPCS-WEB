@@ -690,6 +690,7 @@
         "Export method": "Export Markdown"
     },
     "assistant": {
+        "referenceScope": { "page": "Current page", "previous": "Previous query" },
         "title": "Research assistant",
         "close": "Close",
         "guideTitle": "How to ask",
@@ -800,6 +801,7 @@
             "context-records": "Part contained in the genetic context"
         },
         "errors": {
+            "plan_unverified": "The query requirements could not be verified. No query was run. Retry or revise your question.",
             "general": "Retrieval did not complete. Please retry.",
             "network_error": "Connection lost; result unknown. Recover this response before sending a new question.",
             "scope_unresolved": "Readable scope is not confirmed. Queries are paused.",

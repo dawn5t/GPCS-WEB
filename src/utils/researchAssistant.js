@@ -25,13 +25,14 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
   function clear() { conversationId = null; pending = null; publish({ conversationId: null, turns: [], retryable: false, canReviseFailed: false, resumable: true, hasEarlier: false, nextBefore: null }); }
   function stopHistory() { ++historyGeneration; historyController?.abort(); publish({ historyLoading: false }); }
   function invalidate() { ++identityGeneration; deleteController?.abort(); stopHistory(); clear(); publish({ conversations: [], historyTotal: 0, historyHasMore: false, historyError: null, historyErrorOperation: null, historyDeleting: null }); }
-  async function http(path, body, { signal = controller?.signal, method = body ? 'POST' : 'GET' } = {}) {
+  async function http(path, body, { signal = controller?.signal, method = body ? 'POST' : 'GET', queryId } = {}) {
     const context = getContext();
     const locale = getLocale();
     if (!body && locale) path += (path.includes('?') ? '&' : '?') + 'locale=' + (locale.toLowerCase().startsWith('en') ? 'en' : 'zh');
     const result = await request('/assistant/' + path, {
       method, credentials: 'same-origin', signal,
-      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(context ? { Authorization: 'Context ' + context } : {}) },
+      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(context ? { Authorization: 'Context ' + context } : {}),
+        ...(queryId ? { 'X-Assistant-Request-ID': queryId } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     let data;
@@ -42,10 +43,10 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
     }
     return data;
   }
-  async function refresh(token) {
+  async function refresh(token, queryId) {
     let scope;
     try {
-      scope = await http('capabilities');
+      scope = await http('capabilities', null, { queryId });
     } catch (error) {
       if (error.status >= 500 && error.status < 600) throw { ...error, definite: false };
       throw error;
@@ -106,7 +107,7 @@ export function createResearchAssistant({ fetch: request = globalThis.fetch, get
         ...(pageCursor ? { pageCursor } : {}),
       };
       pending = body;
-      if (!await refresh(token)) return;
+      if (!await refresh(token, body.requestId)) return;
       const result = await http('query', body);
       if (token !== generation) return;
       if (result.scopeKey !== state.scope.scopeKey) throw { code: 'scope_changed', definite: true };
@@ -247,6 +248,7 @@ export function assistantDisplayTurns(turns) {
     const oldAssociation = previous?.answer.partExperiments;
     const samePresentation = previous && JSON.stringify(turn.answer.display?.columns ?? []) === JSON.stringify(previous.answer.display?.columns ?? []) &&
       (turn.answer.display?.format ?? 'default') === (previous.answer.display?.format ?? 'default') &&
+      (turn.answer.display?.sourcePlacement ?? 'default') === (previous.answer.display?.sourcePlacement ?? 'default') &&
       JSON.stringify(turn.answer.appliedQuery ?? null) === JSON.stringify(previous.answer.appliedQuery ?? null);
     if (association?.queryId && association.queryId === oldAssociation?.queryId && association.partId === oldAssociation.partId &&
         samePresentation && turn.answer.scopeKey === previous.answer.scopeKey && turn.answer.conversationId === previous.answer.conversationId &&

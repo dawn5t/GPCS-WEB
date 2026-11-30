@@ -83,7 +83,7 @@ test('display pagination never combines different saved languages or styles', as
   const { assistantDisplayTurns } = await import('../src/utils/researchAssistant.js');
   const turn = { message: 'query', answer: { scopeKey: 'scope', conversationId: 'one', sources: [], notices: [],
     answerLanguage: 'en', responseStyle: 'brief', experimentSearch: { queryId: 'one', items: [], coverage: {} } } };
-  for (const change of [{ answerLanguage: 'zh' }, { responseStyle: 'default' }]) {
+  for (const change of [{ answerLanguage: 'zh' }, { responseStyle: 'default' }, { display: { sourcePlacement: 'afterTable' } }]) {
     const next = structuredClone(turn); Object.assign(next.answer, change);
     assert.equal(assistantDisplayTurns([turn, next]).length, 2);
   }
@@ -199,9 +199,10 @@ test('confirmed failed query retries the same task with a fresh ID after navigat
 
 test('a gateway outage before send and a cache verification outage preserve the original task', async () => {
   let mode = 'ok';
-  const posts = [];
+  const posts = [], preflightIds = [];
   const client = createResearchAssistant({ fetch: async (url, options) => {
     if (url.endsWith('capabilities')) {
+      preflightIds.push(options.headers['X-Assistant-Request-ID']);
       return mode === 'gateway' ? new Response('Unavailable', {status: 503}) : response(scope);
     }
     const body = JSON.parse(options.body);
@@ -226,6 +227,8 @@ test('a gateway outage before send and a cache verification outage preserve the 
   assert.deepEqual(posts[0], posts[1]);
   assert.deepEqual(posts[1], posts[2]);
   assert.deepEqual(posts[2], posts[3]);
+  assert.equal(preflightIds[0], undefined);
+  assert.deepEqual(preflightIds.slice(1), Array(5).fill(posts[0].requestId));
   assert.equal(client.state.turns.length, 1);
 });
 

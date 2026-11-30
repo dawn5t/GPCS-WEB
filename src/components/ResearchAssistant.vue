@@ -39,6 +39,8 @@ const busy = computed(() => !!state.value.historyDeleting || ['loading_scope', '
 const pageObject = computed(() => ['part', 'experiment', 'method', 'context'].includes(route.name) && /^[1-9]\d*$/.test(String(route.params.ID)) ? { type: route.name, id: String(route.params.ID) } : null)
 const candidates = computed(() => state.value.resumable && state.value.phase === 'choosing' ? state.value.turns.at(-1)?.answer.candidates || [] : [])
 const label = object => `${t('assistant.' + object.type)} #${object.id}`
+const candidateName = candidate => candidate.referenceScope && (!candidate.name || candidate.name === candidate.id)
+  ? t('assistant.referenceScope.' + candidate.referenceScope) : candidate.name
 const placeholder = computed(() => pageObject.value?.type === 'context' ? 'assistant.contextPlaceholder' : pageObject.value?.type === 'method' ? 'assistant.methodPlaceholder' : !pageObject.value ? 'assistant.catalogPlaceholder' :
   pageObject.value.type === 'experiment' ? 'assistant.experimentPlaceholder' : 'assistant.placeholder')
 const sourceRoute = source => assistantSourceRoute(source, context?.getContext())
@@ -238,7 +240,7 @@ onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTim
         <button v-if="index === messages.length - 1 && ['search_changed', 'source_changed', 'page_expired'].includes(state.error)" class="gpcs-button" type="button" :disabled="busy" @click="newConversation(turn.message)">{{ $t('assistant.restartSearch') }}</button>
         <button v-if="state.resumable === false" class="gpcs-button gpcs-button--quiet" type="button" data-assistant-action="ask-again" @click="newConversation(turn.message)">{{ $t('assistant.askAgain') }}</button>
         <div v-if="index === messages.length - 1" class="research-assistant__candidates">
-          <button v-for="candidate in candidates" :key="candidate.candidateId" class="gpcs-button" :disabled="busy" @click="send(candidate)">{{ candidate.name }}（{{ label(candidate) }}）<span v-if="candidate.experimentId"> {{ $t('assistant.experiment') }} #{{ candidate.experimentId }}</span></button>
+          <button v-for="candidate in candidates" :key="candidate.candidateId" class="gpcs-button" :disabled="busy" @click="send(candidate)">{{ candidateName(candidate) }}（{{ label(candidate) }}）<span v-if="candidate.experimentId"> {{ $t('assistant.experiment') }} #{{ candidate.experimentId }}</span></button>
         </div>
       </article>
       <section v-if="manualCopy !== null" class="research-assistant__manual-copy">

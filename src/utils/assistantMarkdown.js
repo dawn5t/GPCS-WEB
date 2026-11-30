@@ -39,7 +39,19 @@ function answerMarkdown(answer, { t, sourceUrl = (source, section) => `/${source
     const url = source ? safeContentUrl(sourceUrl(source), { allowRelative: true }).replace(/\(/g, '%28').replace(/\)/g, '%29') : '';
     return url ? `](${url})` : ']';
   });
-  const projection = queryProjection(answer, { t, literal, value, link, verifiedSource });
+  const afterTable = answer.display?.sourcePlacement === 'afterTable';
+  const tableLink = afterTable ? (_source, label) => literal(label) : link;
+  const sourceList = [];
+  if (afterTable && sources.length) {
+    const links = [];
+    for (const source of sources) {
+      if (verifiedSource(source.entityType, source.entityId) !== source) return t('invalidAnswer');
+      const records = !brief && !answer.experimentSearch && answer.facts?.length && source.entityType === 'experiment';
+      links.push('- ' + link(source, source.label, records ? 'records' : undefined));
+    }
+    sourceList.push(`**${t('sources')}**\n\n${links.join('\n')}`);
+  }
+  const projection = queryProjection(answer, { t, literal, value, link: tableLink, verifiedSource, sourceList });
   if (projection !== null) return projection;
   const registration = answer.experimentMethod;
   if (registration) {
@@ -70,11 +82,11 @@ function answerMarkdown(answer, { t, sourceUrl = (source, section) => `/${source
       seen.add(item.experimentId);
       const contexts = item.contextIds.map(id => {
         const source = verifiedSource('context', id);
-        return link(source, source?.label ?? id);
+        return tableLink(source, source?.label ?? id);
       });
       // A short preview links to the full experiment records instead of repeating a host per measurement.
-      const records = item.recordIds.slice(0, 3).map(id => link(experiment, id, 'records'));
-      if (item.recordIds.length > 3) records.push(link(experiment, `${t('moreMatchingRecords')}: ${item.recordIds.length - 3}`, 'records'));
+      const records = item.recordIds.slice(0, 3).map(id => tableLink(experiment, id, 'records'));
+      if (item.recordIds.length > 3) records.push(tableLink(experiment, `${t('moreMatchingRecords')}: ${item.recordIds.length - 3}`, 'records'));
       const conditionGroups = new Map();
       for (const condition of item.conditions) {
         const key = JSON.stringify([condition.name, condition.value, condition.unit, condition.scope]);
@@ -88,14 +100,15 @@ function answerMarkdown(answer, { t, sourceUrl = (source, section) => `/${source
         const record = ids.length === 1 ? ` ${literal(ids[0])}` : ids.length ? ` ${t('matchingRecordCount')}: ${ids.length}` : '';
         return `${literal(condition.name)}: ${value(condition.value)}${unit} (${scope}${record})`;
       });
-      const method = item.methodId == null ? t('unregisteredMethod') : link(verifiedSource('method', item.methodId), `${t('method')} ${item.methodId}`);
-      rows.push(`| ${link(experiment, `${item.experimentId} ${item.name}`)} | ${[...contexts, ...records].join('<br>') || t('missing')} | ${conditions.join('<br>') || t('missing')} | ${method} |`);
+      const method = item.methodId == null ? t('unregisteredMethod') : tableLink(verifiedSource('method', item.methodId), `${t('method')} ${item.methodId}`);
+      rows.push(`| ${tableLink(experiment, `${item.experimentId} ${item.name}`)} | ${[...contexts, ...records].join('<br>') || t('missing')} | ${conditions.join('<br>') || t('missing')} | ${method} |`);
     }
     const lines = [`## ${t('matchedExperiments')}`];
     if (search.queryId) lines.push(`${t('shownExperiments')}: ${rows.length}${search.coverage.total == null ? '' : ` / ${search.coverage.total}`}`);
     if (rows.length) lines.push(`| ${['experiment', 'matchingRecords', 'matchingConditions', 'registeredMethod'].map(t).join(' | ')} |\n| --- | --- | --- | --- |\n${rows.join('\n')}`);
     else lines.push(t('noVerifiedExperiments'));
     if (!search.coverage.complete) addHint(t('partialData'));
+    lines.push(...sourceList);
     if (answer.summary || hints.length || search.methodsRequested) lines.push(`## ${t('explanation')}`);
     if (search.queryId && search.methodsRequested) {
       const methods = new Map();
@@ -144,14 +157,19 @@ function answerMarkdown(answer, { t, sourceUrl = (source, section) => `/${source
       if (!source || !association.relationshipKinds?.length || association.relationshipKinds.some(kind => !['direct-records', 'context-records'].includes(kind))) return t('invalidAnswer');
       if (seen.has(source.entityId)) continue;
       seen.add(source.entityId);
-      rows.push(answer.responseStyle === 'ids_names'
-        ? `| ${link(source, source.entityId)} | ${link(source, source.label)} |`
-        : `| ${link(source, source.entityId)} | ${link(source, source.label)} | ${literal(association.relationshipKinds.map(kind => t('briefRelationship.' + kind)).join('、'))} | ${link(source, t('viewMeasurements'), 'records')} |`);
+      const cells = [tableLink(source, source.entityId), tableLink(source, source.label)];
+      if (answer.responseStyle !== 'ids_names') {
+        cells.push(literal(association.relationshipKinds.map(kind => t('briefRelationship.' + kind)).join('、')));
+        if (!afterTable) cells.push(link(source, t('viewMeasurements'), 'records'));
+      }
+      rows.push(`| ${cells.join(' | ')} |`);
     }
     const lines = [`## ${t('part')} ${literal(part.label)}（part ${literal(part.entityId)}）${t('associatedExperiments')}`];
-    const columns = answer.responseStyle === 'ids_names' ? ['experimentNumber', 'experimentName'] : ['experimentNumber', 'experimentName', 'relationshipTitle', 'measurementData'];
+    const columns = ['experimentNumber', 'experimentName'];
+    if (answer.responseStyle !== 'ids_names') columns.push('relationshipTitle', ...(!afterTable ? ['measurementData'] : []));
     if (rows.length) lines.push(`| ${columns.map(t).join(' | ')} |\n| ${columns.map(() => '---').join(' | ')} |\n${rows.join('\n')}`);
     else lines.push(t('noVerifiedExperiments'));
+    lines.push(...sourceList);
     lines.push(`## ${t('explanation')}`);
     if (answer.summary) lines.push(answer.summary);
     for (const hint of hints) {
