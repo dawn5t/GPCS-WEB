@@ -721,7 +721,47 @@
     "assistant": {
         "title": "科研助手",
         "mode": { "label": "助手工作区", "ask": "问答", "dataEntry": "录入" },
-        "entryType": { "label": "录入类型", "experiment": "实验", "method": "方法" },
+        "entryType": { "label": "录入类型", "experiment": "实验", "method": "方法", "part": "元件" },
+        "partEntry": {
+            "title": "登记元件",
+            "file": "GenBank 原件（.gb 或 .gbk）",
+            "fileSize": "文件大小",
+            "bytes": "{size} 字节",
+            "nameHelp": "请填写已确认的正式名称，并与 GenBank 文件中的标签保持一致。",
+            "chooseFunctionality": "选择元件功能",
+            "labelMatched": "正式名称与原件标签 {name} 一致。",
+            "preflight": "预检元件草稿",
+            "unsaved": "请先保存修改，再重新预检或确认登记。",
+            "objectId": "元件编号：{id}",
+            "detail": "查看元件详情",
+            "fields": { "name": "正式元件名称", "functionality": "功能", "note": "说明" },
+            "status": { "needs_review": "请检查预检发现的问题。", "ready": "可以确认登记。", "confirmed": "已确认该版本。" },
+            "validation": { "file": "请选择 .gb 或 .gbk 文件。", "name": "请输入已确认的正式名称。", "functionality": "请选择元件功能。", "note": "请输入有效的说明。" },
+            "busy": {
+                "create": "正在预检元件草稿…",
+                "edit": "正在保存修改…",
+                "recover": "正在查询草稿状态…",
+                "confirm": "正在登记已确认的版本…",
+                "recheck": "正在核对元件和回执…"
+            },
+            "receiptStatus": {
+                "processing": "正在登记元件…",
+                "blocked": "预检未通过，元件登记已停止。请查看 QC 报告。",
+                "reservation_conflict": "另一请求正在处理此元件，或目标库中已有同名元件。请查看 QC 报告。",
+                "rejected": "目标库拒绝登记此元件。请查看 QC 报告。",
+                "uncertain": "登记结果待核对。请再次查询状态。",
+                "awaiting_readback": "元件已登记，等待回读核验。",
+                "mismatch": "回读元件与确认的草稿有差异。请查看 QC 报告。",
+                "verified": "元件登记并核验通过。",
+                "existing": "已有元件核验通过。"
+            },
+            "errors": {
+                "invalid_fields": "请检查元件字段后重试。",
+                "file_type": "请选择 .gb 或 .gbk 格式的 GenBank 文件。",
+                "draft_missing": "未找到元件草稿。请重新选择原件并预检。",
+                "confirm_unknown": "登记结果未知。请查询草稿状态以恢复本次登记。"
+            }
+        },
         "methodEntry": {
             "title": "登记实验方法",
             "preflight": "预检方法草稿",

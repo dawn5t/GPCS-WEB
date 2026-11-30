@@ -1,4 +1,4 @@
-import { activeUploadStatuses, assistantUploadJson, hasAssistantMethodEntry, requestId, uploadEndpoint, uploadUuid } from './researchAssistant.js';
+import { activeUploadStatuses, assistantUploadJson, hasAssistantObjectEntry, requestId, uploadEndpoint, uploadUuid } from './researchAssistant.js';
 
 const methodEndpoint = `${uploadEndpoint}/methods`;
 const storageKey = 'gpcs.assistant.method-draft';
@@ -94,7 +94,7 @@ export function createAssistantMethodDraft({ fetch: request = globalThis.fetch, 
         const capability = await http(uploadEndpoint).catch(error => [401, 403, 404].includes(error.status) ? {} : null);
         if (token !== generation) return;
         if (!capability) { publish({ error: 'status_unavailable' }); return; }
-        if (!hasAssistantMethodEntry(capability)) { publish({ ...emptyState, error: 'denied' }); return; }
+        if (!hasAssistantObjectEntry(capability, 'method')) { publish({ ...emptyState, error: 'denied' }); return; }
         publish({ draft: null, error: 'draft_missing', canRetryCreate: true });
         return;
       }

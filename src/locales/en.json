@@ -722,7 +722,47 @@
     "assistant": {
         "title": "Research assistant",
         "mode": { "label": "Assistant workspace", "ask": "Ask", "dataEntry": "Data entry" },
-        "entryType": { "label": "Record type", "experiment": "Experiment", "method": "Method" },
+        "entryType": { "label": "Record type", "experiment": "Experiment", "method": "Method", "part": "Part" },
+        "partEntry": {
+            "title": "Register a part",
+            "file": "GenBank original (.gb or .gbk)",
+            "fileSize": "File size",
+            "bytes": "{size} bytes",
+            "nameHelp": "Use the approved name that matches the label in the GenBank file.",
+            "chooseFunctionality": "Choose a function",
+            "labelMatched": "The registered name matches the source label {name}.",
+            "preflight": "Check part draft",
+            "unsaved": "Save your changes before checking or confirming this part.",
+            "objectId": "Part ID: {id}",
+            "detail": "Open part details",
+            "fields": { "name": "Approved part name", "functionality": "Function", "note": "Description" },
+            "status": { "needs_review": "Review the preflight findings.", "ready": "Ready to confirm registration.", "confirmed": "Version confirmed." },
+            "validation": { "file": "Choose a .gb or .gbk file.", "name": "Enter the approved part name.", "functionality": "Select the part function.", "note": "Enter a valid description." },
+            "busy": {
+                "create": "Checking the part draft…",
+                "edit": "Saving changes…",
+                "recover": "Checking draft status…",
+                "confirm": "Registering the confirmed version…",
+                "recheck": "Checking the part and its receipt…"
+            },
+            "receiptStatus": {
+                "processing": "Registration is in progress…",
+                "blocked": "Preflight blocked part registration. See the QC report.",
+                "reservation_conflict": "Another request is handling this part, or a part with this name exists. See the QC report.",
+                "rejected": "The target dataset rejected part registration. See the QC report.",
+                "uncertain": "Registration is unconfirmed. Check the status again.",
+                "awaiting_readback": "The part was registered. Verification is pending.",
+                "mismatch": "The registered part differs from the confirmed draft. See the QC report.",
+                "verified": "Part registered and verified.",
+                "existing": "Existing part verified."
+            },
+            "errors": {
+                "invalid_fields": "Review the part fields and try again.",
+                "file_type": "Choose a GenBank file with a .gb or .gbk suffix.",
+                "draft_missing": "No part draft was found. Choose the original file and prepare it again.",
+                "confirm_unknown": "The registration result is unknown. Check the draft status to recover it."
+            }
+        },
         "methodEntry": {
             "title": "Register a method",
             "preflight": "Check method draft",
