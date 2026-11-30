@@ -721,6 +721,58 @@
     },
     "assistant": {
         "title": "Research assistant",
+        "mode": { "label": "Assistant workspace", "ask": "Ask", "dataEntry": "Data entry" },
+        "experimentDraft": {
+            "title": "Experiment draft",
+            "open": "Prepare before upload",
+            "quickResult": "Direct upload",
+            "experiment": "Experiment",
+            "sourceFile": "Source file",
+            "version": "Version",
+            "issues": "Preflight findings",
+            "changes": "Field changes",
+            "previousReports": "Reports from previous versions",
+            "change": "{before} → {after}",
+            "save": "Save changes",
+            "instruction": "Tell the assistant what to change",
+            "instructionExample": "For example, change the author to Alex and use method 12.",
+            "suggest": "Apply instruction to draft",
+            "recover": "Check draft status",
+            "recheck": "Run preflight again",
+            "confirm": "Confirm upload of version {version}",
+            "continue": "Continue upload of version {version}",
+            "startNew": "Choose a new file",
+            "unsaved": "Save your edits before applying an instruction or confirming the draft.",
+            "discardEdits": "Discard your unsaved edits and choose a new file?",
+            "keepEditing": "Keep editing",
+            "discard": "Discard edits",
+            "fields": { "author": "Author", "date": "Experiment date", "methodId": "Method ID" },
+            "source": { "default": "Dataset default", "manual": "Manual edit", "model": "Assistant edit" },
+            "status": { "needs_review": "Review the preflight findings.", "ready": "Ready to confirm.", "confirmed": "Version confirmed." },
+            "busy": {
+                "create": "Preparing the draft…",
+                "recover": "Checking draft status…",
+                "edit": "Saving changes…",
+                "suggest": "Checking the assistant’s changes…",
+                "confirm": "Uploading the confirmed version…",
+                "recheck": "Checking the draft and its receipt…"
+            },
+            "validation": {
+                "author": "Enter a valid author name.",
+                "date": "Enter a valid date in YYYY-MM-DD format.",
+                "methodId": "Enter a positive integer method ID."
+            },
+            "errors": {
+                "version_conflict": "The draft changed. Review the latest version before continuing.",
+                "draft_missing": "No draft was found. Choose the original file to prepare it again.",
+                "create_unknown": "Draft creation could not be confirmed. Check the draft status.",
+                "confirm_unknown": "The upload result is unknown. Check the draft status to recover it.",
+                "edit_failed": "The changes could not be saved. Review the fields and try again.",
+                "suggest_failed": "The assistant could not apply the instruction. You can edit the fields directly.",
+                "status_unavailable": "The draft status could not be retrieved. Check the draft status again.",
+                "storage_unavailable": "This browser cannot save the draft ID for recovery. Enable session storage and try again."
+            }
+        },
         "upload": {
             "title": "Experiment upload",
             "target": "Target dataset: {name}",
