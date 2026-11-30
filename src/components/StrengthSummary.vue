@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import StatusNote from './StatusNote.vue'
-import { sampleConditionFields } from '../utils/partSampleSelection.js'
+import { sampleConditionFields, sampleMediumLabel } from '../utils/partSampleSelection.js'
 
 const props = defineProps({
   state: { type: String, default: 'missing' },
@@ -10,6 +10,9 @@ const props = defineProps({
   isStandard: { type: Boolean, default: false },
   reason: { type: String, default: '' },
   canRestoreDefault: { type: Boolean, default: false },
+  hasExperiments: { type: Boolean, default: null },
+  pending: Boolean,
+  issue: String,
   sampleSelection: { type: Object, default: null },
 })
 defineEmits(['select', 'export-current', 'restore-default', 'sample-details'])
@@ -73,14 +76,14 @@ const conditions = computed(() => sampleConditionFields(group.value))
       <dl class="strength-summary__details" :aria-label="$t('sampleStatistics.conditions')">
         <div v-if="group.medium">
           <dt>{{ $t('sampleStatistics.medium') }}</dt>
-          <dd>{{ group.medium === 'SD-All' ? $t('sampleStatistics.sdAll') : group.medium }}</dd>
+          <dd>{{ sampleMediumLabel(group, $t) }}</dd>
         </div>
         <div v-if="group.cultureHours != null">
           <dt>{{ $t('sampleStatistics.duration') }}</dt>
-          <dd>{{ $t('sampleStatistics.afterTransfer', { hours: group.cultureHours }) }}</dd>
+          <dd>{{ $t('sampleStatistics.hours', { hours: group.cultureHours }) }}</dd>
         </div>
-        <div v-if="group.condition && !group.medium && group.cultureHours == null">
-          <dt>{{ $t('sampleStatistics.condition') }}</dt><dd>{{ group.condition }}</dd>
+        <div v-if="group.condition && (group.conditionConflict || !group.conditionInterpreted)">
+          <dt>{{ $t('sampleStatistics.condition') }}</dt><dd>{{ group.condition }}<span v-if="group.conditionConflict"> — {{ $t('sampleStatistics.conditionConflict') }}</span></dd>
         </div>
         <div v-for="(field, index) in conditions" :key="index">
           <dt>{{ label(field.name) }}</dt>
@@ -103,7 +106,7 @@ const conditions = computed(() => sampleConditionFields(group.value))
       </dl>
     </template>
     <template v-else-if="selected">
-      <p class="strength-summary__caption">{{ copy.title }}</p>
+      <p class="strength-summary__caption">{{ $t('sampleStatistics.registeredStrength') }}</p>
       <p class="strength-summary__value"><strong>{{ measurement.value }}</strong> <span>{{ display(measurement.unit) }}</span></p>
       <p class="strength-summary__context">{{ isStandard ? copy.standard : ['display-default', 'first-valid-default'].includes(reason) ? copy.displayDefault : copy.selected }}</p>
       <dl class="strength-summary__details" :aria-label="copy.conditions">
@@ -118,12 +121,13 @@ const conditions = computed(() => sampleConditionFields(group.value))
         <div v-if="hasProvenance"><dt>{{ copy.source }}</dt><dd>{{ provenanceText(provenance) }}</dd></div>
       </dl>
     </template>
-    <StatusNote v-else :title="statusTitle">
+    <p v-else-if="pending" role="status">{{ $t('sampleStatistics.loadingDefault') }}</p>
+    <StatusNote v-else-if="!issue" :title="statusTitle">
       {{ noData ? copy.emptyDetail : defaultProblem ? copy.defaultHelp : copy.choose }}
     </StatusNote>
     <div class="strength-summary__actions">
-      <button type="button" class="gpcs-button" @click="$emit('select')">
-        {{ selected || group ? copy.change : noData ? $t('sampleStatistics.select') : copy.select }}
+      <button v-if="selected || group || hasExperiments !== false || !noData" type="button" class="gpcs-button" @click="$emit('select')">
+        {{ selected || group ? copy.change : noData ? $t('sampleStatistics.browseRecords') : copy.select }}
       </button>
       <button v-if="canRestoreDefault" type="button" class="gpcs-button gpcs-button--quiet" @click="$emit('restore-default')">{{ copy.restoreDefault }}</button>
       <button v-if="group" type="button" class="gpcs-button gpcs-button--quiet" aria-controls="part-sample-details" @click="$emit('sample-details')">

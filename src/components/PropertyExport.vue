@@ -12,6 +12,7 @@ export default {
     props: {
         ID: Number,
         properties: Array,
+        label: String,
         urlPrefix: String
     },
     watch: {
@@ -206,7 +207,7 @@ export default {
 </script>
 
 <template>
-<a href="#" @click.prevent="exportHTML">
-    {{ $t('export.Export as HTML') }}
-</a>
+<button type="button" class="gpcs-button" :disabled="!properties?.length" @click="exportHTML">
+    {{ label || $t('export.Export as HTML') }}
+</button>
 </template>

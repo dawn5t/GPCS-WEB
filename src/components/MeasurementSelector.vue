@@ -3,7 +3,7 @@ import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseDrawer from './BaseDrawer.vue'
 import StatusNote from './StatusNote.vue'
-import { sampleConditionFields } from '../utils/partSampleSelection.js'
+import { sampleConditionLabel } from '../utils/partSampleSelection.js'
 import { selectStrength } from '../utils/partStrength.js'
 
 const props = defineProps({
@@ -12,6 +12,7 @@ const props = defineProps({
   selection: { type: Object, default: null },
   profile: { type: Object, default: null },
   sampleDraft: { type: Object, default: null },
+  hasExperiments: { type: Boolean, default: null },
   sampleApplied: { type: Boolean, default: false },
 })
 const emit = defineEmits([
@@ -62,7 +63,7 @@ watch(() => props.open, (open) => {
 watch(() => props.measurements, () => { if (props.open) restoreApplied() })
 function changeHost() { draftID.value = null }
 const canApply = computed(() => source.value === 'samples'
-  ? props.sampleDraft?.groupID != null && !props.sampleDraft.pending
+  ? visibleGroups.value.some(group => group.id === props.sampleDraft?.groupID) && !props.sampleDraft?.pending
   : draftResult.value.state === 'selected')
 function apply() {
   if (!canApply.value) return
@@ -74,48 +75,50 @@ function display(value) {
   return typeof value === 'object' ? JSON.stringify(value) : String(value)
 }
 function label(name) { return copy.value[name] || name || copy.value.unnamed }
-function provenanceText(value) {
-  if (Array.isArray(value)) return value.map(provenanceText).join('; ')
-  if (value && typeof value === 'object') return Object.entries(value).map(([key, item]) => `${key}: ${provenanceText(item)}`).join('; ')
-  return display(value)
-}
-function hasProvenance(measurement) {
-  return measurement.provenance !== null && measurement.provenance !== undefined && measurement.provenance !== ''
-}
 function issueText(issue) {
   const key = `sampleStatistics.reasons.${issue.code}`
-  return te(key) ? t(key) : issue.code.replaceAll('_', ' ')
+  return te(key) ? t(key) : t('sampleStatistics.readSource')
 }
-function groupLabelIdentity(group) {
-  return JSON.stringify([group.measurementName, group.condition, group.sourceUnit, group.contextID,
-    group.partIDs, group.referenceSampleIDs, group.backgroundSampleIDs, group.replicateGroup])
-}
-const groupLabelCounts = computed(() => {
-  const counts = new Map()
-  for (const group of props.sampleDraft?.result?.groups ?? []) {
-    const key = groupLabelIdentity(group)
-    counts.set(key, (counts.get(key) ?? 0) + 1)
+const readyGroups = computed(() => (props.sampleDraft?.result?.groups ?? []).filter(group => group.status === 'ready'))
+const rawGroups = computed(() => (props.sampleDraft?.result?.groups ?? []).filter(group => group.status !== 'ready'))
+const metrics = computed(() => [...new Set(readyGroups.value.map(group => group.measurementName))])
+const metric = ref('')
+watch(() => props.sampleDraft?.result, () => {
+  const applied = readyGroups.value.find(group => group.id === props.sampleDraft?.groupID)
+  metric.value = applied?.measurementName || metrics.value[0] || ''
+}, { immediate: true })
+const visibleGroups = computed(() => readyGroups.value.filter(group => group.measurementName === metric.value))
+function conditionOption(group) {
+  const title = sampleConditionLabel(group, t)
+  const peers = visibleGroups.value.filter(item => sampleConditionLabel(item, t) === title)
+  if (peers.length === 1) return title
+  for (const field of ['host', 'contextName', 'sourceUnit']) {
+    if (group[field] && peers.filter(item => item[field] === group[field]).length === 1) return title + ' (' + group[field] + ')'
   }
-  return counts
-})
-function optionConditions(group) {
-  if (groupLabelCounts.value.get(groupLabelIdentity(group)) < 2) return sampleConditionFields(group)
-  const fields = group.conditions.filter(field => field.name !== 'Condition')
-  const scope = group.records[0]?.conditions.find(field => field.name === 'NormalizationScope')
-  return scope == null ? fields : [...fields, scope]
+  const scopeOf = item => item.records[0]?.conditions?.find(field => field.name === 'NormalizationScope')?.value
+  const scope = scopeOf(group)
+  if (typeof scope === 'string' && scope.length <= 48 && peers.filter(item => scopeOf(item) === scope).length === 1) {
+    return title + ' (' + t('sampleStatistics.normalizationScope') + ' · ' + scope.replaceAll('_', ' ') + ')'
+  }
+  return title + ' (' + t('sampleStatistics.groupNumber', { number: peers.indexOf(group) + 1 }) + ')'
+}
+function changeMetric() {
+  const available = visibleGroups.value
+  emit('sample-group', available.length === 1 ? available[0].id : null)
 }
 </script>
 
 <template>
   <BaseDrawer :open="open" :title="measurements.length ? copy.title : $t('sampleStatistics.select')" @close="emit('cancel')">
     <form :id="formId" class="measurement-selector" @submit.prevent="apply">
-      <label v-if="measurements.length" class="gpcs-field">
+      <label v-if="measurements.some(item => item.valid) && hasExperiments !== false" class="gpcs-field">
         <span>{{ $t('sampleStatistics.source') }}</span>
         <select v-model="source" class="measurement-selector__source" @change="changeSource">
           <option value="registered">{{ $t('sampleStatistics.registered') }}</option>
           <option value="samples">{{ $t('sampleStatistics.groups') }}</option>
         </select>
       </label>
+      <p v-else>{{ $t('sampleStatistics.source') }} · {{ $t(source === 'samples' ? 'sampleStatistics.groups' : 'sampleStatistics.registered') }}</p>
       <template v-if="source === 'samples'">
         <p v-if="sampleDraft?.notice" role="status">{{ $t(`sampleStatistics.issues.${sampleDraft.notice}`) }}</p>
         <StatusNote v-if="sampleDraft?.failure" kind="error"
@@ -128,7 +131,10 @@ function optionConditions(group) {
         <p v-if="sampleDraft?.pending && ['list', 'more', 'refresh'].includes(sampleDraft.pending)" role="status">
           {{ $t('sampleStatistics.loadingExperiments') }}
         </p>
-        <label v-if="sampleDraft?.experiments.length" class="gpcs-field">
+        <p v-if="sampleDraft?.experiments.length === 1 && !sampleDraft.nextCursor && !sampleDraft.partial">
+          {{ $t('sampleStatistics.experiment') }} · {{ sampleDraft.experiments[0].name }} ({{ sampleDraft.experiments[0].experimentId }})
+        </p>
+        <label v-else-if="sampleDraft?.experiments.length" class="gpcs-field">
           <span>{{ $t('sampleStatistics.experiment') }}</span>
           <select class="measurement-selector__experiment" :value="sampleDraft.experimentID ?? ''"
             @change="emit('sample-experiment', Number($event.target.value))">
@@ -147,36 +153,42 @@ function optionConditions(group) {
         </div>
         <p v-if="sampleDraft?.pending === 'result'" role="status">{{ $t('sampleStatistics.loadingGroups') }}</p>
         <p v-if="sampleDraft?.pending === 'apply'" role="status">{{ $t('sampleStatistics.verifying') }}</p>
-        <fieldset v-if="sampleDraft?.result?.groups.length" class="measurement-selector__records measurement-selector__sample-groups">
-          <legend>{{ $t('sampleStatistics.chooseGroup') }}</legend>
-          <label v-for="group in sampleDraft.result.groups" :key="group.id" class="measurement-selector__option">
+        <label v-if="metrics.length > 1" class="gpcs-field">
+          <span>{{ $t('sampleStatistics.metric') }}</span>
+          <select v-model="metric" @change="changeMetric">
+            <option v-for="name in metrics" :key="name">{{ name }}</option>
+          </select>
+        </label>
+        <p v-if="metrics.length === 1">{{ $t('sampleStatistics.metric') }} · {{ metrics[0] }}</p>
+        <fieldset v-if="visibleGroups.length" class="measurement-selector__records measurement-selector__sample-groups">
+          <legend>{{ $t('sampleStatistics.conditions') }}</legend>
+          <label v-for="group in visibleGroups" :key="group.id" class="measurement-selector__option">
             <input type="radio" :name="`${formId}-sample-group`" :value="group.id" :checked="sampleDraft.groupID === group.id"
               @change="emit('sample-group', group.id)">
-            <span class="measurement-selector__record">
-              <strong>{{ group.measurementName }}{{ group.condition ? ` ${group.condition}` : '' }}</strong>
-              <span v-if="group.sourceUnit">{{ group.sourceUnit }}</span>
-              <span v-if="group.contextID">{{ group.contextName ? `${group.contextName} (${group.contextID})` : group.contextID }}</span>
-              <span v-if="group.partIDs?.length > 1">{{ $t('sampleStatistics.parts') }} {{ group.partIDs.join(', ') }}</span>
-              <span v-if="group.referenceSampleIDs?.length">{{ $t('sampleStatistics.referenceSamples') }} {{ group.referenceSampleIDs.join(', ') }}</span>
-              <span v-if="group.backgroundSampleIDs?.length">{{ $t('sampleStatistics.backgroundSamples') }} {{ group.backgroundSampleIDs.join(', ') }}</span>
-              <span v-if="group.replicateGroup">{{ $t('sampleStatistics.replicateGroup') }} {{ group.replicateGroup }}</span>
-              <span v-for="(field, index) in optionConditions(group)" :key="index">
-                {{ field.name === 'NormalizationScope' ? $t('sampleStatistics.normalizationScope') : label(field.name) }}
-                {{ display(field.value) }}<template v-if="field.unit">{{ ` ${field.unit}` }}</template>
-              </span>
-              <span v-if="group.status !== 'ready'">{{ $t(`sampleStatistics.states.${group.status}`) }}</span>
-            </span>
+            <span>{{ conditionOption(group) }}<small v-if="group.conditionConflict"> — {{ $t('sampleStatistics.conditionConflict') }}</small></span>
           </label>
         </fieldset>
-        <StatusNote v-else-if="sampleDraft?.result?.issues.length" kind="partial" :title="$t('sampleStatistics.states.incomplete')">
+        <details v-if="rawGroups.length" :open="!readyGroups.length">
+          <summary>{{ $t('sampleStatistics.rawGroups') }}</summary>
+          <details v-for="group in rawGroups" :key="group.id">
+            <summary>{{ group.measurementName }}<template v-if="group.condition"> · {{ group.condition }}</template> ({{ group.records.length }})</summary>
+            <p v-for="reason in [...new Set(group.issues.map(issue => issue.code))]" :key="reason">{{ issueText({code: reason}) }}</p>
+            <ul>
+              <li v-for="record in group.records" :key="record.sourcePosition">
+                {{ $t('sampleStatistics.recordPosition', { position: record.sourcePosition + 1 }) }} · {{ record.sourceValue }} {{ record.sourceUnit }}
+              </li>
+            </ul>
+          </details>
+        </details>
+        <StatusNote v-if="sampleDraft?.result?.issues.length" kind="partial" :title="$t('sampleStatistics.states.incomplete')">
           <ul>
-            <li v-for="(issue, index) in sampleDraft.result.issues" :key="index">{{ issueText(issue) }} {{ issue.detail }}</li>
+            <li v-for="(issue, index) in sampleDraft.result.issues" :key="index">{{ issueText(issue) }}</li>
           </ul>
         </StatusNote>
-        <StatusNote v-else-if="sampleDraft?.result" :title="$t('sampleStatistics.noGroups')" />
+        <StatusNote v-else-if="sampleDraft?.result && !sampleDraft.result.groups.length" :title="$t('sampleStatistics.noGroups')" />
       </template>
       <template v-else>
-      <p class="measurement-selector__intro">{{ copy.intro }}</p>
+
       <StatusNote v-if="!measurements.length" :title="copy.empty" />
       <template v-else>
         <label class="gpcs-field">
@@ -195,10 +207,9 @@ function optionConditions(group) {
               <strong v-if="measurement.valid">{{ measurement.value }} {{ display(measurement.unit) }}</strong>
               <strong v-else>{{ copy.invalid }}</strong>
               <span v-for="(condition, conditionIndex) in measurement.conditions" :key="conditionIndex">{{ label(condition?.name) }}: {{ display(condition?.value) }}<template v-if="condition?.unit">{{ ` ${condition.unit}` }}</template></span>
-              <span>{{ copy.method }}: {{ measurement.methodID === null ? copy.methodMissing : display(measurement.methodID) }}</span>
-              <span>{{ copy.reference }}: {{ display(measurement.referenceID) }}</span>
-              <span>{{ copy.calibration }}: {{ display(measurement.calibrationID) }}</span>
-              <span v-if="hasProvenance(measurement)">{{ copy.source }}: {{ provenanceText(measurement.provenance) }}</span>
+              <span v-if="measurement.methodID != null">{{ copy.method }}: {{ display(measurement.methodID) }}</span>
+              <span v-if="measurement.referenceID != null">{{ copy.reference }}: {{ display(measurement.referenceID) }}</span>
+              <span v-if="measurement.calibrationID != null">{{ copy.calibration }}: {{ display(measurement.calibrationID) }}</span>
             </span>
           </label>
         </fieldset>
@@ -208,7 +219,7 @@ function optionConditions(group) {
     </form>
     <template #footer>
       <button type="button" class="gpcs-button" @click="emit('cancel')">{{ copy.cancel }}</button>
-      <button type="submit" :form="formId" class="gpcs-button gpcs-button--primary" :disabled="!canApply">{{ copy.apply }}</button>
+      <button v-if="source === 'registered' || readyGroups.length" type="submit" :form="formId" class="gpcs-button gpcs-button--primary" :disabled="!canApply">{{ copy.apply }}</button>
     </template>
   </BaseDrawer>
 </template>

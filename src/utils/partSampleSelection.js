@@ -5,6 +5,20 @@ function present(value) {
   return typeof value === 'string' && value.length > 0
 }
 
+export function sampleMediumLabel(group, t) {
+  if (group.medium === 'SC-Gal') return t('sampleStatistics.scGal')
+  if (group.medium === 'SD-All') return t('sampleStatistics.sdAll')
+  return group.medium
+}
+
+export function sampleConditionLabel(group, t) {
+  if (group.conditionConflict) return group.condition || t('sampleStatistics.unknownCondition')
+  const parts = [sampleMediumLabel(group, t)]
+  if (group.condition && !group.conditionInterpreted) parts.unshift(group.condition)
+  if (group.cultureHours != null) parts.push(t('sampleStatistics.hours', { hours: group.cultureHours }))
+  return parts.filter(Boolean).join(', ') || group.condition || t('sampleStatistics.unknownCondition')
+}
+
 function validID(value) {
   return Number.isSafeInteger(value) && value > 0
 }
@@ -75,7 +89,7 @@ function emptyDraft() {
 }
 
 function emptyState() {
-  return { draft: null, applied: null, downloading: false, issue: null }
+  return { draft: null, applied: null, downloading: false, defaultPending: false, detailsPending: false, hasExperiments: null, issue: null, retryAction: null }
 }
 
 export function createPartSampleSelection({ client, getScope, onChange, save }) {
@@ -83,6 +97,9 @@ export function createPartSampleSelection({ client, getScope, onChange, save }) 
   let scope
   let draftRequest
   let downloadRequest
+  let defaultRequest
+  let observedVersion
+  let detailsRequest
 
   function publish(patch) {
     state = { ...state, ...patch }
@@ -107,16 +124,28 @@ export function createPartSampleSelection({ client, getScope, onChange, save }) 
     downloadRequest = null
   }
 
-  function invalidateApplied(issue) {
-    stopDownload()
-    publish({ applied: null, downloading: false, issue })
+  function stopDetails() {
+    detailsRequest?.abort()
+    detailsRequest = null
   }
 
-  function clear() {
+  function invalidateApplied(issue) {
+    defaultRequest?.abort()
+    stopDetails()
+    stopDownload()
+    publish({ applied: null, manuallyApplied: false, downloading: false, detailsPending: false, defaultPending: false, issue, retryAction: 'default' })
+  }
+
+  function clear(keepAvailability = false) {
+    defaultRequest?.abort()
+    stopDetails()
     stopDraftRequest()
     stopDownload()
-    scope = null
-    publish(emptyState())
+    if (!keepAvailability) {
+      observedVersion = null
+      scope = null
+    }
+    publish({ ...emptyState(), hasExperiments: keepAvailability ? state.hasExperiments : null })
   }
 
   function close() {
@@ -127,6 +156,68 @@ export function createPartSampleSelection({ client, getScope, onChange, save }) 
   async function read(path, params, signal, timeout = 20000) {
     const { data } = await client.get(path, { params, signal, timeout })
     return data
+  }
+
+  async function loadDefault() {
+    clear()
+    scope = { ...getScope() }
+    if (!validID(scope.partID)) return
+    const request = new AbortController()
+    defaultRequest = request
+    const current = () => !request.signal.aborted && matchingScope(scope, getScope())
+    publish({ defaultPending: true })
+    try {
+      const response = await read(`${basePath()}/sample-statistics/default`, {}, request.signal)
+      if (!current()) return
+      requireResponse(response?.partID === scope.partID && validVersion(response.dataVersion))
+      if (observedVersion && !matchingVersion(observedVersion, response.dataVersion)) throw sourceChanged()
+      if (typeof response.hasExperiments === 'boolean') publish({ hasExperiments: response.hasExperiments })
+      if (response.status === 'incomplete' && response.summary === null) {
+        publish({ issue: 'busy', retryAction: 'default' })
+        return
+      }
+      if (response.status === 'empty' && response.summary === null) return
+      const summary = response.summary
+      requireResponse(response.status === 'ready' && validID(summary?.experimentID)
+        && present(summary.group?.id) && summary.group.status === 'ready'
+        && Number.isFinite(summary.group.mean) && validID(summary.group.n))
+      const { group, ...experiment } = summary
+      publish({ applied: { result: { ...experiment, partID: scope.partID, dataVersion: response.dataVersion }, group } })
+    } catch (error) {
+      if (current()) publish({ issue: issueFor(error), retryAction: 'default' })
+    } finally {
+      if (current()) publish({ defaultPending: false })
+    }
+  }
+
+  async function loadDetails() {
+    const applied = state.applied
+    if (!applied || state.detailsPending) return false
+    if (Array.isArray(applied.group.records)) return true
+    const { result, group } = applied
+    const request = new AbortController()
+    detailsRequest = request
+    const current = () => !request.signal.aborted && state.applied === applied && matchingScope(scope, getScope())
+    publish({ detailsPending: true, issue: null })
+    try {
+      const full = await read(`${basePath()}/experiments/${result.experimentID}/sample-statistics`,
+        { generation: result.dataVersion.indexVersion }, request.signal)
+      if (!current()) return false
+      validateResult(full, result.partID, result.experimentID)
+      const selected = full.groups.find(item => item.id === group.id)
+      if (!matchingVersion(full.dataVersion, result.dataVersion) || selected?.status !== 'ready') throw sourceChanged()
+      publish({ applied: { result: full, group: selected }, detailsPending: false })
+      return true
+    } catch (error) {
+      if (current()) {
+        const issue = issueFor(error)
+        if (invalidatesSelection(issue)) invalidateApplied(issue)
+        else publish({ issue, retryAction: 'details' })
+      }
+      return false
+    } finally {
+      if (detailsRequest === request) publish({ detailsPending: false })
+    }
   }
 
   async function requestDraft(operation, load, accept) {
@@ -163,14 +254,15 @@ export function createPartSampleSelection({ client, getScope, onChange, save }) 
     }
   }
 
-  function loadExperiments(operation = 'list') {
+  async function loadExperiments(operation = 'list', autoSelect = true) {
     const cursor = operation === 'more' ? state.draft?.nextCursor : null
     const previous = state.draft?.version
     const partID = scope?.partID
-    return requestDraft(operation, signal => read(`${basePath()}/sample-statistics/experiments`, {
+    const loaded = await requestDraft(operation, signal => read(`${basePath()}/sample-statistics/experiments`, {
       pageSize: 20, ...(cursor ? { cursor } : {}),
     }, signal), page => {
       validatePage(page, partID)
+      observedVersion = page.dataVersion
       if (previous && !matchingVersion(previous, page.dataVersion)) throw sourceChanged()
       const changed = state.applied && !matchingVersion(state.applied.result.dataVersion, page.dataVersion)
       if (changed) invalidateApplied('changed')
@@ -181,13 +273,23 @@ export function createPartSampleSelection({ client, getScope, onChange, save }) 
         partial: state.draft.partial || page.partial === true, notice: changed ? 'changed' : state.draft.notice,
       }
       const applied = state.applied
-      if (!previous && applied && experiments.has(applied.result.experimentID)) {
+      if (!previous && applied?.result.groups && !changed) {
         draft.experimentID = applied.result.experimentID
         draft.result = applied.result
         draft.groupID = applied.group.id
       }
+      if (!previous && applied && !experiments.has(applied.result.experimentID) && !changed) {
+        draft.experiments.push({ experimentId: applied.result.experimentID, name: applied.result.experimentName })
+      }
       editDraft(draft)
     })
+    const draft = state.draft
+    if (loaded && autoSelect && operation === 'list' && draft && !draft.result && !draft.experimentID) {
+      const onlyExperiment = draft.experiments.length === 1 && !draft.nextCursor && !draft.partial
+      const id = state.applied?.result.experimentID ?? (onlyExperiment ? draft.experiments[0].experimentId : null)
+      if (id) await selectExperiment(id)
+    }
+    return loaded
   }
 
   function open() {
@@ -196,7 +298,7 @@ export function createPartSampleSelection({ client, getScope, onChange, save }) 
     if (!validID(currentScope.partID) || state.draft) return
     scope = { ...currentScope }
     stopDownload()
-    publish({ draft: emptyDraft(), downloading: false, issue: null })
+    publish({ draft: emptyDraft(), downloading: false })
     return loadExperiments()
   }
 
@@ -210,12 +312,14 @@ export function createPartSampleSelection({ client, getScope, onChange, save }) 
     }, signal), result => {
       validateResult(result, partID, experimentID)
       if (!matchingVersion(version, result.dataVersion)) throw sourceChanged()
-      editDraft({ result })
+      const active = state.applied?.result.experimentID === experimentID ? state.applied.group.id : null
+      const ready = result.groups.filter(group => group.status === 'ready')
+      editDraft({ result, groupID: active ?? (ready.length === 1 ? ready[0].id : null) })
     })
   }
 
   function selectGroup(groupID) {
-    if (!state.draft?.result?.groups.some(item => item.id === groupID)) return
+    if (!state.draft?.result || (groupID !== null && !state.draft.result.groups.some(item => item.id === groupID))) return
     if (state.draft.pending === 'apply') {
       stopDraftRequest()
       editDraft({ pending: null })
@@ -234,10 +338,12 @@ export function createPartSampleSelection({ client, getScope, onChange, save }) 
   function apply() {
     const { result, groupID, pending } = state.draft ?? {}
     const group = result?.groups.find(item => item.id === groupID)
-    if (!group || pending) return false
+    if (group?.status !== 'ready' || pending) return false
     return requestDraft('apply', signal => checkVersion(result, signal), () => {
+      defaultRequest?.abort()
+      stopDetails()
       stopDownload()
-      publish({ draft: null, applied: { result, group }, downloading: false, issue: null })
+      publish({ draft: null, applied: { result, group }, manuallyApplied: true, detailsPending: false, downloading: false, defaultPending: false, issue: null })
     })
   }
 
@@ -250,13 +356,13 @@ export function createPartSampleSelection({ client, getScope, onChange, save }) 
       case 'apply': return apply()
       case 'result': return selectExperiment(state.draft.experimentID)
       case 'more': return loadMore()
-      default: return loadExperiments()
+      default: return loadExperiments('list', false)
     }
   }
 
   async function download() {
     const applied = state.applied
-    if (applied?.group.status !== 'ready' || state.downloading || !matchingScope(scope, getScope())) return
+    if (!Array.isArray(applied?.group?.records) || applied.group.status !== 'ready' || state.downloading || !matchingScope(scope, getScope())) return
     const { result, group } = applied
     const request = new AbortController()
     downloadRequest = request
@@ -273,7 +379,7 @@ export function createPartSampleSelection({ client, getScope, onChange, save }) 
       if (!current()) return
       const issue = issueFor(error)
       if (invalidatesSelection(issue)) invalidateApplied(issue)
-      else publish({ issue })
+      else publish({ issue, retryAction: 'download' })
     } finally {
       if (current()) {
         downloadRequest = null
@@ -282,10 +388,14 @@ export function createPartSampleSelection({ client, getScope, onChange, save }) 
     }
   }
 
-  return { open, close, clear, loadMore, retry, selectExperiment, selectGroup, apply, download }
+  return { open, close, clear, loadDefault, loadDetails, loadMore, retry, selectExperiment, selectGroup, apply, download }
 }
-const sampleMetadata = new Set(['Condition', 'DataSource', 'Assay', 'Readout', 'Instrument'])
+const displayConditions = new Set(['strain', 'medium', 'time', 'temperature', 'ph'])
 
 export function sampleConditionFields(group) {
-  return (group?.conditions ?? []).filter(field => !sampleMetadata.has(field.name))
+  return (group?.conditions ?? []).filter(field => {
+    if (group.medium && field.name.toLowerCase() === 'medium') return false
+    if (group.cultureHours != null && field.name.toLowerCase() === 'time') return false
+    return displayConditions.has(field.name.toLowerCase())
+  })
 }

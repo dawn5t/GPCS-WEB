@@ -92,12 +92,8 @@ export default {
             return selectStrength({ measurements: this.measurements, selection: this.strengthSelection,
                 displayDefault: this.part.strengthDisplayDefault });
         },
-        defaultStrengthResult() {
-            return selectStrength({ measurements: this.measurements, displayDefault: this.part.strengthDisplayDefault });
-        },
         canRestoreDefaultStrength() {
-            return (this.strengthSelection !== null || !!this.sampleState?.applied)
-                && ['display-default', 'first-valid-default'].includes(this.defaultStrengthResult.reason);
+            return this.strengthSelection !== null || !!this.sampleState?.manuallyApplied;
         },
         appliedStrengthSelection() {
             return this.strengthSelection ?? (this.strengthResult.measurement
@@ -110,6 +106,13 @@ export default {
         propertyGroups() {
             return Object.fromEntries(Object.entries(this.part.properties || {}).map(([name, records]) =>
                 [name, Array.isArray(records) ? records.filter(record => record && typeof record === 'object' && record.measure) : []]));
+        },
+        propertyColumns() {
+            return Object.fromEntries(Object.entries(this.propertyGroups).map(([name, records]) => [name, {
+                quantity: records.some(record => record.measure.name && record.measure.name !== name),
+                reference: records.some(record => record.referenceID),
+                calibration: records.some(record => record.calibrationID),
+            }]));
         },
         displayedPartType() {
             let _this = this;
@@ -151,6 +154,7 @@ export default {
           this.selectorOpen = false;
           this.sampleSelection.clear();
           this.strengthSelection = null;
+          void this.sampleSelection.loadDefault();
           this.selectedFeatureID = null;
           this.exportError = false;
           this.exportingCurrent = false;
@@ -180,7 +184,7 @@ export default {
         },
         applyStrength(selection) {
             this.strengthSelection = selection;
-            this.sampleSelection.clear();
+            this.sampleSelection.clear(true);
             this.finishSelection();
         },
         closeSelector() {
@@ -201,11 +205,17 @@ export default {
                 this.$nextTick(() => this.$refs.strengthSummary?.$el.querySelector('.strength-summary__actions button')?.focus());
             }
         },
-        viewSampleDetails() {
-            const details = this.$refs.moreProperties;
-            if (!details || !this.sampleState?.applied) return;
-            details.open = true;
+        retrySampleRead() {
+            if (this.sampleState?.retryAction === 'download') return this.sampleSelection.download();
+            if (this.sampleState?.retryAction === 'details') return this.viewSampleDetails();
+            return this.sampleSelection.loadDefault();
+        },
+        async viewSampleDetails() {
+            if (!await this.sampleSelection.loadDetails()) return;
             this.$nextTick(() => {
+                const details = this.$refs.sampleDetails;
+                if (!details) return;
+                details.open = true;
                 const target = details.querySelector('#part-sample-details');
                 target?.focus({ preventScroll: true });
                 target?.scrollIntoView({ block: 'start' });
@@ -226,6 +236,7 @@ export default {
         },
         restoreDefaultStrength() {
             this.applyStrength(null);
+            void this.sampleSelection.loadDefault();
             this.$nextTick(() => document.querySelector('#part-strength .strength-summary__actions button')?.focus());
         },
         async exportCurrent() {
@@ -317,13 +328,21 @@ export default {
 
     <StrengthSummary id="part-strength" ref="strengthSummary" tabindex="-1" :state="strengthResult.state" :reason="strengthResult.reason" :measurement="strengthResult.measurement"
         :is-standard="strengthResult.isStandard || false" :can-restore-default="canRestoreDefaultStrength"
-        :sample-selection="sampleState?.applied"
+        :has-experiments="sampleState?.hasExperiments" :sample-selection="sampleState?.applied" :pending="sampleState?.defaultPending" :issue="sampleState?.issue"
         @select="selectorOpen = true" @restore-default="restoreDefaultStrength" @export-current="exportCurrent" @sample-details="viewSampleDetails" />
     <p v-if="exportError" role="alert">{{ copy.exportError }}</p>
-    <p v-if="sampleState?.issue" role="alert">{{ $t(`sampleStatistics.issues.${sampleState.issue}`) }}</p>
+    <p v-if="sampleState?.issue" role="alert">{{ $t(`sampleStatistics.issues.${sampleState.issue}`) }}
+        <button type="button" class="gpcs-button" @click="retrySampleRead">{{ copy.retry }}</button>
+    </p>
+    <p v-if="sampleState?.detailsPending" role="status">{{ $t('sampleStatistics.loadingGroups') }}</p>
+    <details v-if="sampleState?.applied?.group.records" ref="sampleDetails" class="gpcs-part-detail__more">
+        <summary>{{ $t('sampleStatistics.details') }}</summary>
+        <SampleStatisticsDetails :selection="sampleState.applied"
+            :downloading="sampleState.downloading" @download="sampleSelection.download" />
+    </details>
     <div hidden><PropertyExport ref="currentExport" :ID="part.ID" :properties="currentProperties" :urlPrefix="urlPrefix" /></div>
     <MeasurementSelector :open="selectorOpen" :measurements="measurements" :selection="appliedStrengthSelection"
-        :sample-applied="!!sampleState?.applied" :sample-draft="sampleState?.draft"
+        :has-experiments="sampleState?.hasExperiments" :sample-applied="!!sampleState?.applied" :sample-draft="sampleState?.draft"
         @apply="applyStrength" @cancel="closeSelector"
         @sample-open="sampleSelection.open" @sample-close="sampleSelection.close"
         @sample-experiment="sampleSelection.selectExperiment" @sample-group="sampleSelection.selectGroup"
@@ -340,19 +359,15 @@ export default {
         <PartOriginalFiles :part-i-d="part.ID" :source-files="part.sourceFiles || []" />
     </section>
 
-    <details v-if="totalPropertyCount || sampleState?.applied" ref="moreProperties" class="gpcs-part-detail__more">
-        <summary>{{ copy.more }}</summary>
-        <SampleStatisticsDetails v-if="sampleState?.applied" :selection="sampleState.applied"
-            :downloading="sampleState.downloading" @download="sampleSelection.download" />
+    <details v-if="totalPropertyCount" class="gpcs-part-detail__more">
+        <summary>{{ $t('sampleStatistics.exportProperties') }}</summary>
         <template v-if="totalPropertyCount">
-        <p>{{ copy.exportNote }}</p>
         <div class="detail-sectionHeader">
             <div class="gpcs-part-detail__counts"><span>{{ copy.selected }}: {{ selectedPropertyCount }}</span><span>{{ copy.total }}: {{ totalPropertyCount }}</span></div>
             <div class="detail-sideSummary">
-                <span class="detail-sideLabel">{{ $t('part.properties.Operation for the selected properties:') }}</span>
                 <div class="detail-exportAction">
                     <PropertyExport :ID="part.ID" :properties="selectedProperties()" 
-                        :urlPrefix="urlPrefix" />
+                        :urlPrefix="urlPrefix" :label="$t('sampleStatistics.exportSelected', { count: selectedPropertyCount })" />
                 </div>
             </div>
         </div>
@@ -362,8 +377,7 @@ export default {
                 <section v-if="propertyCollection.length > 0" class="detail-propertyGroup">
                     <div class="detail-propertyHeader">
                         <h4>
-                            <span>{{ $t('part.Property') }}&nbsp;</span>
-                            <span class="title-itemName">{{ propertyName }}</span>
+                            <span class="title-itemName">{{ propertyName === 'strength' ? $t('catalog.Strength') : propertyName }}</span>
                         </h4>
                         <label class="detail-propertyToggle">
                             <input type="checkbox" class="input-checkbox" 
@@ -375,21 +389,21 @@ export default {
                         <table class="table-measure">
                         <thead>
                             <tr>
-                                <th>{{ $t('part.properties.Quantity') }}</th>
+                                <th v-if="propertyColumns[propertyName].quantity">{{ $t('part.properties.Quantity') }}</th>
                                 <th>{{ $t('part.properties.Value') }}</th>
                                 <th>{{ $t('part.properties.Unit') }}</th>
-                                <th>{{ $t('part.properties.Ref part') }}</th>
-                                <th>{{ $t('part.properties.Calibration') }}</th>
+                                <th v-if="propertyColumns[propertyName].reference">{{ $t('part.properties.Ref part') }}</th>
+                                <th v-if="propertyColumns[propertyName].calibration">{{ $t('part.properties.Calibration') }}</th>
                                 <th>{{ $t('part.properties.Condition') }}</th>
-                                <th>{{ $t('referenceList.Edit') }}</th>
+                                <th>{{ copy.selected }}</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr v-for="(property, propertyIndex) in propertyCollection" :key="propertyIndex">
-                                <td>{{ property.measure.name }}</td>
+                                <td v-if="propertyColumns[propertyName].quantity">{{ property.measure.name }}</td>
                                 <td>{{ property.measure.value }}</td>
                                 <td>{{ property.measure.unit }}</td>
-                                <td>
+                                <td v-if="propertyColumns[propertyName].reference">
                                     <RouterLink v-if="property.referenceID" 
                                         :to="{name: 'part', params: {ID: property.referenceID}}" 
                                         @mouseover="showPartPreview($event, property.referenceID)"
@@ -397,7 +411,7 @@ export default {
                                         {{ property.referenceID }}
                                     </RouterLink>
                                 </td>
-                                <td>
+                                <td v-if="propertyColumns[propertyName].calibration">
                                     <a v-if="property.calibrationID" href="#" 
                                         @mouseover="showCalibrationPreview($event, property.calibrationID)"
                                         @mouseleave="this.$refs.calibrationPreview.blur()">

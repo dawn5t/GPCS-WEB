@@ -49,6 +49,19 @@ async function choose(session) {
   session.selectGroup(group.id)
 }
 
+test('default strength loads as a summary and the full group loads on demand', async () => {
+  const run = fixture()
+  const { records, issues, ...summaryGroup } = group
+  run.server.set(`/api/part/${partID}/sample-statistics/default`, () => ({
+    partID, dataVersion, status: 'ready', summary: { experimentID, group: summaryGroup },
+  }))
+  await run.session.loadDefault()
+  assert.equal(run.state.applied.group.mean, group.mean)
+  assert.equal(run.state.applied.group.records, undefined)
+  await run.session.loadDetails()
+  assert.deepEqual(run.state.applied.group.records, records)
+})
+
 test('the applied sample group and the saved JSON retain the same records and full precision', async () => {
   const run = fixture()
   run.server.set(resultPath, (params) => {
@@ -149,8 +162,9 @@ test('an unverified group can be inspected but does not offer a statistics file'
   }
   run.server.set(resultPath, () => ({ ...result, groups: [uncovered] }))
   await choose(run.session)
-  assert.equal(await run.session.apply(), true)
-  assert.deepEqual(run.state.applied.group, uncovered)
+  assert.equal(await run.session.apply(), false)
+  assert.deepEqual(run.state.draft.result.groups[0], uncovered)
+  assert.equal(run.state.applied, null)
   await run.session.download()
   assert.deepEqual(run.saved, [])
 })
@@ -165,6 +179,47 @@ test('a result read can be retried after a temporary failure', async () => {
   run.server.set(resultPath, () => result)
   assert.equal(await run.session.retry(), true)
   assert.equal(run.state.draft.result, result)
+})
+
+test('opening and canceling a draft preserves an incomplete default and its retry action', async () => {
+  const run = fixture()
+  run.server.set(`/api/part/${partID}/sample-statistics/default`, () => ({
+    partID, dataVersion, status: 'incomplete', summary: null,
+  }))
+  await run.session.loadDefault()
+  await run.session.open()
+  run.session.close()
+  assert.equal(run.state.issue, 'busy')
+  assert.equal(run.state.retryAction, 'default')
+})
+
+test('a late default cannot replace newer experiment data from the open drawer', async () => {
+  const run = fixture()
+  let release
+  run.server.set(`/api/part/${partID}/sample-statistics/default`, () => new Promise(resolve => { release = resolve }))
+  const pending = run.session.loadDefault()
+  const latest = { ...dataVersion, indexVersion: 'current' }
+  run.server.set(candidatesPath, () => ({ ...page, generation: 'current', dataVersion: latest }))
+  run.server.set(resultPath, () => ({ ...result, dataVersion: latest }))
+  await run.session.open()
+  run.session.close()
+  release({partID, dataVersion, status: 'ready', summary: {experimentID, group}})
+  await pending
+  assert.equal(run.state.applied, null)
+  assert.equal(run.state.issue, 'changed')
+})
+
+test('a failed version check can retry the same download', async () => {
+  const run = fixture()
+  await choose(run.session)
+  await run.session.apply()
+  run.server.set(versionPath, () => { throw { response: {status: 503} } })
+  await run.session.download()
+  assert.equal(run.state.retryAction, 'download')
+  run.server.set(versionPath, () => dataVersion)
+  await run.session.download()
+  assert.equal(run.saved.length, 1)
+  assert.equal(run.state.issue, null)
 })
 
 test('an unavailable selected experiment resets the draft and retries from available candidates', async () => {
