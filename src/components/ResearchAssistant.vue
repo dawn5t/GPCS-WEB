@@ -2,7 +2,7 @@
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { createResearchAssistant, assistantSourceRoute, assistantDisplayTurns, assistantNextCursor } from '../utils/researchAssistant.js'
+import { createAssistantExperimentUpload, createResearchAssistant, assistantSourceRoute, assistantDisplayTurns, assistantNextCursor } from '../utils/researchAssistant.js'
 import '../assets/ResearchAssistant.css'
 import { renderSafeNote } from '../utils/safeRichText.js'
 import { assistantAnswerMarkdown, copyAssistantMarkdown } from '../utils/assistantMarkdown.js'
@@ -17,6 +17,10 @@ const router = useRouter()
 const { t, te, locale } = useI18n()
 const context = getCurrentInstance().appContext.app.$context
 const state = ref({ phase: 'closed', turns: [], scope: null })
+const uploadClient = createAssistantExperimentUpload({ onChange: value => { uploadState.value = value } })
+const uploadState = ref(uploadClient.state)
+const uploadOpen = ref(null)
+const uploadFile = ref(null)
 const input = ref(null)
 const draft = ref('')
 const body = ref(null)
@@ -154,9 +158,25 @@ async function send(selection = null) {
   if (props.open) await client.loadConversations()
 }
 function close() { emit('close') }
+function toggleUpload() {
+  uploadOpen.value = !uploadOpen.value
+  uploadFile.value = null
+  if (uploadOpen.value && body.value) body.value.scrollTop = 0
+}
+function submitUpload(event) {
+  const file = uploadFile.value
+  if (!file) return
+  event.currentTarget.reset()
+  uploadFile.value = null
+  uploadClient.submit(file)
+}
+function refreshUpload() {
+  uploadFile.value = null
+  uploadClient.refresh()
+}
 function containMobileFocus(event) {
   if (!window.matchMedia('(max-width: 767px)').matches) return
-  const controls = [...event.currentTarget.querySelectorAll('button:not(:disabled), a[href], textarea:not(:disabled), [tabindex="0"]')].filter(element => element.tabIndex >= 0 && element.getClientRects().length)
+  const controls = [...event.currentTarget.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled), [tabindex="0"]')].filter(element => element.tabIndex >= 0 && element.getClientRects().length)
   const first = controls[0], last = controls.at(-1)
   if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
@@ -166,14 +186,19 @@ watch(() => props.open, async open => {
   if (open) {
     opener = document.activeElement
     client.open().then(() => { if (props.open) client.loadConversations() })
+    uploadClient.open()
     await nextTick(); input.value?.focus()
   } else {
     ++viewGeneration
     ++copyGeneration; clearTimeout(copyTimer); manualCopy.value = null; copied.value = ''
+    uploadFile.value = null
     client.close()
     endWindow()
     await nextTick(); opener?.focus?.()
   }
+})
+watch(() => uploadState.value.requestId, id => {
+  if (id && uploadOpen.value === null) uploadOpen.value = true
 })
 // Ordinary site links omit the query string; retain the existing session hint.
 watch(() => route.query.context, value => { if (value != null) context?.updateContext() })
@@ -201,6 +226,7 @@ onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTim
     <div class="research-assistant__toolbar">
       <button class="gpcs-button" type="button" data-assistant-action="new" :disabled="!state.scope?.available" @click="newConversation()">{{ $t('assistant.newConversation') }}</button>
       <button class="gpcs-button gpcs-button--quiet" type="button" data-assistant-action="history" :aria-expanded="historyOpen" aria-controls="assistant-history" :disabled="busy" @click="toggleHistory">{{ $t('assistant.history') }}<span v-if="state.historyTotal"> ({{ state.historyTotal }})</span></button>
+      <button v-if="uploadState.available" class="gpcs-button gpcs-button--quiet" type="button" data-assistant-action="experiment-upload" :aria-expanded="Boolean(uploadOpen)" aria-controls="assistant-experiment-upload" @click="toggleUpload">{{ $t('assistant.upload.title') }}</button>
       <span v-if="state.historyLoading" role="status">{{ $t('assistant.loading_history') }}</span>
     </div>
     <section v-if="historyOpen" id="assistant-history" class="research-assistant__history" :aria-label="$t('assistant.history')">
@@ -218,6 +244,25 @@ onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTim
     </section>
     <p v-if="state.historyError" class="research-assistant__history-error" role="status">{{ historyErrorText }}</p>
     <div ref="body" class="research-assistant__body">
+      <section v-if="uploadState.available" v-show="uploadOpen" id="assistant-experiment-upload" class="research-assistant__upload" :aria-label="$t('assistant.upload.title')">
+        <p v-if="uploadState.targetLabel" class="research-assistant__meta">{{ $t('assistant.upload.target', { name: uploadState.targetLabel }) }}</p>
+        <form v-if="uploadOpen && (!uploadState.requestId || uploadState.canResubmit)" @submit.prevent="submitUpload">
+          <label for="assistant-experiment-file">{{ $t('assistant.upload.file') }}</label>
+          <input id="assistant-experiment-file" type="file" accept=".csv,.xlsx" :disabled="uploadState.busy" @change="uploadFile = $event.target.files[0] || null" />
+          <button class="gpcs-button gpcs-button--primary" :disabled="uploadState.busy || !uploadFile">{{ $t(uploadState.canResubmit ? 'assistant.upload.resubmit' : 'assistant.upload.submit') }}</button>
+        </form>
+        <div role="status">
+          <p v-if="uploadState.status">{{ $t('assistant.upload.status.' + uploadState.status) }}</p>
+          <p v-else-if="uploadState.busy && uploadState.requestId">{{ $t('assistant.upload.checking') }}</p>
+          <p v-if="uploadState.experimentId">{{ $t('assistant.upload.experimentId', { id: uploadState.experimentId }) }}</p>
+          <p v-if="uploadState.error">{{ $t('assistant.upload.errors.' + uploadState.error) }}</p>
+        </div>
+        <div v-if="uploadState.requestId" class="research-assistant__upload-actions">
+          <a v-if="uploadState.reportUrl" class="gpcs-button" :href="uploadState.reportUrl" target="_blank" rel="noopener noreferrer">{{ $t('assistant.upload.report') }}</a>
+          <button class="gpcs-button gpcs-button--quiet" type="button" :disabled="uploadState.busy" @click="refreshUpload">{{ $t('assistant.upload.refresh') }}</button>
+          <button v-if="uploadState.canStartNew" class="gpcs-button gpcs-button--quiet" type="button" :disabled="uploadState.busy" @click="uploadClient.startNew()">{{ $t('assistant.upload.startNew') }}</button>
+        </div>
+      </section>
       <section class="research-assistant__guide" :aria-label="$t('assistant.guideTitle')">
         <strong>{{ $t('assistant.guideTitle') }}</strong>
         <p>{{ $t('assistant.guideText') }}</p>

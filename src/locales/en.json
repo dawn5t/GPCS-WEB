@@ -721,6 +721,42 @@
     },
     "assistant": {
         "title": "Research assistant",
+        "upload": {
+            "title": "Experiment upload",
+            "target": "Target dataset: {name}",
+            "file": "Experiment file (CSV or XLSX)",
+            "submit": "Upload and verify",
+            "resubmit": "Resubmit original file",
+            "checking": "Checking upload status…",
+            "experimentId": "Experiment ID: {id}",
+            "report": "Open QC report",
+            "refresh": "Check status",
+            "startNew": "New upload",
+            "status": {
+                "processing": "Processing the upload…",
+                "blocked": "Preflight checks blocked registration. See the QC report.",
+                "reservation_conflict": "Another upload already holds this experiment. See the QC report.",
+                "rejected": "The target dataset rejected registration. See the QC report.",
+                "uncertain": "Registration is unconfirmed. Check the status again.",
+                "awaiting_readback": "The experiment was registered. Verification is pending.",
+                "mismatch": "The registered experiment differs from the submitted data. See the QC report.",
+                "verified": "Upload completed and verified.",
+                "existing": "Existing experiment verified."
+            },
+            "errors": {
+                "denied": "Upload access is unavailable through this entry point.",
+                "file_too_large": "This file exceeds the upload size limit.",
+                "file_type": "Choose a supported CSV or XLSX file.",
+                "invalid_file": "The upload request was rejected. Choose a valid file and try again.",
+                "receipt_missing": "No receipt was found. Choose the original file to resubmit this request.",
+                "request_conflict": "This request already has a different file. Check its receipt for the result.",
+                "status_unavailable": "The upload status could not be retrieved. Check the status again.",
+                "storage_unavailable": "This browser cannot save the request ID for recovery. Enable session storage and try again.",
+                "submit_unknown": "The upload result is unknown. Use Check status to recover this request.",
+                "transfer_timeout": "The file transfer timed out.",
+                "length_required": "The upload gateway could not determine the file transfer size."
+            }
+        },
         "close": "Close",
         "guideTitle": "How to ask",
         "guideText": "Find GPCS data by name, ID, host, or conditions. Ask about methods, sequences, and measurements, and use the answer links to open the sources.",

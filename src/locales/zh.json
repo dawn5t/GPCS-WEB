@@ -720,6 +720,42 @@
     },
     "assistant": {
         "title": "科研助手",
+        "upload": {
+            "title": "实验上传",
+            "target": "目标库：{name}",
+            "file": "实验文件（CSV 或 XLSX）",
+            "submit": "上传并核验",
+            "resubmit": "重新提交原文件",
+            "checking": "正在查询上传状态…",
+            "experimentId": "实验编号：{id}",
+            "report": "打开 QC 报告",
+            "refresh": "查询状态",
+            "startNew": "新建上传",
+            "status": {
+                "processing": "正在处理上传…",
+                "blocked": "预检未通过，登记已停止。请查看 QC 报告。",
+                "reservation_conflict": "该实验已被另一上传任务占用。请查看 QC 报告。",
+                "rejected": "目标库拒绝登记。请查看 QC 报告。",
+                "uncertain": "登记结果待核对。请再次查询状态。",
+                "awaiting_readback": "实验已登记，等待回读核验。",
+                "mismatch": "回读结果与提交数据有差异。请查看 QC 报告。",
+                "verified": "上传并核验通过。",
+                "existing": "已有记录核验通过。"
+            },
+            "errors": {
+                "denied": "当前入口无实验上传权限。",
+                "file_too_large": "文件超过上传大小限制。",
+                "file_type": "请选择受支持的 CSV 或 XLSX 文件。",
+                "invalid_file": "上传请求被拒绝。请选择有效文件后再试。",
+                "receipt_missing": "未找到回执。可重新选择原文件提交这次请求。",
+                "request_conflict": "该请求已有不同的文件。请查询回执确认结果。",
+                "status_unavailable": "暂时无法获取上传状态。请再次查询。",
+                "storage_unavailable": "浏览器无法保存用于恢复的请求编号。请启用会话存储后重试。",
+                "submit_unknown": "上传结果未知。请通过「查询状态」恢复本次请求。",
+                "transfer_timeout": "文件传输超时。",
+                "length_required": "上传网关无法确定文件传输大小。"
+            }
+        },
         "close": "关闭",
         "guideTitle": "如何提问",
         "guideText": "按名称、编号、宿主或条件查找 GPCS 数据，也可查询实验方法、序列和测量记录。回答中的链接可打开来源。",
