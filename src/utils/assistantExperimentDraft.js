@@ -1,8 +1,10 @@
 import { activeUploadStatuses, assistantUploadJson, normalizeUploadReceipt, requestId, uploadEndpoint, uploadRequestErrors, uploadUuid } from './researchAssistant.js';
+import { matchesExperimentLinkRequest, normalizeExperimentReferences } from './assistantExperimentLinks.js';
 
 const draftsEndpoint = `${uploadEndpoint}/drafts`;
 const storageKey = 'gpcs.assistant.experiment-draft';
 const emptyState = { available: false, draftId: null, draft: null, busy: null, error: null, invalidFields: [], canRetryCreate: false, canConfirm: false, canReplace: false };
+const currentDraftErrors = ['version_conflict', 'link_missing', 'link_unverified', 'link_unavailable', 'link_check'];
 
 function normalizeDraft(value, id) {
   if (value?.draftId !== id || !Number.isSafeInteger(value.version) || value.version < 1 ||
@@ -13,7 +15,7 @@ function normalizeDraft(value, id) {
   }
   const receipt = value.receipt == null ? null : normalizeUploadReceipt(value.receipt, value.requestId);
   const previousReceipts = (value.previousReceipts ?? []).map(previous => normalizeUploadReceipt(previous, previous?.requestId));
-  return { ...value, receipt, previousReceipts };
+  return { ...value, receipt, previousReceipts, ...normalizeExperimentReferences(value) };
 }
 
 export function createAssistantExperimentDraft({ fetch: request = globalThis.fetch, getStorage = () => globalThis.sessionStorage, onChange = () => {} } = {}) {
@@ -24,7 +26,7 @@ export function createAssistantExperimentDraft({ fetch: request = globalThis.fet
   function publish(patch) {
     state = { ...state, ...patch };
     const { available, draft, busy, error } = state;
-    const trusted = available && !busy && (!error || error === 'version_conflict');
+    const trusted = available && !busy && (!error || currentDraftErrors.includes(error));
     state.canConfirm = !!(trusted && draft && (draft.status === 'ready' ||
       (draft.status === 'confirmed' && draft.requestId && !draft.receipt)));
     state.canReplace = !!(trusted && draft && (!draft.requestId ||
@@ -76,13 +78,24 @@ export function createAssistantExperimentDraft({ fetch: request = globalThis.fet
         await readDraft(url, id, token, errorAfterRead);
       } else {
         const value = await http(action === 'create' ? url : `${url}/${action}`, body);
-        if (token === generation) publish({ draft: normalizeDraft(value, id) });
+        if (token === generation) {
+          const draft = normalizeDraft(value, id);
+          publish({ draft });
+          return draft;
+        }
       }
     } catch (error) {
       if (token !== generation) return;
       if ([401, 403].includes(error.status)) { publish({ ...emptyState, error: 'denied' }); return; }
       if ((error.status === 409 || error.status === 404) && action !== 'recover') {
-        return run('recover', null, 'status_unavailable', { errorAfterRead: 'version_conflict' });
+        const errorAfterRead = action === 'link' && error.status === 404 ? 'link_missing' : 'version_conflict';
+        return run('recover', null, 'status_unavailable', { errorAfterRead });
+      }
+      if (action === 'link') {
+        if (error.status === 422) publish({ error: 'link_unverified' });
+        else if (error.status === 503) publish({ error: 'link_unavailable' });
+        else await run('recover', null, 'status_unavailable', { errorAfterRead: 'link_check' });
+        return;
       }
       const fileError = action === 'create' && uploadRequestErrors[error.status];
       const invalidFields = action === 'edit' && Array.isArray(error.detail)
@@ -113,11 +126,18 @@ export function createAssistantExperimentDraft({ fetch: request = globalThis.fet
 
   function canMutate(version) {
     return state.available && !state.busy && state.draft?.version === version &&
-      (!state.error || state.error === 'version_conflict' || state.error === 'edit_failed' || state.error === 'suggest_failed');
+      (!state.error || currentDraftErrors.includes(state.error) || state.error === 'edit_failed' || state.error === 'suggest_failed');
+  }
+
+  function link(selection) {
+    if (canMutate(selection?.version) && matchesExperimentLinkRequest(state.draft, selection)) {
+      const { version, kind, alias, objectDraftId } = selection;
+      return run('link', { version, kind, alias, objectDraftId }, 'link_check');
+    }
   }
 
   return {
-    get state() { return state; }, open, close, create, recover,
+    get state() { return state; }, open, close, create, recover, link,
     startNew() {
       if (!state.canReplace) return;
       try { getStorage().removeItem(storageKey); } catch { publish({ error: 'storage_unavailable' }); return; }

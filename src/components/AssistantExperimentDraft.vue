@@ -119,6 +119,7 @@ function suggest() {
       <button data-testid="experiment-draft-suggest" class="gpcs-button" type="submit" :disabled="busy || requiresRead || dirty || !instruction.trim() || replacing">{{ $t('assistant.experimentDraft.suggest') }}</button>
     </form>
     <p v-if="draft.clarification" role="status">{{ draft.clarification }}</p>
+    <slot name="references" :disabled="busy || confirmBlocked || requiresRead || dirty || replacing" />
     <div v-if="draft.receipt" role="status">
       <p>{{ $t('assistant.upload.status.' + draft.receipt.status) }}</p>
       <p v-if="draft.receipt.experimentId">{{ $t('assistant.upload.experimentId', { id: draft.receipt.experimentId }) }}</p>

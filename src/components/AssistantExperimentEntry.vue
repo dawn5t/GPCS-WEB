@@ -2,10 +2,11 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AssistantExperimentDraft from './AssistantExperimentDraft.vue'
+import AssistantExperimentReferences from './AssistantExperimentReferences.vue'
 import SingleFileInput from './SingleFileInput.vue'
 
-const props = defineProps({ upload: Object, drafts: Object })
-const emit = defineEmits(['quick-submit', 'quick-recover', 'quick-new', 'draft-create', 'draft-recover', 'draft-new', 'draft-edit', 'draft-suggest', 'draft-confirm', 'draft-recheck'])
+const props = defineProps({ upload: Object, drafts: Object, enabledKinds: { type: Array, default: () => [] }, contextKey: String })
+const emit = defineEmits(['quick-submit', 'quick-recover', 'quick-new', 'draft-create', 'draft-recover', 'draft-new', 'draft-edit', 'draft-suggest', 'draft-confirm', 'draft-recheck', 'select-reference'])
 const { t, te } = useI18n()
 const file = ref(null)
 const quickAllowsDraft = computed(() => !props.upload.requestId || props.upload.status === 'blocked')
@@ -64,7 +65,12 @@ function createDraft() {
         <button v-if="drafts.draftId && !drafts.draft" data-testid="experiment-draft-recover" class="gpcs-button gpcs-button--quiet" type="button" :disabled="busy" @click="emit('draft-recover')">{{ $t('assistant.experimentDraft.recover') }}</button>
         <AssistantExperimentDraft v-if="drafts.draft" :state="drafts" :busy="busy" :confirm-blocked="!quickAllowsDraft"
           @edit="(version, fields) => emit('draft-edit', version, fields)" @suggest="(version, instruction) => emit('draft-suggest', version, instruction)"
-          @confirm="emit('draft-confirm', $event)" @recover="emit('draft-recover')" @recheck="emit('draft-recheck', $event)" @new="emit('draft-new')" />
+          @confirm="emit('draft-confirm', $event)" @recover="emit('draft-recover')" @recheck="emit('draft-recheck', $event)" @new="emit('draft-new')">
+          <template #references="{ disabled }">
+            <AssistantExperimentReferences :missing="drafts.draft.missingReferences" :linked="drafts.draft.linkedReferences"
+              :enabled-kinds="enabledKinds" :disabled="disabled" :context-key="contextKey" @select="emit('select-reference', $event)" />
+          </template>
+        </AssistantExperimentDraft>
       </div>
     </template>
   </section>

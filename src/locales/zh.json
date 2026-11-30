@@ -722,6 +722,18 @@
         "title": "科研助手",
         "mode": { "label": "助手工作区", "ask": "问答", "dataEntry": "录入" },
         "entryType": { "label": "录入类型", "experiment": "实验", "method": "方法", "part": "元件", "context": "遗传背景" },
+        "experimentLinks": {
+            "missing": "待补引用",
+            "linked": "已回填引用",
+            "locationSeparator": "、",
+            "open": { "method": "进入方法录入", "part": "进入元件录入", "context": "进入遗传背景录入" },
+            "fillingMethod": "正在为实验草稿第 {version} 版补填方法。",
+            "fillingAlias": "正在为实验草稿第 {version} 版补填 {alias}。",
+            "return": "回填到实验草稿",
+            "cancel": "返回实验草稿",
+            "recheckObject": "重新核验对象",
+            "changed": "实验草稿已有更新。请重新选择待补项。"
+        },
         "contextEntry": {
             "title": "登记遗传背景",
             "file": "GenBank 原件（.gb 或 .gbk）",
@@ -877,7 +889,8 @@
                 "edit": "正在保存修改…",
                 "suggest": "正在核验助手的修改…",
                 "confirm": "正在上传已确认的版本…",
-                "recheck": "正在核对草稿和回执…"
+                "recheck": "正在核对草稿和回执…",
+                "link": "正在回填已核验的引用…"
             },
             "validation": {
                 "author": "请输入有效的作者名称。",
@@ -889,6 +902,10 @@
                 "draft_missing": "未找到草稿。可重新选择原文件进行整理。",
                 "create_unknown": "暂时无法确认草稿是否已建立。请查询草稿状态。",
                 "confirm_unknown": "上传结果未知。请通过「查询草稿状态」恢复。",
+                "link_missing": "找不到选中的对象草稿。请重新打开待补项继续。",
+                "link_unverified": "选中的对象未通过核验。请检查对象回执后再回填。",
+                "link_unavailable": "目标库暂时无法核验对象。请重试回填。",
+                "link_check": "已显示实验草稿的最新版本。请查看引用后继续。",
                 "edit_failed": "暂时无法保存修改。请检查字段后重试。",
                 "suggest_failed": "助手暂时无法按指令修改草稿。你可以直接编辑字段。",
                 "status_unavailable": "暂时无法获取草稿状态。请再次查询。",

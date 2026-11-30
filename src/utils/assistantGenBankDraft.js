@@ -132,8 +132,9 @@ export function createAssistantGenBankDraft({ type, editableFields, fieldsFrom, 
     confirm(version) {
       if (state.canConfirm && state.draft.version === version) return run('confirm', { version }, 'confirm_unknown');
     },
-    recheck(version) {
-      if (state.canRecheck && state.draft.version === version) return run('recheck', { version }, 'status_unavailable');
+    recheck(version, { checkVerified = false } = {}) {
+      const verified = checkVerified && state.available && !state.busy && !state.error && state.draft?.receipt?.status === 'verified';
+      if ((state.canRecheck || verified) && state.draft.version === version) return run('recheck', { version }, 'status_unavailable');
     },
     startNew() {
       if (!state.canReplace) return;

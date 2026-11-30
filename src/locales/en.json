@@ -723,6 +723,18 @@
         "title": "Research assistant",
         "mode": { "label": "Assistant workspace", "ask": "Ask", "dataEntry": "Data entry" },
         "entryType": { "label": "Record type", "experiment": "Experiment", "method": "Method", "part": "Part", "context": "Context" },
+        "experimentLinks": {
+            "missing": "References to fill in",
+            "linked": "Linked references",
+            "locationSeparator": ", ",
+            "open": { "method": "Open method entry", "part": "Open part entry", "context": "Open context entry" },
+            "fillingMethod": "Filling in the method for experiment draft version {version}.",
+            "fillingAlias": "Filling in {alias} for experiment draft version {version}.",
+            "return": "Link to experiment draft",
+            "cancel": "Return to experiment",
+            "recheckObject": "Check object again",
+            "changed": "The experiment draft changed. Select the missing reference again."
+        },
         "contextEntry": {
             "title": "Register a genetic context",
             "file": "GenBank original (.gb or .gbk)",
@@ -878,7 +890,8 @@
                 "edit": "Saving changes…",
                 "suggest": "Checking the assistant’s changes…",
                 "confirm": "Uploading the confirmed version…",
-                "recheck": "Checking the draft and its receipt…"
+                "recheck": "Checking the draft and its receipt…",
+                "link": "Linking the verified reference…"
             },
             "validation": {
                 "author": "Enter a valid author name.",
@@ -890,6 +903,10 @@
                 "draft_missing": "No draft was found. Choose the original file to prepare it again.",
                 "create_unknown": "Draft creation could not be confirmed. Check the draft status.",
                 "confirm_unknown": "The upload result is unknown. Check the draft status to recover it.",
+                "link_missing": "The selected object draft could not be found. Reopen the missing reference to continue.",
+                "link_unverified": "The selected object could not be verified. Check its receipt before linking.",
+                "link_unavailable": "The target could not verify the object. Try linking again.",
+                "link_check": "The latest experiment draft is shown. Review its references before continuing.",
                 "edit_failed": "The changes could not be saved. Review the fields and try again.",
                 "suggest_failed": "The assistant could not apply the instruction. You can edit the fields directly.",
                 "status_unavailable": "The draft status could not be retrieved. Check the draft status again.",
