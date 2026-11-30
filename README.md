@@ -2,11 +2,15 @@
 
 The web frontend for GPCS.
 
-科研助手的会话、Markdown复制与悬浮窗口操作见[使用说明](docs/research-assistant.md)。
+The [research assistant guide](docs/research-assistant.md) covers conversations, copying Markdown, and the floating panel.
+
+## AI-assisted development
+
+Some frontend code and tests were written with AI assistance.
 
 ## License
 
-The project is licensed under the [GNU GPLv3](./LICENSE). 
+The project is licensed under the [MIT License](./LICENSE).
 
 ## Project Setup
 
