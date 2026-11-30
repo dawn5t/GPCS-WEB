@@ -22,7 +22,7 @@
             <span>{{ $t('calibration.Target parts') }}:</span>
             <span v-for="(ID, index) of item.partIDs">
                 <span v-if="index" class="list-separator-inline">,</span>
-                <RouterLink v-if="ID" :to="{name: 'part', params: {ID: ID}}">
+                <RouterLink v-if="ID" :to="{name: 'part', params: {ID: ID}, query: contextKey ? {context: contextKey} : {}}">
                     {{ ID }}    
                 </RouterLink>
             </span>
@@ -31,7 +31,7 @@
             <span>{{ $t('calibration.Associated contexts') }}:</span>
             <span v-for="(ID, index) of item.contextIDs">
                 <span v-if="index" class="list-separator-inline">,</span>
-                <RouterLink v-if="ID" :to="{name: 'context', params: {ID: ID}}">
+                <RouterLink v-if="ID" :to="{name: 'context', params: {ID: ID}, query: contextKey ? {context: contextKey} : {}}">
                     {{ ID }}    
                 </RouterLink>
             </span>
@@ -40,7 +40,7 @@
             <span>{{ $t('calibration.Experiments') }}:</span>
             <span v-for="(ID, index) of item.experimentIDs">
                 <span v-if="index" class="list-separator-inline">,</span>
-                <RouterLink v-if="ID" :to="{name: 'experiment', params: {ID: ID}}">
+                <RouterLink v-if="ID" :to="{name: 'experiment', params: {ID: ID}, query: contextKey ? {context: contextKey} : {}}">
                     {{ ID }}    
                 </RouterLink>
             </span>
@@ -54,6 +54,7 @@ import BasePreview from './BasePreview.vue';
 
 export default {
     extends: BasePreview,
+    props: { contextKey: { type: String, default: '' } },
     data() {
         return {
             entityType: 'calibration'

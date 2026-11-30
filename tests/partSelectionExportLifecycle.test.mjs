@@ -71,6 +71,46 @@ test('closing during a targeted preview cancels the request and discards the res
     assert.equal(vm.hasPreview, false);
 });
 
+test('batch progress is discarded when the selected roots change', async () => {
+    const load = deferred();
+    const {component, vm, calls} = harness({load: () => load.promise});
+    const preparing = vm.preparePreview();
+    calls.targeted[0].onProgress({completed: 1, total: 6});
+    assert.deepEqual(vm.batchProgress, {completed: 1, total: 6});
+    assert.equal(vm.hasPreview, false);
+    vm.rootPartIDs = [7];
+    component.watch.rootSignature.call(vm);
+    calls.targeted[0].onProgress({completed: 5, total: 6});
+    load.resolve({snapshot: {}, dataVersion: {indexVersion: 'stale'}});
+    await preparing;
+    assert.equal(vm.batchProgress, null);
+    assert.equal(vm.cachedSelection, null);
+    assert.equal(vm.hasPreview, false);
+});
+
+test('a batch denial or overall timeout clears the cached bundle and shows the cause', async () => {
+    const cases = [
+        [{response: {status: 403, data: {detail: {code: 'selection_read_denied'}}}}, 'Access changed'],
+        [{code: 'selection_batch_total_exceeded'}, 'Batch total too large'],
+    ];
+    for (const [error, message] of cases) {
+        const load = deferred();
+        const {vm, calls} = harness({load: () => load.promise});
+        vm.cachedSelection = {context: null, mode: 'direct', signature: 'previous'};
+        vm.downloadUrl = 'blob:previous';
+        const preparing = vm.preparePreview();
+        calls.targeted[0].onProgress({completed: 1, total: 6});
+        load.reject(error);
+        await preparing;
+        assert.equal(vm.state, 'failed');
+        assert.equal(vm.errorMessage, 'partSelectionExport.' + message);
+        assert.equal(vm.batchProgress, null);
+        assert.equal(vm.cachedSelection, null);
+        assert.equal(vm.hasPreview, false);
+        assert(calls.revoked.includes('blob:previous'));
+    }
+});
+
 test('cancelled roots cannot replace a newer preview or clear its controller', async () => {
     const first = deferred(), second = deferred();
     let request = 0;

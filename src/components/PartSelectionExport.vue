@@ -43,6 +43,7 @@ export default {
             rootFailures: [],
             state: 'idle',
             errorMessage: '',
+            batchProgress: null,
             packagingPercent: 0,
             downloadUrl: '',
             downloadFileName: '',
@@ -112,6 +113,8 @@ export default {
             return this.$t('partSelectionExport.' + labels[this.relationMode]);
         },
         progressLabel() {
+            if (this.state === 'preparing' && this.batchProgress)
+                return this.$t('partSelectionExport.Preparing batches', this.batchProgress);
             const labels = {resolving: 'Resolving roots', preparing: 'Preparing selection', checking: 'Checking version'};
             return this.$t('partSelectionExport.' + labels[this.state]);
         },
@@ -140,6 +143,7 @@ export default {
                 this.cachedSelection = null;
             this.rootFailures = [];
             this.errorMessage = '';
+            this.batchProgress = null;
             this.packagingPercent = 0;
             this.state = 'idle';
         },
@@ -162,11 +166,17 @@ export default {
                 selection_too_many_roots: 'Too many roots',
                 selection_request_too_large: 'Selection too large',
                 selection_response_too_large: 'Selection too large',
+                selection_batch_item_too_large: 'Batch item too large',
+                selection_batch_total_exceeded: 'Batch total too large',
+                invalid_selection_batch: 'Invalid response',
                 invalid_selection_request: 'Invalid selection',
             };
             const key = labels[code] ?? (status === 404 || status === 405 ? 'Prepared export unavailable'
                 : status === 403 ? 'Access or version' : status === 401 ? 'Access changed' : null);
-            return key ? this.$t('partSelectionExport.' + key, {ID: detail?.ID, limit: detail?.limit})
+            return key ? this.$t('partSelectionExport.' + key, {
+                ID: detail?.ID ?? error?.ID, limit: detail?.limit,
+                entity: error?.entity ? this.$t('partSelectionExport.counts.' + error.entity) : '',
+            })
                 : error?.message ?? String(error);
         },
         failPreparation(error) {
@@ -224,11 +234,13 @@ export default {
                         selection = await prepareTargetedPartExport({
                             client: axios, rootPartIDs: this.rootPartIDs,
                             relationMode: mode, signal: controller.signal,
+                            onProgress: progress => { if (current()) this.batchProgress = progress; },
                         });
                     }
                 }
                 if (!current())
                     return;
+                this.batchProgress = null;
                 this.selection = markRaw(selection);
                 if (mode !== 'none')
                     this.cachedSelection = {context, signature, mode, selection: this.selection};
@@ -342,7 +354,7 @@ export default {
     </div>
 
     <div v-if="isPreparing" class="part-selectionExport-progress">
-        <progress></progress>
+        <progress :value="batchProgress?.completed" :max="batchProgress?.total"></progress>
         <p>{{ progressLabel }}</p>
         <button type="button" @click="cancelPreparation">
             {{ $t('partSelectionExport.Cancel') }}
