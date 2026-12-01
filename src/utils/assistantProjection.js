@@ -1,7 +1,5 @@
 // Requested columns are projected from verified facts, never generated summary text.
-export function queryProjection(answer, { t, literal, value, link, verifiedSource, sourceList }) {
-  const columns = answer.display?.sourcePlacement === 'afterTable'
-    ? answer.display.columns?.filter(column => column !== 'source') : answer.display?.columns;
+export function queryProjection(answer, { columns, t, literal, value, link, verifiedSource, sourceList }) {
   if (!columns?.length) return null;
   const association = answer.partExperiments;
   const search = answer.experimentSearch;

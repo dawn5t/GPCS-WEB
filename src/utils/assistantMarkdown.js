@@ -42,19 +42,22 @@ function answerMarkdown(answer, { t, sourceUrl = (source, section) => `/${source
   const afterTable = answer.display?.sourcePlacement === 'afterTable';
   const tableLink = afterTable ? (_source, label) => literal(label) : link;
   const sourceList = [];
-  const columns = answer.display?.columns;
+  const requestedColumns = answer.display?.columns;
+  const columns = afterTable ? requestedColumns?.filter(column => column !== 'source') : requestedColumns;
+  const showSearchBackground = !answer.experimentSearch || !columns?.length || columns.includes('matchingConditions');
   const readingsWithoutLinks = !brief && !answer.experimentSearch && answer.facts?.length && columns?.length
     && !columns.some(column => ['experimentId', 'name', 'source'].includes(column));
   if ((afterTable || readingsWithoutLinks) && sources.length) {
     const links = [];
     for (const source of sources) {
       if (verifiedSource(source.entityType, source.entityId) !== source) return t('invalidAnswer');
+      if (!showSearchBackground && source.entityType === 'context') continue;
       const records = !brief && !answer.experimentSearch && answer.facts?.length && source.entityType === 'experiment';
       links.push('- ' + link(source, source.label, records ? 'records' : undefined));
     }
-    sourceList.push(`**${t('sources')}**\n\n${links.join('\n')}`);
+    if (links.length) sourceList.push(`**${t('sources')}**\n\n${links.join('\n')}`);
   }
-  const projection = queryProjection(answer, { t, literal, value, link: tableLink, verifiedSource, sourceList });
+  const projection = queryProjection(answer, { columns, t, literal, value, link: tableLink, verifiedSource, sourceList });
   if (projection !== null) return projection;
   const registration = answer.experimentMethod;
   if (registration) {

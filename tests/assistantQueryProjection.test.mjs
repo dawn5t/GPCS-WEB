@@ -60,6 +60,32 @@ test('moving sources out of an earlier projection leaves the requested data colu
   assert.match(md,/\[Experiment 2\]\(\/experiment\/2\)/);
 });
 
+test('an experiment ID projection keeps background evidence out of the visible experiment sources', () => {
+  const answer = {
+    status: 'answer',
+    experimentSearch: { coverage: { complete: true }, items: [{ experimentId: '2', name: 'E2', contextIds: ['4'], recordIds: [],
+      conditions: [{ name: 'host', value: 'Host-A', scope: 'context' }] }] },
+    sources: [source('2'), { sourceId: 'context:4', entityType: 'context', entityId: '4', label: 'Background 4' }],
+    display: { columns: ['experimentId', 'source'], sourcePlacement: 'afterTable' },
+  };
+  const idsOnly = assistantAnswerMarkdown(answer, { t });
+  assert.match(idsOnly, /\| experimentNumber \|/);
+  assert.match(idsOnly, /\[Experiment 2\]\(\/experiment\/2\)/);
+  assert.doesNotMatch(idsOnly, /\/context\/4/);
+
+  const withConditions = assistantAnswerMarkdown({ ...answer, display: {
+    ...answer.display, columns: ['experimentId', 'matchingConditions', 'source'],
+  } }, { t });
+  assert.match(withConditions, /Host-A|Host\\-A/);
+  assert.match(withConditions, /\/context\/4/);
+  const defaultProjection = assistantAnswerMarkdown({ ...answer, display: {
+    ...answer.display, columns: ['source'],
+  } }, { t });
+  assert.match(defaultProjection, /Host-A|Host\\-A/);
+  assert.match(defaultProjection, /\/context\/4/);
+  assert.equal(answer.sources.length, 2);
+});
+
 test('association Markdown explains an empty direct-only experiment search', () => {
   const zh = JSON.parse(readFileSync(new URL('../src/locales/zh.json', import.meta.url), 'utf8')).assistant;
   const translate = key => key.split('.').reduce((current, part) => current?.[part], zh) ?? key;
