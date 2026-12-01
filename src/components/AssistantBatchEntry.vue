@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { batchFileTypes } from '../utils/assistantBatch.js'
+import SingleFileInput from './SingleFileInput.vue'
 
 const props = defineProps({ client: { type: Object, required: true }, state: { type: Object, required: true },
   limits: { type: Object, required: true }, targetLabel: String, active: Boolean })
@@ -82,8 +83,12 @@ function applyPickedFile(event) {
     <p v-if="result?.targetLabel || targetLabel" class="research-assistant__meta">{{ $t('assistant.batch.target', { name: result?.targetLabel || targetLabel }) }}</p>
     <div v-if="state.canEdit" class="assistant-batch__picker">
       <label for="assistant-batch-files">{{ $t(files.length ? 'assistant.batch.add' : 'assistant.batch.select') }}</label>
-      <input id="assistant-batch-files" data-testid="assistant-batch-files" type="file" multiple :accept="batchFileTypes" :disabled="working"
+      <SingleFileInput id="assistant-batch-files" data-testid="assistant-batch-files" multiple :accept="batchFileTypes" :disabled="working"
         aria-describedby="assistant-batch-formats assistant-batch-limits" @change="selectFiles">
+        <template v-if="files.length" #status>
+          <span data-testid="assistant-batch-progress">{{ $t('assistant.batch.progress', { received, total: files.length }) }}</span>
+        </template>
+      </SingleFileInput>
       <div class="research-assistant__meta">
         <div id="assistant-batch-formats">{{ $t('assistant.batch.formats') }}</div>
         <div id="assistant-batch-limits">{{ $t('assistant.batch.limits', { count: limits.maxFiles, each: bytes(limits.maxFileBytes), total: bytes(limits.maxTotalBytes) }) }}</div>
@@ -91,7 +96,7 @@ function applyPickedFile(event) {
       <input ref="picker" type="file" :accept="batchFileTypes" data-testid="assistant-batch-pick-file" hidden @change="applyPickedFile">
     </div>
     <div role="status" aria-live="polite">
-      <p v-if="files.length" data-testid="assistant-batch-progress">{{ $t('assistant.batch.progress', { received, total: files.length }) }}</p>
+      <p v-if="files.length && !state.canEdit" data-testid="assistant-batch-progress">{{ $t('assistant.batch.progress', { received, total: files.length }) }}</p>
       <p v-if="working">{{ translation('busy', state.busy) }}</p>
       <p v-else-if="state.needsNote">{{ $t('assistant.batch.noteAgain') }}</p>
       <p v-else-if="rejected">{{ $t('assistant.batch.invalidFiles', { count: rejected }) }}</p>
@@ -218,7 +223,6 @@ function applyPickedFile(event) {
 
 <style scoped>
 .assistant-batch__picker { display: grid; gap: 6px; }
-.assistant-batch__picker input { width: 100%; }
 .assistant-batch__details summary { cursor: pointer; color: var(--color-text-secondary); }
 .assistant-batch__list { list-style: none; margin: 8px 0 0; padding: 0; overflow-wrap: anywhere; }
 .assistant-batch__list > li { border-top: 1px solid var(--color-border-soft); padding: 8px 0; }

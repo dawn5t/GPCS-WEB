@@ -1,21 +1,25 @@
 <script setup>
+defineOptions({ inheritAttrs: false });
+
 defineProps({
     id: { type: String, required: true },
     accept: String,
     filename: String,
     disabled: Boolean,
+    multiple: Boolean,
 });
 const emit = defineEmits(['change']);
 </script>
 
 <template>
     <div class="form-fileControl">
-        <input :id="id" class="form-fileControl-input" type="file" :accept="accept"
-            :disabled="disabled" :aria-describedby="id + '-status'"
+        <input v-bind="$attrs" :id="id" class="form-fileControl-input" type="file" :accept="accept"
+            :disabled="disabled" :multiple="multiple"
+            :aria-describedby="[id + '-status', $attrs['aria-describedby']].filter(Boolean).join(' ')"
             :title="$t('fileUploader.Choose file')" @change="emit('change', $event)" />
         <span class="form-fileControl-button" aria-hidden="true">{{ $t('fileUploader.Choose file') }}</span>
         <span :id="id + '-status'" class="form-fileControl-name" role="status">
-            {{ filename || $t('fileUploader.No file selected') }}
+            <slot name="status">{{ filename || $t('fileUploader.No file selected') }}</slot>
         </span>
     </div>
 </template>
