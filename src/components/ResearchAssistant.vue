@@ -2,13 +2,23 @@
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { createResearchAssistant, assistantSourceRoute, assistantDisplayTurns, assistantNextCursor } from '../utils/researchAssistant.js'
+import { createAssistantExperimentUpload, createResearchAssistant, assistantSourceRoute, assistantDisplayTurns, assistantNextCursor } from '../utils/researchAssistant.js'
+import { createAssistantExperimentDraft } from '../utils/assistantExperimentDraft.js'
+import { createAssistantMethodDraft } from '../utils/assistantMethodDraft.js'
+import { createAssistantPartDraft } from '../utils/assistantPartDraft.js'
+import { createAssistantContextDraft } from '../utils/assistantContextDraft.js'
+import { createAssistantBatch } from '../utils/assistantBatch.js'
+import { buildExperimentLinkRequest, createExperimentLinkSelection, experimentLinkOutcome } from '../utils/assistantExperimentLinks.js'
 import '../assets/ResearchAssistant.css'
 import { renderSafeNote } from '../utils/safeRichText.js'
 import { assistantAnswerMarkdown, copyAssistantMarkdown } from '../utils/assistantMarkdown.js'
 import { initialAssistantWindow, fitAssistantWindow, moveAssistantWindow, resizeAssistantWindow } from '../utils/assistantWindow.js'
 import AssistantCopyButton from './AssistantCopyButton.vue'
+import AssistantExperimentEntry from './AssistantExperimentEntry.vue'
 import AssistantFieldActions from './AssistantFieldActions.vue'
+import AssistantMethodEntry from './AssistantMethodEntry.vue'
+import AssistantGenBankEntry from './AssistantGenBankEntry.vue'
+import AssistantBatchEntry from './AssistantBatchEntry.vue'
 
 const props = defineProps({ open: Boolean })
 const emit = defineEmits(['close'])
@@ -17,6 +27,56 @@ const router = useRouter()
 const { t, te, locale } = useI18n()
 const context = getCurrentInstance().appContext.app.$context
 const state = ref({ phase: 'closed', turns: [], scope: null })
+const uploadClient = createAssistantExperimentUpload({ onChange: value => { uploadState.value = value } })
+const uploadState = ref(uploadClient.state)
+const batchClient = createAssistantBatch({ onChange: value => { batchState.value = value } })
+const batchState = ref(batchClient.state)
+const draftClient = createAssistantExperimentDraft({ onChange: value => { draftState.value = value } })
+const draftState = ref(draftClient.state)
+const methodClient = createAssistantMethodDraft({ onChange: value => { methodState.value = value } })
+const methodState = ref(methodClient.state)
+const partClient = createAssistantPartDraft({ onChange: value => { partState.value = value } })
+const partState = ref(partClient.state)
+const contextDraftClient = createAssistantContextDraft({ onChange: value => { contextDraftState.value = value } })
+const contextDraftState = ref(contextDraftClient.state)
+const linkSelection = createExperimentLinkSelection()
+const pendingLink = ref(linkSelection.read())
+const linkBusy = ref(false)
+const linkError = ref(null)
+const staleLink = ref(false)
+let lastLinkReceipt
+let navigation = 0
+const modeKey = 'gpcs.assistant.mode'
+const entryKey = 'gpcs.assistant.entry-type'
+const preferredMode = ref('ask')
+const preferredEntry = ref('batch')
+const entryTypes = ['batch', 'experiment', 'method', 'part', 'context']
+try {
+  if (sessionStorage.getItem(modeKey) === 'data-entry') preferredMode.value = 'data-entry'
+  const savedEntry = sessionStorage.getItem(entryKey)
+  if (entryTypes.includes(savedEntry)) preferredEntry.value = savedEntry
+} catch { /* The selection remains available in this window. */ }
+const methodAvailable = computed(() => uploadState.value.methodAvailable && methodState.value.available)
+const partAvailable = computed(() => uploadState.value.partAvailable && partState.value.available)
+const contextAvailable = computed(() => uploadState.value.contextAvailable && contextDraftState.value.available)
+const availableEntries = computed(() => {
+  const available = { batch: uploadState.value.batchAvailable, experiment: uploadState.value.experimentAvailable, method: methodAvailable.value, part: partAvailable.value, context: contextAvailable.value }
+  return entryTypes.filter(type => available[type])
+})
+const dataEntryAvailable = computed(() => availableEntries.value.length > 0)
+const mode = computed(() => dataEntryAvailable.value ? preferredMode.value : 'ask')
+const entryType = computed(() => availableEntries.value.includes(preferredEntry.value) ? preferredEntry.value : availableEntries.value[0])
+const batchVisible = computed(() => props.open && mode.value === 'data-entry' && entryType.value === 'batch')
+const linkKind = computed(() => draftState.value.draft && pendingLink.value?.kind === entryType.value ? entryType.value : null)
+const linkObjectStates = { method: methodState, part: partState, context: contextDraftState }
+const linkObjectClients = { method: methodClient, part: partClient, context: contextDraftClient }
+const linkObjectState = computed(() => linkObjectStates[linkKind.value]?.value)
+const linkRequest = computed(() => {
+  const objectState = linkObjectState.value
+  if (!objectState?.available || objectState.busy || objectState.error || linkBusy.value || draftState.value.busy || linkError.value === 'status_unavailable') return null
+  return buildExperimentLinkRequest(draftState.value.draft, pendingLink.value, linkKind.value, objectState.draft, availableEntries.value)
+})
+const dataModeButton = ref(null)
 const input = ref(null)
 const draft = ref('')
 const body = ref(null)
@@ -154,9 +214,74 @@ async function send(selection = null) {
   if (props.open) await client.loadConversations()
 }
 function close() { emit('close') }
+function selectMode(value) {
+  ++navigation
+  preferredMode.value = value
+  try { sessionStorage.setItem(modeKey, value) } catch { /* The mode remains available in this window. */ }
+}
+function selectEntry(value) {
+  preferredEntry.value = value
+  try { sessionStorage.setItem(entryKey, value) } catch { /* The selection remains available in this window. */ }
+}
+function chooseEntry(value) {
+  ++navigation
+  selectEntry(value)
+}
+function openReference(reference) {
+  const selection = linkSelection.begin(draftState.value.draft, reference, availableEntries.value)
+  if (!selection) return
+  pendingLink.value = selection
+  staleLink.value = false
+  linkError.value = null
+  lastLinkReceipt = null
+  chooseEntry(selection.kind)
+}
+function clearReference() {
+  linkSelection.clear()
+  pendingLink.value = null
+  linkError.value = null
+  lastLinkReceipt = null
+}
+function returnToExperiment() {
+  clearReference()
+  chooseEntry('experiment')
+}
+async function resolveLink(action) {
+  if (linkBusy.value || !pendingLink.value) return
+  const selection = pendingLink.value
+  const view = viewGeneration
+  const destination = navigation
+  linkBusy.value = true
+  try {
+    await action()
+    if (!props.open || view !== viewGeneration || pendingLink.value !== selection) return
+    const { draft, error } = draftState.value
+    const outcome = experimentLinkOutcome(draft, selection, lastLinkReceipt, error)
+    if (outcome === 'pending') {
+      linkError.value = error
+      return
+    }
+    clearReference()
+    staleLink.value = outcome === 'stale' && error !== 'version_conflict'
+    if (destination === navigation) selectEntry('experiment')
+  } finally {
+    linkBusy.value = false
+  }
+}
+function linkReference() {
+  const request = linkRequest.value
+  if (!request) return
+  lastLinkReceipt = linkObjectState.value.draft.receipt
+  return resolveLink(() => draftClient.link(request))
+}
+function recheckLinkObject() {
+  const state = linkObjectState.value
+  if (!state?.draft || state.busy || state.error) return
+  return linkObjectClients[linkKind.value].recheck(state.draft.version, { checkVerified: true })
+}
 function containMobileFocus(event) {
   if (!window.matchMedia('(max-width: 767px)').matches) return
-  const controls = [...event.currentTarget.querySelectorAll('button:not(:disabled), a[href], textarea:not(:disabled), [tabindex="0"]')].filter(element => element.tabIndex >= 0 && element.getClientRects().length)
+  const controls = [...event.currentTarget.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]')].filter(element => (element.tabIndex >= 0 || element.matches('summary:not([tabindex])')) && element.getClientRects().length)
   const first = controls[0], last = controls.at(-1)
   if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
@@ -166,27 +291,76 @@ watch(() => props.open, async open => {
   if (open) {
     opener = document.activeElement
     client.open().then(() => { if (props.open) client.loadConversations() })
-    await nextTick(); input.value?.focus()
+    const uploadOpening = uploadClient.open()
+    if (preferredMode.value === 'data-entry') await uploadOpening
+    await nextTick()
+    if (props.open && (document.activeElement === opener || document.activeElement === document.body)) {
+      (mode.value === 'data-entry' ? dataModeButton.value : input.value)?.focus()
+    }
   } else {
     ++viewGeneration
     ++copyGeneration; clearTimeout(copyTimer); manualCopy.value = null; copied.value = ''
+    uploadClient.close()
+    batchClient.close()
+    draftClient.close()
+    methodClient.close()
+    partClient.close()
+    contextDraftClient.close()
     client.close()
     endWindow()
     await nextTick(); opener?.focus?.()
   }
+})
+watch(() => uploadState.value.draftsAvailable, available => {
+  if (props.open) draftClient.open(available)
+})
+watch(() => uploadState.value.methodAvailable, available => {
+  if (props.open) methodClient.open(available)
+})
+watch(() => uploadState.value.partAvailable, available => {
+  if (props.open) partClient.open(available)
+})
+watch(() => uploadState.value.contextAvailable, available => {
+  if (props.open) contextDraftClient.open(available)
+})
+watch(() => uploadState.value.batchLimits, limits => {
+  if (props.open && limits) batchClient.open(limits)
+  else batchClient.close()
+})
+watch(() => draftState.value.error, error => {
+  if (error === 'denied') uploadClient.close()
+})
+watch(() => [draftState.value.draft, draftState.value.busy, availableEntries.value, linkBusy.value], ([current, busy, entries, linking]) => {
+  if (!current || busy || linking) return
+  const restored = linkSelection.restore(current, entries, pendingLink.value ?? undefined)
+  if (pendingLink.value && !restored && preferredEntry.value === pendingLink.value.kind) {
+    staleLink.value = true
+    selectEntry('experiment')
+  }
+  if (pendingLink.value && !restored) clearReference()
+  pendingLink.value = restored
 })
 // Ordinary site links omit the query string; retain the existing session hint.
 watch(() => route.query.context, value => { if (value != null) context?.updateContext() })
 watch(() => context?.getContext(), () => {
   ++viewGeneration
   client.reset()
-  if (props.open) client.open().then(() => client.loadConversations())
+  uploadClient.close()
+  batchClient.close()
+  draftClient.close()
+  methodClient.close()
+  partClient.close()
+  contextDraftClient.close()
+  if (props.open) {
+    client.open().then(() => client.loadConversations())
+    uploadClient.open()
+  }
 })
 watch(() => state.value.turns.at(-1)?.answer.requestId, async () => { await nextTick(); if (body.value) body.value.scrollTop = body.value.scrollHeight })
 watch([() => state.value.conversationId, () => state.value.scope?.scopeKey], () => { ++copyGeneration; clearTimeout(copyTimer); manualCopy.value = null; copied.value = '' })
 document.addEventListener('keydown', escape)
 window.addEventListener('resize', resizeViewport)
-onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTimer); client.close(); endWindow(); document.removeEventListener('keydown', escape); window.removeEventListener('resize', resizeViewport) })
+onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTimer); client.close(); uploadClient.close(); batchClient.close(); draftClient.close(); methodClient.close(); partClient.close(); contextDraftClient.close(); endWindow(); document.removeEventListener('keydown', escape); window.removeEventListener('resize', resizeViewport) })
 </script>
 
 <template>
@@ -198,12 +372,16 @@ onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTim
         <button class="gpcs-button gpcs-button--quiet" type="button" data-assistant-action="close" @click="close">{{ $t('assistant.close') }}</button>
       </div>
     </header>
-    <div class="research-assistant__toolbar">
+    <div v-if="dataEntryAvailable" class="research-assistant__toolbar research-assistant__modes" role="group" :aria-label="$t('assistant.mode.label')">
+      <button class="gpcs-button" :class="mode === 'ask' ? 'gpcs-button--primary' : 'gpcs-button--quiet'" type="button" data-testid="assistant-mode-ask" :aria-pressed="mode === 'ask'" @click="selectMode('ask')">{{ $t('assistant.mode.ask') }}</button>
+      <button ref="dataModeButton" class="gpcs-button" :class="mode === 'data-entry' ? 'gpcs-button--primary' : 'gpcs-button--quiet'" type="button" data-testid="assistant-mode-data-entry" :aria-pressed="mode === 'data-entry'" @click="selectMode('data-entry')">{{ $t('assistant.mode.dataEntry') }}</button>
+    </div>
+    <div v-show="mode === 'ask'" class="research-assistant__toolbar">
       <button class="gpcs-button" type="button" data-assistant-action="new" :disabled="!state.scope?.available" @click="newConversation()">{{ $t('assistant.newConversation') }}</button>
       <button class="gpcs-button gpcs-button--quiet" type="button" data-assistant-action="history" :aria-expanded="historyOpen" aria-controls="assistant-history" :disabled="busy" @click="toggleHistory">{{ $t('assistant.history') }}<span v-if="state.historyTotal"> ({{ state.historyTotal }})</span></button>
       <span v-if="state.historyLoading" role="status">{{ $t('assistant.loading_history') }}</span>
     </div>
-    <section v-if="historyOpen" id="assistant-history" class="research-assistant__history" :aria-label="$t('assistant.history')">
+    <section v-if="historyOpen" v-show="mode === 'ask'" id="assistant-history" class="research-assistant__history" :aria-label="$t('assistant.history')">
       <p v-if="!state.conversations?.length && !state.historyLoading">{{ $t('assistant.noHistory') }}</p>
       <ul>
         <li v-for="item in state.conversations" :key="item.conversationId">
@@ -216,8 +394,46 @@ onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTim
       <button v-if="state.historyHasMore" class="gpcs-button" type="button" :disabled="state.historyLoading" @click="client.loadConversations({ more: true })">{{ $t('assistant.moreConversations') }}</button>
       <p class="research-assistant__meta">{{ $t('assistant.historyStorage') }}</p>
     </section>
-    <p v-if="state.historyError" class="research-assistant__history-error" role="status">{{ historyErrorText }}</p>
-    <div ref="body" class="research-assistant__body">
+    <p v-if="state.historyError" v-show="mode === 'ask'" class="research-assistant__history-error" role="status">{{ historyErrorText }}</p>
+    <div v-if="availableEntries.length > 1" v-show="mode === 'data-entry'" class="research-assistant__toolbar" role="group" :aria-label="$t('assistant.entryType.label')">
+      <button v-for="type in availableEntries" :key="type" :data-testid="'assistant-entry-type-' + type" class="gpcs-button" :class="entryType === type ? '' : 'gpcs-button--quiet'"
+        type="button" :aria-pressed="entryType === type" @click="chooseEntry(type)">{{ $t('assistant.entryType.' + type) }}</button>
+    </div>
+    <div v-if="mode === 'data-entry' && linkKind" class="research-assistant__toolbar" role="group" :aria-label="$t('assistant.experimentDraft.title')">
+      <p data-testid="experiment-link-pending" role="status">{{ draftState.busy === 'link' ? $t('assistant.experimentDraft.busy.link') : pendingLink.alias ? $t('assistant.experimentLinks.fillingAlias', { alias: pendingLink.alias, version: pendingLink.version }) : $t('assistant.experimentLinks.fillingMethod', { version: pendingLink.version }) }}</p>
+      <p v-if="linkError && !linkBusy" data-testid="experiment-link-error" role="status">{{ $t('assistant.experimentDraft.errors.' + linkError) }}</p>
+      <button v-if="linkRequest" data-testid="experiment-link-return" class="gpcs-button gpcs-button--primary" type="button" @click="linkReference">{{ $t('assistant.experimentLinks.return') }}</button>
+      <button v-if="linkError === 'link_unverified' && linkObjectState?.draft?.receipt?.status === 'verified'" data-testid="experiment-link-recheck-object" class="gpcs-button" type="button" :disabled="linkBusy || Boolean(linkObjectState?.busy) || Boolean(linkObjectState?.error)" @click="recheckLinkObject">{{ $t('assistant.experimentLinks.recheckObject') }}</button>
+      <button v-if="linkError === 'status_unavailable'" data-testid="experiment-link-recover" class="gpcs-button" type="button" :disabled="linkBusy" @click="resolveLink(draftClient.recover)">{{ $t('assistant.experimentDraft.recover') }}</button>
+      <button class="gpcs-button gpcs-button--quiet" type="button" :disabled="linkBusy" @click="returnToExperiment">{{ $t('assistant.experimentLinks.cancel') }}</button>
+    </div>
+    <div v-if="uploadState.batchAvailable" v-show="batchVisible" class="research-assistant__body">
+      <AssistantBatchEntry :client="batchClient" :state="batchState" :target-label="uploadState.targetLabel"
+        :limits="uploadState.batchLimits" :active="batchVisible" />
+    </div>
+    <div v-if="uploadState.experimentAvailable" v-show="mode === 'data-entry' && entryType === 'experiment'" class="research-assistant__body">
+      <p v-if="staleLink" role="status">{{ $t('assistant.experimentLinks.changed') }}</p>
+      <AssistantExperimentEntry :upload="uploadState" :drafts="draftState" :enabled-kinds="availableEntries" :context-key="context?.getContext() || ''"
+        @quick-submit="uploadClient.submit" @quick-recover="uploadClient.refresh" @quick-new="uploadClient.startNew"
+        @draft-create="draftClient.create" @draft-recover="draftClient.recover" @draft-new="draftClient.startNew"
+        @draft-edit="draftClient.edit" @draft-suggest="draftClient.suggest" @draft-confirm="draftClient.confirm" @draft-recheck="draftClient.recheck" @select-reference="openReference" />
+    </div>
+    <div v-if="methodAvailable" v-show="mode === 'data-entry' && entryType === 'method'" class="research-assistant__body">
+      <AssistantMethodEntry :state="methodState" :target-label="uploadState.targetLabel" :context-key="context?.getContext() || ''"
+        @create="methodClient.create" @edit="methodClient.edit" @confirm="methodClient.confirm" @recover="methodClient.recover"
+        @recheck="methodClient.recheck" @new="methodClient.startNew" />
+    </div>
+    <div v-if="partAvailable" v-show="mode === 'data-entry' && entryType === 'part'" class="research-assistant__body">
+      <AssistantGenBankEntry type="part" :state="partState" :target-label="uploadState.targetLabel" :context-key="context?.getContext() || ''"
+        @create="partClient.create" @edit="partClient.edit" @confirm="partClient.confirm" @recover="partClient.recover"
+        @recheck="partClient.recheck" @new="partClient.startNew" />
+    </div>
+    <div v-if="contextAvailable" v-show="mode === 'data-entry' && entryType === 'context'" class="research-assistant__body">
+      <AssistantGenBankEntry type="context" :state="contextDraftState" :target-label="uploadState.targetLabel" :context-key="context?.getContext() || ''"
+        @create="contextDraftClient.create" @edit="contextDraftClient.edit" @confirm="contextDraftClient.confirm" @recover="contextDraftClient.recover"
+        @recheck="contextDraftClient.recheck" @new="contextDraftClient.startNew" />
+    </div>
+    <div v-show="mode === 'ask'" ref="body" class="research-assistant__body">
       <section class="research-assistant__guide" :aria-label="$t('assistant.guideTitle')">
         <strong>{{ $t('assistant.guideTitle') }}</strong>
         <p>{{ $t('assistant.guideText') }}</p>
@@ -247,7 +463,7 @@ onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTim
         <button class="gpcs-button" type="button" @click="manualCopy = null">{{ $t('assistant.close') }}</button>
       </section>
     </div>
-    <form class="research-assistant__composer" @submit.prevent="send()">
+    <form v-show="mode === 'ask'" class="research-assistant__composer" novalidate @submit.prevent="send()">
       <p role="status" aria-live="polite">{{ state.historyDeleting ? $t('assistant.deletingHistory') : busy ? $t('assistant.' + state.phase) : state.error ? errorText(state.error) : '' }}</p>
       <div v-if="state.error" class="research-assistant__actions">
         <button class="gpcs-button" type="button" :disabled="busy" @click="client.retry()">{{ $t(state.retryable ? 'assistant.recover' : 'assistant.refresh') }}</button>
