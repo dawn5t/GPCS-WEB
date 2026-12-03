@@ -10,7 +10,19 @@ export function queryProjection(answer, { t, literal, value, link, verifiedSourc
   const measurements = !association && !search;
   const supported = measurements ? ['experimentId','name','relationshipKinds','recordId','measurementName','value','unit','source']
     : ['experimentId','name','methodId','source', ...(association ? ['relationshipKinds'] : ['matchingRecords','matchingConditions'])];
-  const labels = {experimentId:'experimentNumber',name:'experimentName',relationshipKinds:'relationshipTitle',methodId:'registeredMethod',source:'sources',recordId:'record',measurementName:'measurement'};
+  const labels = {
+    experimentId: 'experimentNumber',
+    name: 'experimentName',
+    relationshipKinds: 'relationshipTitle',
+    methodId: 'registeredMethod',
+    source: 'sources',
+    recordId: 'record',
+    measurementName: 'measurement',
+    value: 'value',
+    unit: 'unit',
+    matchingRecords: 'matchingRecords',
+    matchingConditions: 'matchingConditions',
+  };
   const rows = [];
   for (const item of items) {
     const id = String(item.experimentId);
@@ -37,7 +49,7 @@ export function queryProjection(answer, { t, literal, value, link, verifiedSourc
     rows.push(`| ${cells.join(' | ')} |`);
   }
   const lines = [`## ${t(measurements ? 'verifiedMeasurements' : 'matchedExperiments')}`];
-  if (rows.length) lines.push(`| ${columns.map(c => literal(t(labels[c] || c))).join(' | ')} |\n| ${columns.map(()=>'---').join(' | ')} |\n${rows.join('\n')}`);
+  if (rows.length) lines.push(`| ${columns.map(c => literal(Object.hasOwn(labels, c) ? t(labels[c]) : c)).join(' | ')} |\n| ${columns.map(()=>'---').join(' | ')} |\n${rows.join('\n')}`);
   else lines.push(t('noVerifiedExperiments'));
   const coverage = association?.coverage ?? search?.coverage;
   if (coverage) lines.push(`${t('shownExperiments')}: ${items.length}${coverage.total == null ? '' : ' / '+coverage.total}`);

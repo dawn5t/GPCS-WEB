@@ -83,3 +83,29 @@ test('read but unknown method source state is distinct from budget unread', () =
   assert.match(markdown,/Source state undetermined/);
   assert.doesNotMatch(markdown,/Not yet read|unregisteredMethod/);
 });
+
+test('unavailable custom columns keep literal headers without leaking i18n prefixes or UI labels', () => {
+  const zh = JSON.parse(readFileSync(new URL('../src/locales/zh.json', import.meta.url), 'utf8')).assistant;
+  const en = JSON.parse(readFileSync(new URL('../src/locales/en.json', import.meta.url), 'utf8')).assistant;
+  for (const [locale, dict, expHeader, unavailText] of [
+    ['zh', zh, '实验编号', '无法读取'],
+    ['en', en, 'Experiment ID', 'Unavailable'],
+  ]) {
+    const vueTranslate = key => key.split('.').reduce((current, part) => current?.[part], dict) ?? `assistant.${key}`;
+    const answer = {
+      status: 'answer',
+      answerLanguage: locale,
+      sources: [source('106')],
+      partExperiments: { partId: '874', experiments: [{ experimentId: '106', relationshipKinds: ['direct-records'] }], coverage: { complete: true, total: 1 } },
+      display: {
+        columns: ['experimentId', 'DOI', 'send', 'toString'],
+        unavailableColumns: ['DOI', 'send', 'toString'],
+        columnIssues: [],
+      },
+    };
+    const markdown = assistantAnswerMarkdown(answer, { t: vueTranslate });
+    assert.ok(markdown.includes(`| ${expHeader} | DOI | send | toString |`), markdown);
+    assert.doesNotMatch(markdown, /assistant\.DOI/);
+    assert.ok(markdown.includes(`| [106](/experiment/106) | ${unavailText} | ${unavailText} | ${unavailText} |`), markdown);
+  }
+});
