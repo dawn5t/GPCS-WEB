@@ -830,6 +830,7 @@
         "Export method": "导出 Markdown"
     },
     "assistant": {
+        "referenceScope": { "page": "当前页面", "previous": "刚才查询" },
         "title": "科研助手",
         "mode": { "label": "助手工作区", "ask": "问答", "dataEntry": "录入" },
         "entryType": { "label": "录入类型", "batch": "批次录入", "experiment": "实验", "method": "方法", "part": "元件", "context": "遗传背景" },
@@ -1225,6 +1226,7 @@
         "loading_scope": "正在确认数据范围…",
         "submitting": "正在检索，请稍候…",
         "recover": "取回本轮结果",
+        "retryQuery": "重试本次查询",
         "refresh": "刷新范围",
         "login": "登录",
         "newConversation": "开始新会话",
@@ -1246,6 +1248,7 @@
             "context-records": "实验遗传背景包含此元件"
         },
         "errors": {
+            "plan_unverified": "本次查询要求未能核实，查询尚未执行。你可以重试或修改问题。",
             "general": "本次检索未完成，请重试。",
             "network_error": "连接中断，结果未知。请取回本轮结果后再提新问题。",
             "scope_unresolved": "尚未确认允许访问的数据范围，检索已暂停。",
@@ -1266,8 +1269,10 @@
             "session_limit": "当前浏览器会话数已达上限，请稍后重试。",
             "service_busy": "助手服务繁忙，请稍后重试。",
             "candidate_changed": "匹配对象已有变化，请重新按名称或编号查询。",
-            "upstream_invalid": "检索返回格式异常，请重试。",
-            "query_timeout": "本次检索超时，可重新发送问题。",
+            "upstream_invalid": "本次检索结果无法核实。",
+            "tool_budget": "本次读取超过允许的调用次数。",
+            "query_timeout": "本次检索超时。",
+            "model_unavailable": "模型暂时无法完成查询规划。",
             "conversation_not_found": "找不到此会话，可能已删除或不属于当前范围。",
             "history_unavailable": "历史存储暂时不可用，请稍后重试。",
             "history_full": "历史存储已满，请删除不再需要的会话。"

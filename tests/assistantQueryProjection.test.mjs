@@ -6,6 +6,86 @@ import { assistantDisplayTurns, createResearchAssistant } from '../src/utils/res
 const t = key => key === 'columnState.unread' ? 'Not yet read' : key;
 const source = id => ({ sourceId: `experiment:${id}`, entityType: 'experiment', entityId: id, label: `Experiment ${id}` });
 
+test('a measurement table with just the requested readings retains its experiment link', () => {
+  const answer = {
+    status: 'answer',
+    sources: [source('17')],
+    facts: [{ experimentId: '17', recordId: 'R-3', measureName: 'Readout', value: 0,
+      unit: '', sourceIds: ['experiment:17'] }],
+    display: { columns: ['measurementName', 'value', 'unit'] },
+  };
+  const markdown = assistantAnswerMarkdown(answer, { t });
+  assert.match(markdown, /\| measurement \| value \| unit \|/);
+  assert.match(markdown, /\| Readout \| 0 \| missingUnit \|/);
+  assert.match(markdown.split('missingUnit |').at(-1), /\[Experiment 17\]\(\/experiment\/17#experiment-records\)/);
+});
+
+test('source placement alone keeps each original table and appends verified links', () => {
+  const sources = [source('2'), {sourceId:'part:3',entityType:'part',entityId:'3',label:'Part 3'}];
+  const fixtures = [
+    { partExperiments: { partId:'3', experiments:[{experimentId:'2',relationshipKinds:['direct-records']}] } },
+    { experimentSearch: { coverage:{complete:true}, items:[{experimentId:'2',name:'E2',contextIds:[],recordIds:[],conditions:[]}] } },
+  ];
+  for (const fixture of fixtures) {
+    const old = assistantAnswerMarkdown({ ...fixture, sources }, {t});
+    const placed = assistantAnswerMarkdown({ ...fixture, sources, display:{columns:[],sourcePlacement:'afterTable'} }, {t});
+    const table = old.split('\n').filter(s => s.startsWith('|')).join('\n');
+    assert.ok(table);
+    const rows = placed.split('\n').filter(line => line.startsWith('|'));
+    assert.ok(rows.length >= 3);
+    assert.ok(rows[0].includes('experiment'));
+    assert.doesNotMatch(rows.join('\n'), /\]\(/);
+    assert.match(placed.split(rows.at(-1))[1], /sources[\s\S]*\[Experiment 2\]\(\/experiment\/2\)[\s\S]*\[Part 3\]\(\/part\/3\)/);
+    assert.ok(!old.includes('**sources**'));
+  }
+});
+
+test('copy and display use two columns with verified sources after the table', () => {
+  const answer = { status: 'answer', sources: [source('2')],
+    partExperiments: { experiments: [{experimentId: '2'}] },
+    display: { columns: ['experimentId', 'name'], sourcePlacement: 'afterTable' } };
+  const md = assistantAnswerMarkdown(answer, {t});
+  const table = md.split('\n').filter(line => line.startsWith('|'));
+  assert.deepEqual(table.map(row => row.split('|').length), [4, 4, 4]);
+  assert.doesNotMatch(table.join('\n'), /\]\(/);
+  assert.match(md.slice(md.indexOf(table.at(-1)) + table.at(-1).length), /sources[\s\S]*\[Experiment 2\]\(\/experiment\/2\)/);
+  delete answer.display.sourcePlacement;
+  assert.doesNotMatch(assistantAnswerMarkdown(answer, {t}), /sources/);
+});
+
+test('moving sources out of an earlier projection leaves the requested data column', () => {
+  const md = assistantAnswerMarkdown({sources:[source('2')], partExperiments:{experiments:[{experimentId:'2'}]},
+    display:{columns:['experimentId','source'],sourcePlacement:'afterTable'}}, {t});
+  assert.deepEqual(md.split('\n').filter(l=>l.startsWith('|')), ['| experimentNumber |','| --- |','| 2 |']);
+  assert.match(md,/\[Experiment 2\]\(\/experiment\/2\)/);
+});
+
+test('an experiment ID projection keeps background evidence out of the visible experiment sources', () => {
+  const answer = {
+    status: 'answer',
+    experimentSearch: { coverage: { complete: true }, items: [{ experimentId: '2', name: 'E2', contextIds: ['4'], recordIds: [],
+      conditions: [{ name: 'host', value: 'Host-A', scope: 'context' }] }] },
+    sources: [source('2'), { sourceId: 'context:4', entityType: 'context', entityId: '4', label: 'Background 4' }],
+    display: { columns: ['experimentId', 'source'], sourcePlacement: 'afterTable' },
+  };
+  const idsOnly = assistantAnswerMarkdown(answer, { t });
+  assert.match(idsOnly, /\| experimentNumber \|/);
+  assert.match(idsOnly, /\[Experiment 2\]\(\/experiment\/2\)/);
+  assert.doesNotMatch(idsOnly, /\/context\/4/);
+
+  const withConditions = assistantAnswerMarkdown({ ...answer, display: {
+    ...answer.display, columns: ['experimentId', 'matchingConditions', 'source'],
+  } }, { t });
+  assert.match(withConditions, /Host-A|Host\\-A/);
+  assert.match(withConditions, /\/context\/4/);
+  const defaultProjection = assistantAnswerMarkdown({ ...answer, display: {
+    ...answer.display, columns: ['source'],
+  } }, { t });
+  assert.match(defaultProjection, /Host-A|Host\\-A/);
+  assert.match(defaultProjection, /\/context\/4/);
+  assert.equal(answer.sources.length, 2);
+});
+
 test('association Markdown explains an empty direct-only experiment search', () => {
   const zh = JSON.parse(readFileSync(new URL('../src/locales/zh.json', import.meta.url), 'utf8')).assistant;
   const translate = key => key.split('.').reduce((current, part) => current?.[part], zh) ?? key;

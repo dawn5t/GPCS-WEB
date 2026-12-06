@@ -1,6 +1,5 @@
 // Requested columns are projected from verified facts, never generated summary text.
-export function queryProjection(answer, { t, literal, value, link, verifiedSource }) {
-  const columns = answer.display?.columns;
+export function queryProjection(answer, { columns, t, literal, value, link, verifiedSource, sourceList }) {
   if (!columns?.length) return null;
   const association = answer.partExperiments;
   const search = answer.experimentSearch;
@@ -51,6 +50,7 @@ export function queryProjection(answer, { t, literal, value, link, verifiedSourc
   const lines = [`## ${t(measurements ? 'verifiedMeasurements' : 'matchedExperiments')}`];
   if (rows.length) lines.push(`| ${columns.map(c => literal(Object.hasOwn(labels, c) ? t(labels[c]) : c)).join(' | ')} |\n| ${columns.map(()=>'---').join(' | ')} |\n${rows.join('\n')}`);
   else lines.push(t('noVerifiedExperiments'));
+  lines.push(...sourceList);
   const coverage = association?.coverage ?? search?.coverage;
   if (coverage) lines.push(`${t('shownExperiments')}: ${items.length}${coverage.total == null ? '' : ' / '+coverage.total}`);
   if (answer.status === 'partial' || coverage?.complete === false) lines.push(`> ${t('partialData')}`);

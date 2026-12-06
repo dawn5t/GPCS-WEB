@@ -99,6 +99,8 @@ const busy = computed(() => !!state.value.historyDeleting || ['loading_scope', '
 const pageObject = computed(() => ['part', 'experiment', 'method', 'context'].includes(route.name) && /^[1-9]\d*$/.test(String(route.params.ID)) ? { type: route.name, id: String(route.params.ID) } : null)
 const candidates = computed(() => state.value.resumable && state.value.phase === 'choosing' ? state.value.turns.at(-1)?.answer.candidates || [] : [])
 const label = object => `${t('assistant.' + object.type)} #${object.id}`
+const candidateName = candidate => candidate.referenceScope && (!candidate.name || candidate.name === candidate.id)
+  ? t('assistant.referenceScope.' + candidate.referenceScope) : candidate.name
 const placeholder = computed(() => pageObject.value?.type === 'context' ? 'assistant.contextPlaceholder' : pageObject.value?.type === 'method' ? 'assistant.methodPlaceholder' : !pageObject.value ? 'assistant.catalogPlaceholder' :
   pageObject.value.type === 'experiment' ? 'assistant.experimentPlaceholder' : 'assistant.placeholder')
 const sourceRoute = source => assistantSourceRoute(source, context?.getContext())
@@ -454,7 +456,7 @@ onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTim
         <button v-if="index === messages.length - 1 && ['search_changed', 'source_changed', 'page_expired'].includes(state.error)" class="gpcs-button" type="button" :disabled="busy" @click="newConversation(turn.message)">{{ $t('assistant.restartSearch') }}</button>
         <button v-if="state.resumable === false" class="gpcs-button gpcs-button--quiet" type="button" data-assistant-action="ask-again" @click="newConversation(turn.message)">{{ $t('assistant.askAgain') }}</button>
         <div v-if="index === messages.length - 1" class="research-assistant__candidates">
-          <button v-for="candidate in candidates" :key="candidate.candidateId" class="gpcs-button" :disabled="busy" @click="send(candidate)">{{ candidate.name }}（{{ label(candidate) }}）<span v-if="candidate.experimentId"> {{ $t('assistant.experiment') }} #{{ candidate.experimentId }}</span></button>
+          <button v-for="candidate in candidates" :key="candidate.candidateId" class="gpcs-button" :disabled="busy" @click="send(candidate)">{{ candidateName(candidate) }}（{{ label(candidate) }}）<span v-if="candidate.experimentId"> {{ $t('assistant.experiment') }} #{{ candidate.experimentId }}</span></button>
         </div>
       </article>
       <section v-if="manualCopy !== null" class="research-assistant__manual-copy">
@@ -466,13 +468,13 @@ onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTim
     <form v-show="mode === 'ask'" class="research-assistant__composer" novalidate @submit.prevent="send()">
       <p role="status" aria-live="polite">{{ state.historyDeleting ? $t('assistant.deletingHistory') : busy ? $t('assistant.' + state.phase) : state.error ? errorText(state.error) : '' }}</p>
       <div v-if="state.error" class="research-assistant__actions">
-        <button class="gpcs-button" type="button" :disabled="busy" @click="client.retry()">{{ $t(state.retryable ? 'assistant.recover' : 'assistant.refresh') }}</button>
+        <button class="gpcs-button" type="button" :disabled="busy" @click="client.retry()">{{ $t(state.canReviseFailed ? 'assistant.retryQuery' : state.retryable ? 'assistant.recover' : 'assistant.refresh') }}</button>
         <button v-if="['unauthenticated', 'forbidden'].includes(state.error)" class="gpcs-button" type="button" @click="context?.redirectToLogin()">{{ $t('assistant.login') }}</button>
         <button v-if="!state.retryable" class="gpcs-button" type="button" @click="newConversation()">{{ $t('assistant.newConversation') }}</button>
       </div>
       <label for="assistant-question">{{ $t('assistant.question') }}</label>
       <textarea id="assistant-question" ref="input" v-model="draft" rows="3" maxlength="2000" :disabled="state.resumable === false" :placeholder="$t(placeholder)" />
-      <div class="research-assistant__actions"><span>{{ draft.length }} / 2000</span><button class="gpcs-button gpcs-button--primary" :disabled="busy || !state.scope?.available || state.retryable || state.resumable === false || !draft.trim()">{{ $t('assistant.send') }}</button></div>
+      <div class="research-assistant__actions"><span>{{ draft.length }} / 2000</span><button class="gpcs-button gpcs-button--primary" :disabled="busy || !state.scope?.available || (state.retryable && !state.canReviseFailed) || state.resumable === false || !draft.trim()">{{ $t('assistant.send') }}</button></div>
     </form>
     <button v-for="edge in resizeEdges" :key="edge" class="research-assistant__resize" :class="'research-assistant__resize--' + edge" type="button" :tabindex="edge === 'se' && desktop ? 0 : -1" :aria-label="$t('assistant.resizeWindow') + ' ' + edge" @pointerdown="beginWindow($event, edge)" @keydown="windowKeys($event, true)"><span v-if="edge === 'se'" aria-hidden="true">↘</span></button>
   </aside>
