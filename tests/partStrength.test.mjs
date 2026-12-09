@@ -217,7 +217,7 @@ test('condition matching is case-insensitive, prefers non-empty values, and neve
   assert.equal(standardConditionLabel('TIME', 'zh'), '时间')
   assert.equal(standardConditionLabel('Temperature', 'zh'), '温度')
   assert.equal(standardConditionLabel('Temperature', 'en-US'), 'Temperature')
-  for (const custom of ['Source', 'Method', 'Empty', 'Host', 'Type', 'Length', 'toString', 'constructor', 'Addition:IPTG']) {
+  for (const custom of ['Source', 'Method', 'Empty', 'Host', 'Type', 'Length', 'toString', 'constructor', 'Input:Sensor1', 'Sensor1:CDS', 'TF:LuxR', 'IPTG']) {
     assert.equal(standardConditionLabel(custom, 'zh'), custom)
     assert.equal(standardConditionLabel(custom, 'en'), custom)
   }
@@ -235,4 +235,40 @@ test('condition matching is case-insensitive, prefers non-empty values, and neve
   assert.equal(measurement.medium, 'M9(gly)')
   assert.deepEqual(measurement.conditions, raw.environment)
   assert.equal(measurement.raw, raw)
+})
+
+test('standardConditionLabel localizes common lab conditions, typo aliases, Addition:* and Gain(*) cleanly', () => {
+  // Base lab conditions & legacy typo alias
+  assert.equal(standardConditionLabel('Temeprature', 'zh'), '温度')
+  assert.equal(standardConditionLabel('Temeprature', 'en'), 'Temperature')
+  assert.equal(standardConditionLabel('Container', 'zh'), '容器')
+  assert.equal(standardConditionLabel('Container', 'en'), 'Container')
+  assert.equal(standardConditionLabel('TotalVolume', 'zh'), '总体积')
+  assert.equal(standardConditionLabel('TotalVolume', 'en'), 'Total volume')
+  assert.equal(standardConditionLabel('InoculationRatio', 'zh'), '接种比例')
+  assert.equal(standardConditionLabel('InoculationRatio', 'en'), 'Inoculation ratio')
+  assert.equal(standardConditionLabel('Shaking', 'zh'), '摇床转速')
+  assert.equal(standardConditionLabel('Shaking', 'en'), 'Shaking')
+  assert.equal(standardConditionLabel('Arabinose', 'zh'), '阿拉伯糖')
+  assert.equal(standardConditionLabel('Arabinose', 'en'), 'Arabinose')
+
+  // Addition:* translates known antibiotics/reagents in zh and keeps standard abbreviations intact
+  assert.equal(standardConditionLabel('Addition:Gentamicin', 'zh'), '添加物：庆大霉素')
+  assert.equal(standardConditionLabel('Addition:Kanamycin', 'zh'), '添加物：卡那霉素')
+  assert.equal(standardConditionLabel('Addition:Chloramphenicol', 'zh'), '添加物：氯霉素')
+  assert.equal(standardConditionLabel('Addition:TraceMetal', 'zh'), '添加物：微量元素')
+  assert.equal(standardConditionLabel('Addition:IPTG', 'zh'), '添加物：IPTG')
+  assert.equal(standardConditionLabel('Addition:aTc', 'zh'), '添加物：aTc')
+  assert.equal(standardConditionLabel('Addition:pC-HSL', 'zh'), '添加物：pC-HSL')
+  assert.equal(standardConditionLabel('Addition:C6-HSL', 'zh'), '添加物：C6-HSL')
+  assert.equal(standardConditionLabel('Addition:Gentamicin', 'en'), 'Addition: Gentamicin')
+  assert.equal(standardConditionLabel('Addition:IPTG', 'en'), 'Addition: IPTG')
+  assert.equal(standardConditionLabel('Addition:', 'zh'), 'Addition:')
+
+  // Gain(*) preserves fluorescent channel codes and translates strength
+  assert.equal(standardConditionLabel('Gain(FLUO500/530)', 'zh'), '增益 (FLUO500/530)')
+  assert.equal(standardConditionLabel('Gain(strength)', 'zh'), '增益 (强度)')
+  assert.equal(standardConditionLabel('Gain(FLUO500/530)', 'en'), 'Gain (FLUO500/530)')
+  assert.equal(standardConditionLabel('Gain', 'zh'), '增益')
+  assert.equal(standardConditionLabel('Gain()', 'zh'), 'Gain()')
 })

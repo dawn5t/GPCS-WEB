@@ -22,6 +22,14 @@ const STANDARD_CONDITION_LABELS_ZH = new Map([
   ['medium', '培养基'],
   ['time', '时间'],
   ['temperature', '温度'],
+  // Display-only alias for legacy imported typo; canonical key semantics remain unchanged.
+  ['temeprature', '温度'],
+  ['container', '容器'],
+  ['totalvolume', '总体积'],
+  ['inoculationratio', '接种比例'],
+  ['shaking', '摇床转速'],
+  ['gain', '增益'],
+  ['arabinose', '阿拉伯糖'],
 ])
 
 const STANDARD_CONDITION_LABELS_EN = new Map([
@@ -29,19 +37,71 @@ const STANDARD_CONDITION_LABELS_EN = new Map([
   ['medium', 'Medium'],
   ['time', 'Time'],
   ['temperature', 'Temperature'],
+  ['temeprature', 'Temperature'],
+  ['container', 'Container'],
+  ['totalvolume', 'Total volume'],
+  ['inoculationratio', 'Inoculation ratio'],
+  ['shaking', 'Shaking'],
+  ['gain', 'Gain'],
+  ['arabinose', 'Arabinose'],
 ])
+
+// Common full-name antibiotics/reagents translated in Chinese; standard abbreviations (IPTG, aTc, HSL) stay verbatim.
+const COMMON_ADDITIVE_LABELS_ZH = new Map([
+  ['kanamycin', '卡那霉素'],
+  ['gentamicin', '庆大霉素'],
+  ['chloramphenicol', '氯霉素'],
+  ['ampicillin', '氨苄青霉素'],
+  ['spectinomycin', '壮观霉素'],
+  ['tetracycline', '四环素'],
+  ['tracemetal', '微量元素'],
+  ['arabinose', '阿拉伯糖'],
+  ['xylose', '木糖'],
+  ['glucose', '葡萄糖'],
+  ['galactose', '半乳糖'],
+  ['glycerol', '甘油'],
+])
+
+const ADDITION_KEY_PATTERN = /^addition\s*:\s*(.+)$/i
+const GAIN_CHANNEL_PATTERN = /^gain\s*\(\s*([^)]+?)\s*\)$/i
 
 export function conditionCanonicalKey(name) {
   return typeof name === 'string' ? name.trim().toLowerCase() : ''
 }
 
 export function standardConditionLabel(name, locale = 'zh', fallback = '') {
+  const isZh = String(locale).toLowerCase().startsWith('zh')
   const key = conditionCanonicalKey(name)
-  const map = String(locale).toLowerCase().startsWith('zh')
-    ? STANDARD_CONDITION_LABELS_ZH
-    : STANDARD_CONDITION_LABELS_EN
+  const map = isZh ? STANDARD_CONDITION_LABELS_ZH : STANDARD_CONDITION_LABELS_EN
   if (key && map.has(key)) return map.get(key)
-  if (typeof name === 'string' && name.trim() !== '') return name
+  if (typeof name === 'string') {
+    const trimmed = name.trim()
+    if (trimmed !== '') {
+      const additionMatch = ADDITION_KEY_PATTERN.exec(trimmed)
+      if (additionMatch) {
+        const substance = additionMatch[1].trim()
+        if (substance) {
+          if (isZh) {
+            const localized = COMMON_ADDITIVE_LABELS_ZH.get(substance.toLowerCase()) || substance
+            return `添加物：${localized}`
+          }
+          return `Addition: ${substance}`
+        }
+      }
+      const gainMatch = GAIN_CHANNEL_PATTERN.exec(trimmed)
+      if (gainMatch) {
+        const channel = gainMatch[1].trim()
+        if (channel) {
+          if (isZh) {
+            const localizedChannel = channel.toLowerCase() === 'strength' ? '强度' : channel
+            return `增益 (${localizedChannel})`
+          }
+          return `Gain (${channel})`
+        }
+      }
+      return name
+    }
+  }
   return fallback
 }
 

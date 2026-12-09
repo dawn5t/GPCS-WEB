@@ -51,6 +51,11 @@ function display(value) {
   return typeof value === 'object' ? JSON.stringify(value) : String(value)
 }
 function label(name) { return standardConditionLabel(name, locale.value, copy.value.unnamed) }
+function conditionTitle(name) {
+  const raw = typeof name === 'string' ? name.trim() : ''
+  if (!raw) return undefined
+  return label(name) !== raw ? raw : undefined
+}
 function hasCondition(name) {
   return Boolean(props.measurement?.conditions?.some((entry) => conditionCanonicalKey(entry?.name) === name))
 }
@@ -95,7 +100,7 @@ const formattedMeasurementValue = computed(() => formatStrengthNumber(props.meas
           <dt>{{ $t('sampleStatistics.condition') }}</dt><dd>{{ group.condition }}<span v-if="group.conditionConflict"> — {{ $t('sampleStatistics.conditionConflict') }}</span></dd>
         </div>
         <div v-for="(field, index) in conditions" :key="index">
-          <dt>{{ label(field.name) }}</dt>
+          <dt :title="conditionTitle(field.name)">{{ label(field.name) }}</dt>
           <dd>{{ display(field.value) }}<template v-if="field.unit">{{ ` ${field.unit}` }}</template></dd>
         </div>
         <div v-if="group.host">
@@ -126,7 +131,7 @@ const formattedMeasurementValue = computed(() => formatStrengthNumber(props.meas
         <div v-if="!hasCondition('strain')"><dt>{{ copy.strain }}</dt><dd>{{ copy.unavailable }}</dd></div>
         <div v-if="!hasCondition('medium')"><dt>{{ copy.medium }}</dt><dd>{{ copy.unavailable }}</dd></div>
         <div v-for="(condition, index) in measurement.conditions" :key="index">
-          <dt>{{ label(condition?.name) }}</dt><dd>{{ display(condition?.value) }}<template v-if="condition?.unit">{{ ` ${condition.unit}` }}</template></dd>
+          <dt :title="conditionTitle(condition?.name)">{{ label(condition?.name) }}</dt><dd>{{ display(condition?.value) }}<template v-if="condition?.unit">{{ ` ${condition.unit}` }}</template></dd>
         </div>
         <div><dt>{{ copy.method }}</dt><dd>{{ measurement.methodID === null ? copy.methodMissing : display(measurement.methodID) }}</dd></div>
         <div><dt>{{ copy.reference }}</dt><dd>{{ display(measurement.referenceID) }}</dd></div>

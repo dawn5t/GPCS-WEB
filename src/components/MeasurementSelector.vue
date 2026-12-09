@@ -81,6 +81,11 @@ function display(value) {
   return typeof value === 'object' ? JSON.stringify(value) : String(value)
 }
 function label(name) { return standardConditionLabel(name, locale.value, copy.value.unnamed) }
+function conditionTitle(name) {
+  const raw = typeof name === 'string' ? name.trim() : ''
+  if (!raw) return undefined
+  return label(name) !== raw ? raw : undefined
+}
 function formattedValue(value) { return formatStrengthNumber(value) }
 function issueText(issue) {
   const key = `sampleStatistics.reasons.${issue.code}`
@@ -255,7 +260,7 @@ function changeMetric() {
             <span class="measurement-selector__record">
               <strong v-if="measurement.valid" :title="formattedValue(measurement.value).showRawTitle ? $t('sampleStatistics.rawValueTooltip', { value: formattedValue(measurement.value).raw }) : undefined">{{ formattedValue(measurement.value).display || display(measurement.value) }} {{ display(measurement.unit) }}</strong>
               <strong v-else>{{ copy.invalid }}</strong>
-              <span v-for="(condition, conditionIndex) in measurement.conditions" :key="conditionIndex">{{ label(condition?.name) }}: {{ display(condition?.value) }}<template v-if="condition?.unit">{{ ` ${condition.unit}` }}</template></span>
+              <span v-for="(condition, conditionIndex) in measurement.conditions" :key="conditionIndex" :title="conditionTitle(condition?.name)">{{ label(condition?.name) }}: {{ display(condition?.value) }}<template v-if="condition?.unit">{{ ` ${condition.unit}` }}</template></span>
               <span v-if="measurement.methodID != null">{{ copy.method }}: {{ display(measurement.methodID) }}</span>
               <span v-if="measurement.referenceID != null">{{ copy.reference }}: {{ display(measurement.referenceID) }}</span>
               <span v-if="measurement.calibrationID != null">{{ copy.calibration }}: {{ display(measurement.calibrationID) }}</span>
