@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createPartSampleSelection } from '../src/utils/partSampleSelection.js'
+import { createPartSampleSelection, summarizeSampleIssues } from '../src/utils/partSampleSelection.js'
 
 const partID = 1404
 const experimentID = 541
@@ -232,4 +232,30 @@ test('an unavailable selected experiment resets the draft and retries from avail
   assert.equal(run.state.draft.failure.kind, 'unavailable')
   assert.equal(await run.session.retry(), true)
   assert.deepEqual(run.state.draft.experiments, page.items)
+})
+
+test('summarizeSampleIssues groups repeated codes, keeps typed record/position identities distinct, and ignores null positions', () => {
+  const repeated = Array.from({ length: 16 }, (_, index) => ({
+    code: 'source_membership_unverified',
+    recordID: null,
+    sourcePosition: index,
+  }))
+  const summary = summarizeSampleIssues([
+    ...repeated,
+    { code: 'source_membership_unverified', recordID: '1', sourcePosition: 0 },
+    { code: 'source_membership_unverified', recordID: '1', sourcePosition: 0 },
+    { code: 'rule_not_applicable', recordID: null, sourcePosition: null },
+    { code: 'source_row_missing', recordID: '', sourcePosition: -1 },
+    { code: 'source_row_missing', recordID: null, sourcePosition: null },
+  ])
+  assert.equal(summary.length, 3)
+  assert.equal(summary[0].code, 'source_membership_unverified')
+  assert.equal(summary[0].count, 18)
+  assert.equal(summary[0].records.length, 17)
+  assert.deepEqual(summary[0].records[0], { kind: 'position', position: 1 })
+  assert.deepEqual(summary[0].records[15], { kind: 'position', position: 16 })
+  assert.deepEqual(summary[0].records[16], { kind: 'id', value: '1' })
+  assert.deepEqual(summary[1], { code: 'rule_not_applicable', count: 1, records: [] })
+  assert.deepEqual(summary[2], { code: 'source_row_missing', count: 2, records: [] })
+  assert.deepEqual(summarizeSampleIssues(null), [])
 })

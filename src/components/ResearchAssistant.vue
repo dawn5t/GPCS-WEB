@@ -2,7 +2,7 @@
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { createAssistantExperimentUpload, createResearchAssistant, assistantSourceRoute, assistantDisplayTurns, assistantNextCursor } from '../utils/researchAssistant.js'
+import { createAssistantExperimentUpload, createResearchAssistant, assistantSourceRoute, assistantDisplayTurns, assistantNextCursor, shouldSubmitComposerKey } from '../utils/researchAssistant.js'
 import { createAssistantExperimentDraft } from '../utils/assistantExperimentDraft.js'
 import { createAssistantMethodDraft } from '../utils/assistantMethodDraft.js'
 import { createAssistantPartDraft } from '../utils/assistantPartDraft.js'
@@ -96,6 +96,7 @@ let copyTimer
 let viewGeneration = 0
 const client = createResearchAssistant({ getContext: () => context?.getContext(), getLocale: () => locale.value, onChange: value => { state.value = value } })
 const busy = computed(() => !!state.value.historyDeleting || ['loading_scope', 'loading_history', 'submitting'].includes(state.value.phase))
+const canSend = computed(() => !busy.value && Boolean(state.value.scope?.available) && !(state.value.retryable && !state.value.canReviseFailed) && state.value.resumable !== false && Boolean(draft.value.trim()))
 const pageObject = computed(() => ['part', 'experiment', 'method', 'context'].includes(route.name) && /^[1-9]\d*$/.test(String(route.params.ID)) ? { type: route.name, id: String(route.params.ID) } : null)
 const candidates = computed(() => state.value.resumable && state.value.phase === 'choosing' ? state.value.turns.at(-1)?.answer.candidates || [] : [])
 const label = object => `${t('assistant.' + object.type)} #${object.id}`
@@ -208,12 +209,18 @@ function followMarkdownLink(event) {
   router.push({ name: match[1], params: { ID: match[2] }, query: context?.getContext() ? { context: context.getContext() } : {}, hash: match[1] === 'experiment' && target.hash === '#experiment-records' ? target.hash : '' })
 }
 async function send(selection = null) {
+  if (!selection && !canSend.value) return
   historyOpen.value = false
   const text = selection ? `${t('assistant.choose')}: ${selection.name}` : draft.value
   const count = state.value.turns.length
   await client.send(text, pageObject.value, { selection })
   if (draft.value === text && (state.value.turns.length !== count || ['ready', 'choosing'].includes(state.value.phase))) draft.value = ''
   if (props.open) await client.loadConversations()
+}
+function onComposerKeydown(event) {
+  if (!shouldSubmitComposerKey(event)) return
+  event.preventDefault()
+  if (!event.repeat && canSend.value) send()
 }
 function close() { emit('close') }
 function selectMode(value) {
@@ -473,8 +480,11 @@ onBeforeUnmount(() => { ++viewGeneration; ++copyGeneration; clearTimeout(copyTim
         <button v-if="!state.retryable" class="gpcs-button" type="button" @click="newConversation()">{{ $t('assistant.newConversation') }}</button>
       </div>
       <label for="assistant-question">{{ $t('assistant.question') }}</label>
-      <textarea id="assistant-question" ref="input" v-model="draft" rows="3" maxlength="2000" :disabled="state.resumable === false" :placeholder="$t(placeholder)" />
-      <div class="research-assistant__actions"><span>{{ draft.length }} / 2000</span><button class="gpcs-button gpcs-button--primary" :disabled="busy || !state.scope?.available || (state.retryable && !state.canReviseFailed) || state.resumable === false || !draft.trim()">{{ $t('assistant.send') }}</button></div>
+      <textarea id="assistant-question" ref="input" v-model="draft" rows="3" maxlength="2000" :disabled="state.resumable === false" :placeholder="$t(placeholder)" @keydown="onComposerKeydown" />
+      <div class="research-assistant__actions">
+        <span class="research-assistant__composer-meta"><span>{{ draft.length }} / 2000</span><span class="research-assistant__shortcut-hint">{{ $t('assistant.composerShortcutHint') }}</span></span>
+        <button class="gpcs-button gpcs-button--primary" :disabled="!canSend">{{ $t('assistant.send') }}</button>
+      </div>
     </form>
     <button v-for="edge in resizeEdges" :key="edge" class="research-assistant__resize" :class="'research-assistant__resize--' + edge" type="button" :tabindex="edge === 'se' && desktop ? 0 : -1" :aria-label="$t('assistant.resizeWindow') + ' ' + edge" @pointerdown="beginWindow($event, edge)" @keydown="windowKeys($event, true)"><span v-if="edge === 'se'" aria-hidden="true">↘</span></button>
   </aside>

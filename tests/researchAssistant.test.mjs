@@ -32,7 +32,7 @@ test('experiment pagination continues its original query and merges display page
   const separate = structuredClone(client.state.turns); separate[1].answer.experimentSearch.queryId = 'another-query';
   assert.equal(assistantDisplayTurns(separate).length, 2);
 });
-import { createResearchAssistant } from '../src/utils/researchAssistant.js';
+import { createResearchAssistant, shouldSubmitComposerKey } from '../src/utils/researchAssistant.js';
 
 const scope = { available: true, scopeKey: 'shared-v1', scopeLabel: 'Synthetic', readOnly: true };
 const response = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
@@ -527,4 +527,18 @@ test('malformed or incomplete deletion confirmations retain the conversation and
     assert.equal(client.state.historyTotal, 1);
     assert.equal(client.state.historyErrorOperation, 'delete');
   }
+});
+
+test('shouldSubmitComposerKey submits on Enter/Ctrl+Enter/Meta+Enter while preserving Shift+Enter and IME composition', () => {
+  assert.equal(shouldSubmitComposerKey({ key: 'Enter' }), true);
+  assert.equal(shouldSubmitComposerKey({ key: 'Enter', ctrlKey: true }), true);
+  assert.equal(shouldSubmitComposerKey({ key: 'Enter', metaKey: true }), true);
+  assert.equal(shouldSubmitComposerKey({ key: 'Enter', shiftKey: true }), false);
+  assert.equal(shouldSubmitComposerKey({ key: 'Enter', altKey: true }), false);
+  assert.equal(shouldSubmitComposerKey({ key: 'Enter', ctrlKey: true, shiftKey: true }), false);
+  assert.equal(shouldSubmitComposerKey({ key: 'Enter', metaKey: true, shiftKey: true }), false);
+  assert.equal(shouldSubmitComposerKey({ key: 'Enter', isComposing: true }), false);
+  assert.equal(shouldSubmitComposerKey({ key: 'Enter', keyCode: 229 }), false);
+  assert.equal(shouldSubmitComposerKey({ key: 'Enter', which: 229 }), false);
+  assert.equal(shouldSubmitComposerKey({ key: 'a' }), false);
 });

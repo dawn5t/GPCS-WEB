@@ -3,8 +3,8 @@ import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseDrawer from './BaseDrawer.vue'
 import StatusNote from './StatusNote.vue'
-import { sampleConditionLabel } from '../utils/partSampleSelection.js'
-import { selectStrength } from '../utils/partStrength.js'
+import { sampleConditionLabel, summarizeSampleIssues } from '../utils/partSampleSelection.js'
+import { formatStrengthNumber, selectStrength, standardConditionLabel } from '../utils/partStrength.js'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -37,8 +37,9 @@ const formId = `measurement-selector-${useId()}`
 const source = ref('registered')
 const draftHost = ref(null)
 const draftID = ref(null)
-const hostKey = (measurement) => JSON.stringify(measurement.strain ?? null)
-const hosts = computed(() => [...new Map(props.measurements.map((measurement) => [hostKey(measurement), measurement.strain])).entries()])
+const normalizedHost = (strain) => (strain === '' || strain === undefined ? null : strain)
+const hostKey = (measurement) => JSON.stringify(normalizedHost(measurement.strain))
+const hosts = computed(() => [...new Map(props.measurements.map((measurement) => [hostKey(measurement), normalizedHost(measurement.strain)])).entries()])
 const options = computed(() => props.measurements.filter((measurement) => hostKey(measurement) === draftHost.value))
 // A cleared draft requires a new choice; page-level defaults must not submit
 // a measurement from another host while the user is changing conditions.
@@ -50,6 +51,11 @@ function restoreApplied() {
   const applied = selectStrength({ measurements: props.measurements, selection: props.selection, profile: props.profile })
   draftID.value = applied.measurement?.id ?? null
   draftHost.value = applied.measurement ? hostKey(applied.measurement) : null
+}
+function selectSource(nextSource) {
+  if (source.value === nextSource) return
+  source.value = nextSource
+  changeSource()
 }
 function changeSource() {
   emit(source.value === 'samples' ? 'sample-open' : 'sample-close')
@@ -74,11 +80,18 @@ function display(value) {
   if (value === null || value === undefined || value === '') return copy.value.unavailable
   return typeof value === 'object' ? JSON.stringify(value) : String(value)
 }
-function label(name) { return copy.value[name] || name || copy.value.unnamed }
+function label(name) { return standardConditionLabel(name, locale.value, copy.value.unnamed) }
+function formattedValue(value) { return formatStrengthNumber(value) }
 function issueText(issue) {
   const key = `sampleStatistics.reasons.${issue.code}`
   return te(key) ? t(key) : t('sampleStatistics.readSource')
 }
+function issueRecordLabel(record) {
+  return record.kind === 'position'
+    ? t('sampleStatistics.recordPosition', { position: record.position })
+    : record.value
+}
+const summarizedIssues = computed(() => summarizeSampleIssues(props.sampleDraft?.result?.issues))
 const readyGroups = computed(() => (props.sampleDraft?.result?.groups ?? []).filter(group => group.status === 'ready'))
 const rawGroups = computed(() => (props.sampleDraft?.result?.groups ?? []).filter(group => group.status !== 'ready'))
 const metrics = computed(() => [...new Set(readyGroups.value.map(group => group.measurementName))])
@@ -111,13 +124,13 @@ function changeMetric() {
 <template>
   <BaseDrawer :open="open" :title="measurements.length ? copy.title : $t('sampleStatistics.select')" @close="emit('cancel')">
     <form :id="formId" class="measurement-selector" @submit.prevent="apply">
-      <label v-if="measurements.some(item => item.valid) && hasExperiments !== false" class="gpcs-field">
+      <div v-if="measurements.some(item => item.valid) && hasExperiments !== false" class="gpcs-field">
         <span>{{ $t('sampleStatistics.source') }}</span>
-        <select v-model="source" class="measurement-selector__source" @change="changeSource">
-          <option value="registered">{{ $t('sampleStatistics.registered') }}</option>
-          <option value="samples">{{ $t('sampleStatistics.groups') }}</option>
-        </select>
-      </label>
+        <div class="measurement-selector__source-tabs" role="group" :aria-label="$t('sampleStatistics.source')">
+          <button type="button" class="gpcs-button" :class="source === 'registered' ? 'gpcs-button--primary' : 'gpcs-button--quiet'" :aria-pressed="source === 'registered'" @click="selectSource('registered')">{{ $t('sampleStatistics.registered') }}</button>
+          <button type="button" class="gpcs-button" :class="source === 'samples' ? 'gpcs-button--primary' : 'gpcs-button--quiet'" :aria-pressed="source === 'samples'" @click="selectSource('samples')">{{ $t('sampleStatistics.groups') }}</button>
+        </div>
+      </div>
       <p v-else>{{ $t('sampleStatistics.source') }} · {{ $t(source === 'samples' ? 'sampleStatistics.groups' : 'sampleStatistics.registered') }}</p>
       <template v-if="source === 'samples'">
         <p v-if="sampleDraft?.notice" role="status">{{ $t(`sampleStatistics.issues.${sampleDraft.notice}`) }}</p>
@@ -168,21 +181,57 @@ function changeMetric() {
             <span>{{ conditionOption(group) }}<small v-if="group.conditionConflict"> — {{ $t('sampleStatistics.conditionConflict') }}</small></span>
           </label>
         </fieldset>
-        <details v-if="rawGroups.length" :open="!readyGroups.length">
-          <summary>{{ $t('sampleStatistics.rawGroups') }}</summary>
-          <details v-for="group in rawGroups" :key="group.id">
-            <summary>{{ group.measurementName }}<template v-if="group.condition"> · {{ group.condition }}</template> ({{ group.records.length }})</summary>
-            <p v-for="reason in [...new Set(group.issues.map(issue => issue.code))]" :key="reason">{{ issueText({code: reason}) }}</p>
-            <ul>
-              <li v-for="record in group.records" :key="record.sourcePosition">
-                {{ $t('sampleStatistics.recordPosition', { position: record.sourcePosition + 1 }) }} · {{ record.sourceValue }} {{ record.sourceUnit }}
-              </li>
-            </ul>
+        <template v-if="rawGroups.length">
+          <section v-if="!readyGroups.length" :key="`raw-section-${sampleDraft?.experimentID}`" class="measurement-selector__raw-groups" :aria-label="$t('sampleStatistics.rawGroups')">
+            <p class="measurement-selector__raw-title">{{ $t('sampleStatistics.rawGroups') }}</p>
+            <p class="measurement-selector__raw-note">{{ $t('sampleStatistics.rawGroupsNote') }}</p>
+            <div class="measurement-selector__raw-list">
+              <details v-for="group in rawGroups" :key="group.id" class="measurement-selector__raw-group">
+                <summary>{{ group.measurementName }}<template v-if="group.condition"> · {{ group.condition }}</template> ({{ group.records.length }})</summary>
+                <div class="measurement-selector__raw-body">
+                  <p v-for="reason in [...new Set(group.issues.map(issue => issue.code))]" :key="reason" class="measurement-selector__raw-reason">{{ issueText({code: reason}) }}</p>
+                  <ul class="measurement-selector__raw-records">
+                    <li v-for="record in group.records" :key="record.sourcePosition">
+                      <span>{{ $t('sampleStatistics.recordPosition', { position: record.sourcePosition + 1 }) }}</span>
+                      <strong>{{ record.sourceValue }}<template v-if="record.sourceUnit"> {{ record.sourceUnit }}</template></strong>
+                    </li>
+                  </ul>
+                </div>
+              </details>
+            </div>
+          </section>
+          <details v-else :key="`raw-details-${sampleDraft?.experimentID}`" class="measurement-selector__raw-groups">
+            <summary class="measurement-selector__raw-title">{{ $t('sampleStatistics.rawGroups') }} ({{ rawGroups.length }})</summary>
+            <p class="measurement-selector__raw-note">{{ $t('sampleStatistics.rawGroupsNote') }}</p>
+            <div class="measurement-selector__raw-list">
+              <details v-for="group in rawGroups" :key="group.id" class="measurement-selector__raw-group">
+                <summary>{{ group.measurementName }}<template v-if="group.condition"> · {{ group.condition }}</template> ({{ group.records.length }})</summary>
+                <div class="measurement-selector__raw-body">
+                  <p v-for="reason in [...new Set(group.issues.map(issue => issue.code))]" :key="reason" class="measurement-selector__raw-reason">{{ issueText({code: reason}) }}</p>
+                  <ul class="measurement-selector__raw-records">
+                    <li v-for="record in group.records" :key="record.sourcePosition">
+                      <span>{{ $t('sampleStatistics.recordPosition', { position: record.sourcePosition + 1 }) }}</span>
+                      <strong>{{ record.sourceValue }}<template v-if="record.sourceUnit"> {{ record.sourceUnit }}</template></strong>
+                    </li>
+                  </ul>
+                </div>
+              </details>
+            </div>
           </details>
-        </details>
-        <StatusNote v-if="sampleDraft?.result?.issues.length" kind="partial" :title="$t('sampleStatistics.states.incomplete')">
-          <ul>
-            <li v-for="(issue, index) in sampleDraft.result.issues" :key="index">{{ issueText(issue) }}</li>
+        </template>
+        <StatusNote v-if="summarizedIssues.length" kind="partial" :title="$t('sampleStatistics.states.incomplete')">
+          <ul class="measurement-selector__issue-list">
+            <li v-for="item in summarizedIssues" :key="item.code">
+              <p class="measurement-selector__issue-line">
+                {{ issueText(item) }}<span v-if="item.records.length" class="measurement-selector__issue-count">{{ $t('sampleStatistics.issueRecordsCount', { count: item.records.length }) }}</span><span v-else-if="item.count > 1" class="measurement-selector__issue-count">{{ $t('sampleStatistics.issueOccurrencesCount', { count: item.count }) }}</span>
+              </p>
+              <details v-if="item.records.length" class="measurement-selector__issue-records">
+                <summary>{{ $t('sampleStatistics.affectedRecords', { count: item.records.length }) }}</summary>
+                <ul>
+                  <li v-for="(record, recordIndex) in item.records" :key="recordIndex">{{ issueRecordLabel(record) }}</li>
+                </ul>
+              </details>
+            </li>
           </ul>
         </StatusNote>
         <StatusNote v-else-if="sampleDraft?.result && !sampleDraft.result.groups.length" :title="$t('sampleStatistics.noGroups')" />
@@ -204,7 +253,7 @@ function changeMetric() {
           <label v-for="(measurement, index) in options" :key="`${measurement.id}:${index}`" class="measurement-selector__option">
             <input v-model="draftID" type="radio" :name="`${formId}-record`" :value="measurement.id" :disabled="!measurement.valid">
             <span class="measurement-selector__record">
-              <strong v-if="measurement.valid">{{ measurement.value }} {{ display(measurement.unit) }}</strong>
+              <strong v-if="measurement.valid" :title="formattedValue(measurement.value).showRawTitle ? $t('sampleStatistics.rawValueTooltip', { value: formattedValue(measurement.value).raw }) : undefined">{{ formattedValue(measurement.value).display || display(measurement.value) }} {{ display(measurement.unit) }}</strong>
               <strong v-else>{{ copy.invalid }}</strong>
               <span v-for="(condition, conditionIndex) in measurement.conditions" :key="conditionIndex">{{ label(condition?.name) }}: {{ display(condition?.value) }}<template v-if="condition?.unit">{{ ` ${condition.unit}` }}</template></span>
               <span v-if="measurement.methodID != null">{{ copy.method }}: {{ display(measurement.methodID) }}</span>
@@ -237,4 +286,26 @@ function changeMetric() {
 .measurement-selector__record { display: grid; min-width: 0; gap: var(--space-1); font-size: 0.875rem; overflow-wrap: anywhere; }
 .measurement-selector__record strong { color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
 .measurement-selector__record span { color: var(--color-text-secondary); }
+.measurement-selector__source-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.measurement-selector__source-tabs .gpcs-button { justify-content: center; }
+.measurement-selector__raw-groups { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm, 6px); background: var(--color-bg-subtle, #f8fafc); }
+.measurement-selector__raw-title { margin: 0; font-weight: 600; color: var(--color-text-primary); cursor: pointer; }
+section.measurement-selector__raw-groups .measurement-selector__raw-title { cursor: default; }
+.measurement-selector__raw-note { margin: 0; color: var(--color-text-secondary); font-size: 0.8125rem; }
+.measurement-selector__raw-list { display: grid; gap: var(--space-2); margin-top: var(--space-1); padding-left: var(--space-3); border-left: 2px solid var(--color-border-soft); }
+.measurement-selector__raw-group { padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm, 6px); background: var(--color-bg-surface, #fff); }
+.measurement-selector__raw-group > summary { cursor: pointer; font-weight: 500; font-size: 0.875rem; color: var(--color-text-primary); }
+.measurement-selector__raw-body { display: grid; gap: var(--space-2); margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--color-border-soft); }
+.measurement-selector__raw-reason { margin: 0; font-size: 0.8125rem; color: var(--color-text-secondary); }
+.measurement-selector__raw-records { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-size: 0.8125rem; }
+.measurement-selector__raw-records li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); padding: var(--space-1) 0; border-bottom: 1px dashed var(--color-border-soft); }
+.measurement-selector__raw-records li:last-child { border-bottom: 0; }
+.measurement-selector__raw-records span { color: var(--color-text-secondary); }
+.measurement-selector__raw-records strong { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--color-text-primary); }
+.measurement-selector__issue-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.measurement-selector__issue-line { margin: 0; font-size: 0.875rem; }
+.measurement-selector__issue-count { color: var(--color-text-secondary); }
+.measurement-selector__issue-records { margin-top: var(--space-1); font-size: 0.8125rem; }
+.measurement-selector__issue-records summary { cursor: pointer; color: var(--color-text-secondary); }
+.measurement-selector__issue-records ul { margin: var(--space-1) 0 0; padding-left: 1.25rem; list-style: disc; max-height: 10rem; overflow: auto; color: var(--color-text-secondary); }
 </style>

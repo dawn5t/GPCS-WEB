@@ -497,6 +497,13 @@ export function assistantNextCursor(answer) {
   return answer?.partExperiments?.coverage?.nextCursor ?? answer?.experimentSearch?.coverage?.nextCursor ?? answer?.visibleFields?.nextCursor ?? answer?.methodSearch?.nextCursor ?? null;
 }
 
+export function shouldSubmitComposerKey(event) {
+  if (!event || event.key !== 'Enter') return false;
+  if (event.isComposing === true || event.keyCode === 229 || event.which === 229) return false;
+  if (event.shiftKey || event.altKey) return false;
+  return true;
+}
+
 function mergeColumnIssues(previous, current, items) {
   if (!current) return current;
   const updated = new Set(items.map(item => String(item.experimentId)));

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import StatusNote from './StatusNote.vue'
 import { sampleConditionFields, sampleMediumLabel } from '../utils/partSampleSelection.js'
+import { conditionCanonicalKey, formatStrengthNumber, standardConditionLabel } from '../utils/partStrength.js'
 
 const props = defineProps({
   state: { type: String, default: 'missing' },
@@ -49,7 +50,10 @@ function display(value) {
   if (value === null || value === undefined || value === '') return copy.value.unavailable
   return typeof value === 'object' ? JSON.stringify(value) : String(value)
 }
-function label(name) { return copy.value[name] || name || copy.value.unnamed }
+function label(name) { return standardConditionLabel(name, locale.value, copy.value.unnamed) }
+function hasCondition(name) {
+  return Boolean(props.measurement?.conditions?.some((entry) => conditionCanonicalKey(entry?.name) === name))
+}
 function provenanceText(value) {
   if (Array.isArray(value)) return value.map(provenanceText).join('; ')
   if (value && typeof value === 'object') return Object.entries(value).map(([key, item]) => `${key}: ${provenanceText(item)}`).join('; ')
@@ -60,15 +64,20 @@ const hasProvenance = computed(() => provenance.value !== null && provenance.val
 const group = computed(() => props.sampleSelection?.group)
 const sampleResult = computed(() => props.sampleSelection?.result)
 const conditions = computed(() => sampleConditionFields(group.value))
+const formattedGroupMean = computed(() => formatStrengthNumber(group.value?.mean))
+const formattedMeasurementValue = computed(() => formatStrengthNumber(props.measurement?.value))
 </script>
 
 <template>
   <section class="strength-summary" :aria-label="group ? $t('sampleStatistics.title') : copy.title">
     <template v-if="group">
       <template v-if="group.status === 'ready'">
-        <p class="strength-summary__caption">{{ $t('sampleStatistics.mean') }}</p>
+        <p class="strength-summary__caption">
+          <span>{{ $t('sampleStatistics.mean') }}</span>
+          <span class="strength-summary__badge">{{ $t('sampleStatistics.meanSourceBadge') }}</span>
+        </p>
         <p class="strength-summary__value">
-          <strong>{{ group.mean.toFixed(3) }}</strong> <span>{{ group.sourceUnit || group.measurementName }}</span> <span class="strength-summary__context strength-summary__sample-count">n = {{ group.n }}</span>
+          <strong :title="formattedGroupMean.showRawTitle ? $t('sampleStatistics.rawValueTooltip', { value: formattedGroupMean.raw }) : undefined">{{ formattedGroupMean.display }}</strong> <span>{{ group.sourceUnit || group.measurementName }}</span> <span class="strength-summary__context strength-summary__sample-count">n = {{ group.n }}</span>
         </p>
       </template>
       <StatusNote v-else :kind="group.status === 'incomplete' ? 'partial' : 'empty'"
@@ -106,12 +115,16 @@ const conditions = computed(() => sampleConditionFields(group.value))
       </dl>
     </template>
     <template v-else-if="selected">
-      <p class="strength-summary__caption">{{ $t('sampleStatistics.registeredStrength') }}</p>
-      <p class="strength-summary__value"><strong>{{ measurement.value }}</strong> <span>{{ display(measurement.unit) }}</span></p>
+      <p class="strength-summary__caption">
+        <span>{{ $t('sampleStatistics.registeredStrength') }}</span>
+        <span class="strength-summary__badge">{{ $t('sampleStatistics.registeredSourceBadge') }}</span>
+      </p>
+      <p class="strength-summary__value"><strong :title="formattedMeasurementValue.showRawTitle ? $t('sampleStatistics.rawValueTooltip', { value: formattedMeasurementValue.raw }) : undefined">{{ formattedMeasurementValue.display || display(measurement.value) }}</strong> <span>{{ display(measurement.unit) }}</span></p>
       <p class="strength-summary__context">{{ isStandard ? copy.standard : ['display-default', 'first-valid-default'].includes(reason) ? copy.displayDefault : copy.selected }}</p>
+      <p v-if="hasExperiments === true && !pending" class="strength-summary__hint">{{ $t('sampleStatistics.registeredExperimentHint') }}</p>
       <dl class="strength-summary__details" :aria-label="copy.conditions">
-        <div v-if="!measurement.conditions.some((entry) => entry?.name === 'strain')"><dt>{{ copy.strain }}</dt><dd>{{ copy.unavailable }}</dd></div>
-        <div v-if="!measurement.conditions.some((entry) => entry?.name === 'medium')"><dt>{{ copy.medium }}</dt><dd>{{ copy.unavailable }}</dd></div>
+        <div v-if="!hasCondition('strain')"><dt>{{ copy.strain }}</dt><dd>{{ copy.unavailable }}</dd></div>
+        <div v-if="!hasCondition('medium')"><dt>{{ copy.medium }}</dt><dd>{{ copy.unavailable }}</dd></div>
         <div v-for="(condition, index) in measurement.conditions" :key="index">
           <dt>{{ label(condition?.name) }}</dt><dd>{{ display(condition?.value) }}<template v-if="condition?.unit">{{ ` ${condition.unit}` }}</template></dd>
         </div>
@@ -140,7 +153,10 @@ const conditions = computed(() => sampleConditionFields(group.value))
 
 <style scoped>
 .strength-summary { padding: var(--space-5) 0; border-top: 1px solid var(--color-border-soft); border-bottom: 1px solid var(--color-border-soft); }
-.strength-summary__caption, .strength-summary__context { color: var(--color-text-secondary); font-size: 0.875rem; }
+.strength-summary__caption { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.strength-summary__caption, .strength-summary__context, .strength-summary__hint { color: var(--color-text-secondary); font-size: 0.875rem; }
+.strength-summary__hint { margin: var(--space-1) 0 0; }
+.strength-summary__badge { display: inline-flex; align-items: center; padding: 0.125rem 0.5rem; border: 1px solid var(--color-border-soft); border-radius: 999px; background: var(--color-bg-subtle); color: var(--color-text-secondary); font-size: 0.75rem; line-height: 1.4; }
 .strength-summary__value { margin: var(--space-2) 0; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
 .strength-summary__value strong { font-size: 2rem; font-weight: 600; }
 .strength-summary__value span { margin-left: var(--space-2); }

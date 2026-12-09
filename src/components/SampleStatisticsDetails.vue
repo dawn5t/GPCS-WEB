@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formatStrengthNumber } from '../utils/partStrength.js'
 
 const props = defineProps({
   selection: { type: Object, required: true },
@@ -11,6 +12,7 @@ const { t, te } = useI18n()
 const group = computed(() => props.selection.group)
 const excluded = computed(() => group.value.records.filter(record => !record.included))
 const unit = computed(() => group.value.sourceUnit || group.value.measurementName)
+const formattedSD = computed(() => formatStrengthNumber(group.value.sd))
 function reasonText(code) {
   const key = 'sampleStatistics.reasons.' + code
   return te(key) ? t(key) : t('sampleStatistics.readSource')
@@ -21,7 +23,7 @@ function reasonText(code) {
   <section id="part-sample-details" class="sample-details" tabindex="-1" :aria-label="$t('sampleStatistics.details')">
     <dl class="sample-details__fields">
       <div><dt>{{ $t('sampleStatistics.sampleCount') }}</dt><dd>{{ group.n }}</dd></div>
-      <div v-if="group.sd != null"><dt>{{ $t('sampleStatistics.sampleSD') }}</dt><dd>{{ group.sd.toFixed(3) }} {{ unit }}</dd></div>
+      <div v-if="group.sd != null"><dt>{{ $t('sampleStatistics.sampleSD') }}</dt><dd :title="formattedSD.showRawTitle ? $t('sampleStatistics.rawValueTooltip', { value: formattedSD.raw }) : undefined">{{ formattedSD.display }} {{ unit }}</dd></div>
     </dl>
     <div class="table-scroll">
       <table class="table-measure" :aria-label="$t('sampleStatistics.details')">

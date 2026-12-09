@@ -17,7 +17,7 @@
                 <div><dt>{{ copy.type }}</dt><dd>{{ displayFunctionality || copy.missing }}</dd></div>
                 <div><dt>{{ $t('part.ID') }}</dt><dd>{{ part.ID }}</dd></div>
                 <div><dt>{{ copy.length }}</dt><dd>{{ hasSequence ? $t('part.Sequence length', { count: part.sequence.length }) : copy.missing }}</dd></div>
-                <div><dt>{{ copy.strength }}</dt><dd class="gpcs-part-row__strength">{{ strengthText }}</dd></div>
+                <div><dt>{{ copy.strength }}</dt><dd class="gpcs-part-row__strength" :title="strengthTitle">{{ strengthText }}</dd></div>
                 <div><dt>{{ copy.host }}</dt><dd>{{ display(strength.measurement?.strain) }}</dd></div>
                 <div><dt>{{ copy.conditions }}</dt><dd>
                     <template v-if="conditions.length">
@@ -33,6 +33,7 @@
 <script>
 import { RouterLink } from 'vue-router';
 import { catalogStrength } from '@/utils/partCatalogSummary.js';
+import { conditionCanonicalKey, formatStrengthNumber, standardConditionLabel } from '@/utils/partStrength.js';
 import '@/assets/PartCatalogRow.css';
 
 export default {
@@ -55,14 +56,27 @@ export default {
             };
         },
         strength() { return catalogStrength(this.part); },
+        formattedStrength() {
+            return formatStrengthNumber(this.strength.measurement?.value);
+        },
         strengthText() {
             const measurement = this.strength.measurement;
-            if (measurement) return `${measurement.value}${measurement.unit ? ` ${measurement.unit}` : ''}`;
+            if (measurement) {
+                const valueText = this.formattedStrength.display || String(measurement.value);
+                return `${valueText}${measurement.unit ? ` ${measurement.unit}` : ''}`;
+            }
             if (this.strength.reason === 'no-valid-measurements') return this.copy.noStrength;
             if (this.strength.reason === 'summary-unavailable') return this.copy.seeDetail;
             return this.copy.unavailable;
         },
-        conditions() { return this.strength.measurement?.conditions.filter(entry => entry?.name !== 'strain') || []; },
+        strengthTitle() {
+            return this.formattedStrength.showRawTitle
+                ? this.$t('sampleStatistics.rawValueTooltip', { value: this.formattedStrength.raw })
+                : undefined;
+        },
+        conditions() {
+            return this.strength.measurement?.conditions.filter(entry => conditionCanonicalKey(entry?.name) !== 'strain') || [];
+        },
         displayName() {
             return typeof this.part.name === 'string' && this.part.name.trim()
                 ? this.part.name
@@ -91,7 +105,7 @@ export default {
             return typeof value === 'object' ? JSON.stringify(value) : String(value);
         },
         conditionText(condition) {
-            return `${this.copy[condition?.name] || condition?.name || this.copy.conditions}: ${this.display(condition?.value)}${condition?.unit ? ` ${condition.unit}` : ''}`;
+            return `${standardConditionLabel(condition?.name, this.$i18n.locale, this.copy.conditions)}: ${this.display(condition?.value)}${condition?.unit ? ` ${condition.unit}` : ''}`;
         },
         openDetail(event) {
             if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

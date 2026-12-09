@@ -399,3 +399,36 @@ export function sampleConditionFields(group) {
     return displayConditions.has(field.name.toLowerCase())
   })
 }
+
+export function summarizeSampleIssues(issues) {
+  if (!Array.isArray(issues) || !issues.length) return []
+  const grouped = new Map()
+  for (const issue of issues) {
+    const code = typeof issue?.code === 'string' && issue.code.trim() ? issue.code : ''
+    if (!code) continue
+    let entry = grouped.get(code)
+    if (!entry) {
+      entry = { code, count: 0, records: [], seen: new Set() }
+      grouped.set(code, entry)
+    }
+    entry.count += 1
+    const hasRecordID = (typeof issue.recordID === 'string' && issue.recordID.trim() !== '')
+      || (typeof issue.recordID === 'number' && Number.isFinite(issue.recordID))
+    if (hasRecordID) {
+      const value = String(issue.recordID).trim()
+      const key = `id:${value}`
+      if (!entry.seen.has(key)) {
+        entry.seen.add(key)
+        entry.records.push({ kind: 'id', value })
+      }
+    } else if (Number.isSafeInteger(issue.sourcePosition) && issue.sourcePosition >= 0) {
+      const position = issue.sourcePosition + 1
+      const key = `pos:${position}`
+      if (!entry.seen.has(key)) {
+        entry.seen.add(key)
+        entry.records.push({ kind: 'position', position })
+      }
+    }
+  }
+  return [...grouped.values()].map(({ code, count, records }) => ({ code, count, records }))
+}

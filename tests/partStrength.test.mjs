@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { normalizeMeasurements, selectStrength } from '../src/utils/partStrength.js'
+import {
+  conditionCanonicalKey,
+  formatStrengthNumber,
+  normalizeMeasurements,
+  selectStrength,
+  standardConditionLabel,
+} from '../src/utils/partStrength.js'
 
 const record = (value = 0.1302, extra = {}) => ({
   measure: { name: 'strength', value, unit: 'RPU' },
@@ -175,4 +181,58 @@ test('unconfigured defaults skip invalid values in existing order and restore af
     assert.equal(selectStrength({ measurements, displayDefault, selection: null }).measurement, automatic.measurement)
   }
   assert.equal(selectStrength({ measurements: measurements.slice(0, 5) }).reason, 'no-valid-measurements')
+})
+
+test('formatStrengthNumber formats normal, small, large, zero and non-finite values consistently', () => {
+  assert.deepEqual(formatStrengthNumber(null), { display: '', raw: '', rounded: false, showRawTitle: false })
+  assert.deepEqual(formatStrengthNumber(undefined), { display: '', raw: '', rounded: false, showRawTitle: false })
+  assert.deepEqual(formatStrengthNumber(''), { display: '', raw: '', rounded: false, showRawTitle: false })
+  assert.deepEqual(formatStrengthNumber(NaN), { display: '', raw: 'NaN', rounded: false, showRawTitle: false })
+  assert.deepEqual(formatStrengthNumber(Infinity), { display: '', raw: 'Infinity', rounded: false, showRawTitle: false })
+  assert.deepEqual(formatStrengthNumber(0), { display: '0', raw: '0', rounded: false, showRawTitle: false })
+  assert.deepEqual(formatStrengthNumber(-0), { display: '0', raw: '0', rounded: false, showRawTitle: false })
+  assert.deepEqual(formatStrengthNumber(0.013750807411236578), {
+    display: '0.014', raw: '0.013750807411236578', rounded: true, showRawTitle: true,
+  })
+  assert.deepEqual(formatStrengthNumber(8.568450448047711), {
+    display: '8.568', raw: '8.568450448047711', rounded: true, showRawTitle: true,
+  })
+  assert.deepEqual(formatStrengthNumber(1.5), { display: '1.500', raw: '1.5', rounded: false, showRawTitle: false })
+  assert.deepEqual(formatStrengthNumber(5.509), { display: '5.509', raw: '5.509', rounded: false, showRawTitle: false })
+  assert.deepEqual(formatStrengthNumber(0.01), { display: '0.010', raw: '0.01', rounded: false, showRawTitle: false })
+  assert.deepEqual(formatStrengthNumber(0.009999), { display: '0.0100', raw: '0.009999', rounded: true, showRawTitle: true })
+  assert.deepEqual(formatStrengthNumber(0.001234), { display: '0.00123', raw: '0.001234', rounded: true, showRawTitle: true })
+  assert.deepEqual(formatStrengthNumber(0.0009999), { display: '1.00e-3', raw: '0.0009999', rounded: true, showRawTitle: true })
+  assert.deepEqual(formatStrengthNumber(0.0001375), { display: '1.38e-4', raw: '0.0001375', rounded: true, showRawTitle: true })
+  assert.deepEqual(formatStrengthNumber(9999.9999), { display: '10000.000', raw: '9999.9999', rounded: true, showRawTitle: true })
+  assert.deepEqual(formatStrengthNumber(10000), { display: '1.00e+4', raw: '10000', rounded: false, showRawTitle: true })
+  assert.deepEqual(formatStrengthNumber(-12345), { display: '-1.23e+4', raw: '-12345', rounded: true, showRawTitle: true })
+})
+
+test('condition matching is case-insensitive, prefers non-empty values, and never hijacks non-standard labels', () => {
+  assert.equal(conditionCanonicalKey(' Strain '), 'strain')
+  assert.equal(conditionCanonicalKey(null), '')
+  assert.equal(standardConditionLabel('Strain', 'zh'), '菌株')
+  assert.equal(standardConditionLabel('Medium', 'zh'), '培养基')
+  assert.equal(standardConditionLabel('TIME', 'zh'), '时间')
+  assert.equal(standardConditionLabel('Temperature', 'zh'), '温度')
+  assert.equal(standardConditionLabel('Temperature', 'en-US'), 'Temperature')
+  for (const custom of ['Source', 'Method', 'Empty', 'Host', 'Type', 'Length', 'toString', 'constructor', 'Addition:IPTG']) {
+    assert.equal(standardConditionLabel(custom, 'zh'), custom)
+    assert.equal(standardConditionLabel(custom, 'en'), custom)
+  }
+  const raw = record(0.0137508, {
+    measure: { name: 'strength', value: 0.0137508, unit: 'RRU' },
+    environment: [
+      { name: 'strain', value: null, unit: '' },
+      { name: 'Strain', value: 'MG1655-ALT', unit: '' },
+      { name: 'Medium', value: 'M9(gly)', unit: '' },
+      { name: 'Time', value: 5, unit: 'h' },
+    ],
+  })
+  const [measurement] = normalizeMeasurements(part(raw))
+  assert.equal(measurement.strain, 'MG1655-ALT')
+  assert.equal(measurement.medium, 'M9(gly)')
+  assert.deepEqual(measurement.conditions, raw.environment)
+  assert.equal(measurement.raw, raw)
 })

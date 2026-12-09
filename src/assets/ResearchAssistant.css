@@ -17,6 +17,8 @@
 .research-assistant__composer { border-top: 1px solid var(--color-border-soft); padding: 12px 24px 20px; max-height: 50dvh; overflow: auto; }
 .research-assistant__composer textarea { display: block; width: 100%; resize: vertical; min-height: 70px; max-height: 160px; margin: 8px 0; padding: 8px; font: inherit; border: 1px solid var(--color-control-border); background: var(--color-bg-surface); color: inherit; }
 .research-assistant__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.research-assistant__composer-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--color-text-secondary); font-size: 12px; }
+.research-assistant__shortcut-hint { color: var(--color-text-secondary); }
 .research-assistant :is(button, a, input, textarea):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .research-assistant__header { cursor: grab; touch-action: none; }
 .research-assistant--interacting { user-select: none; }
