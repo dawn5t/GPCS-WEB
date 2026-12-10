@@ -3,7 +3,7 @@ import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseDrawer from './BaseDrawer.vue'
 import StatusNote from './StatusNote.vue'
-import { sampleConditionLabel, summarizeSampleIssues } from '../utils/partSampleSelection.js'
+import { formatSampleConditionOption, summarizeSampleIssues } from '../utils/partSampleSelection.js'
 import { formatStrengthNumber, selectStrength, standardConditionLabel } from '../utils/partStrength.js'
 
 const props = defineProps({
@@ -107,18 +107,9 @@ watch(() => props.sampleDraft?.result, () => {
 }, { immediate: true })
 const visibleGroups = computed(() => readyGroups.value.filter(group => group.measurementName === metric.value))
 function conditionOption(group) {
-  const title = sampleConditionLabel(group, t)
-  const peers = visibleGroups.value.filter(item => sampleConditionLabel(item, t) === title)
-  if (peers.length === 1) return title
-  for (const field of ['host', 'contextName', 'sourceUnit']) {
-    if (group[field] && peers.filter(item => item[field] === group[field]).length === 1) return title + ' (' + group[field] + ')'
-  }
-  const scopeOf = item => item.records[0]?.conditions?.find(field => field.name === 'NormalizationScope')?.value
-  const scope = scopeOf(group)
-  if (typeof scope === 'string' && scope.length <= 48 && peers.filter(item => scopeOf(item) === scope).length === 1) {
-    return title + ' (' + t('sampleStatistics.normalizationScope') + ' · ' + scope.replaceAll('_', ' ') + ')'
-  }
-  return title + ' (' + t('sampleStatistics.groupNumber', { number: peers.indexOf(group) + 1 }) + ')'
+  return formatSampleConditionOption(group, visibleGroups.value, {
+    t, locale: locale.value, unavailableLabel: copy.value.unavailable,
+  })
 }
 function changeMetric() {
   const available = visibleGroups.value

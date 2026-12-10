@@ -251,6 +251,8 @@ test('standardConditionLabel localizes common lab conditions, typo aliases, Addi
   assert.equal(standardConditionLabel('Shaking', 'en'), 'Shaking')
   assert.equal(standardConditionLabel('Arabinose', 'zh'), '阿拉伯糖')
   assert.equal(standardConditionLabel('Arabinose', 'en'), 'Arabinose')
+  assert.equal(standardConditionLabel('Inducer', 'zh'), '诱导物')
+  assert.equal(standardConditionLabel('Inducer', 'en'), 'Inducer')
 
   // Addition:* translates known antibiotics/reagents in zh and keeps standard abbreviations intact
   assert.equal(standardConditionLabel('Addition:Gentamicin', 'zh'), '添加物：庆大霉素')

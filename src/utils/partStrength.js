@@ -30,6 +30,7 @@ const STANDARD_CONDITION_LABELS_ZH = new Map([
   ['shaking', '摇床转速'],
   ['gain', '增益'],
   ['arabinose', '阿拉伯糖'],
+  ['inducer', '诱导物'],
 ])
 
 const STANDARD_CONDITION_LABELS_EN = new Map([
@@ -44,6 +45,7 @@ const STANDARD_CONDITION_LABELS_EN = new Map([
   ['shaking', 'Shaking'],
   ['gain', 'Gain'],
   ['arabinose', 'Arabinose'],
+  ['inducer', 'Inducer'],
 ])
 
 // Common full-name antibiotics/reagents translated in Chinese; standard abbreviations (IPTG, aTc, HSL) stay verbatim.

@@ -1,3 +1,5 @@
+import { standardConditionLabel } from './partStrength.js'
+
 const VERSION_FIELDS = ['dataset', 'indexVersion', 'ruleVersion']
 const GROUP_STATES = new Set(['ready', 'empty', 'records_only', 'incomplete'])
 
@@ -5,18 +7,36 @@ function present(value) {
   return typeof value === 'string' && value.length > 0
 }
 
+function hasConditionValue(value) {
+  return value !== null && value !== undefined && !(typeof value === 'string' && value.trim() === '')
+}
+
+function formatConditionEntry(field, locale) {
+  const label = standardConditionLabel(field.name, locale)
+  const text = typeof field.value === 'object' ? JSON.stringify(field.value) : String(field.value)
+  const unit = present(field.unit) ? ` ${field.unit}` : ''
+  return `${label}: ${text}${unit}`
+}
+
 export function sampleMediumLabel(group, t) {
   if (group.medium === 'SC-Gal') return t('sampleStatistics.scGal')
   if (group.medium === 'SD-All') return t('sampleStatistics.sdAll')
+  if (group.medium === 'SD-All → SC-Gal') return t('sampleStatistics.sdToScGal')
   return group.medium
 }
 
-export function sampleConditionLabel(group, t) {
+export function sampleConditionLabel(group, t, locale = 'zh') {
   if (group.conditionConflict) return group.condition || t('sampleStatistics.unknownCondition')
   const parts = [sampleMediumLabel(group, t)]
   if (group.condition && !group.conditionInterpreted) parts.unshift(group.condition)
   if (group.cultureHours != null) parts.push(t('sampleStatistics.hours', { hours: group.cultureHours }))
-  return parts.filter(Boolean).join(', ') || group.condition || t('sampleStatistics.unknownCondition')
+  const primary = parts.filter(Boolean).join(', ') || group.condition
+  if (primary) return primary
+  const structured = sampleConditionFields(group)
+    .filter(field => hasConditionValue(field?.value))
+    .slice(0, 3)
+    .map(field => formatConditionEntry(field, locale))
+  return structured.join(', ') || t('sampleStatistics.unknownCondition')
 }
 
 function validID(value) {
@@ -390,14 +410,85 @@ export function createPartSampleSelection({ client, getScope, onChange, save }) 
 
   return { open, close, clear, loadDefault, loadDetails, loadMore, retry, selectExperiment, selectGroup, apply, download }
 }
-const displayConditions = new Set(['strain', 'medium', 'time', 'temperature', 'ph'])
+const displayConditions = new Set(['strain', 'medium', 'time', 'temperature', 'temeprature', 'ph', 'inducer'])
+const additionConditionPattern = /^addition\s*:\s*.+$/i
 
 export function sampleConditionFields(group) {
   return (group?.conditions ?? []).filter(field => {
-    if (group.medium && field.name.toLowerCase() === 'medium') return false
-    if (group.cultureHours != null && field.name.toLowerCase() === 'time') return false
-    return displayConditions.has(field.name.toLowerCase())
+    const name = typeof field?.name === 'string' ? field.name : ''
+    const lower = name.trim().toLowerCase()
+    if (group.medium && lower === 'medium') return false
+    if (group.cultureHours != null && lower === 'time') return false
+    return displayConditions.has(lower) || additionConditionPattern.test(name.trim())
   })
+}
+
+function conditionSignatureForKey(group, key) {
+  const matches = (group?.conditions ?? []).filter(item => item?.name === key && hasConditionValue(item?.value))
+  if (!matches.length) return '__missing__'
+  return JSON.stringify(matches.map(item => [typeof item.value, item.value, item.unit ?? '']))
+}
+
+function conditionDisplayForKey(group, key, locale, unavailable) {
+  const label = standardConditionLabel(key, locale)
+  const matches = (group?.conditions ?? []).filter(item => item?.name === key && hasConditionValue(item?.value))
+  if (!matches.length) return `${label}: ${unavailable}`
+  const values = matches.map(item => {
+    const text = typeof item.value === 'object' ? JSON.stringify(item.value) : String(item.value)
+    return present(item.unit) ? `${text} ${item.unit}` : text
+  })
+  return `${label}: ${values.join('; ')}`
+}
+
+export function formatSampleConditionOption(group, allGroups, { t, locale = 'zh', unavailableLabel } = {}) {
+  const title = sampleConditionLabel(group, t, locale)
+  const peers = (allGroups ?? []).filter(item => sampleConditionLabel(item, t, locale) === title)
+  if (peers.length <= 1) return title
+
+  for (const field of ['host', 'contextName']) {
+    if (present(group?.[field]) && peers.filter(item => item?.[field] === group[field]).length === 1) {
+      return `${title} (${group[field]})`
+    }
+  }
+
+  const unitOf = item => (typeof item?.sourceUnit === 'string' ? item.sourceUnit : '')
+  if (peers.some(item => unitOf(item) !== '') && peers.filter(item => unitOf(item) === unitOf(group)).length === 1) {
+    const unitLabel = unitOf(group) || t('sampleStatistics.unrecordedUnit')
+    return `${title} (${unitLabel})`
+  }
+
+  const scopeOf = item => item?.records?.[0]?.conditions?.find(field => field.name === 'NormalizationScope')?.value
+  const scope = scopeOf(group)
+  if (typeof scope === 'string' && scope.length <= 48 && peers.filter(item => scopeOf(item) === scope).length === 1) {
+    return `${title} (${t('sampleStatistics.normalizationScope')} · ${scope.replaceAll('_', ' ')})`
+  }
+
+  if (present(group?.replicateGroup) && peers.filter(item => item?.replicateGroup === group.replicateGroup).length === 1) {
+    return `${title} (${t('sampleStatistics.replicateGroup')} · ${group.replicateGroup})`
+  }
+
+  const allKeys = []
+  const seenKeys = new Set()
+  for (const peer of peers) {
+    for (const item of peer?.conditions ?? []) {
+      if (typeof item?.name === 'string' && item.name && hasConditionValue(item.value) && !seenKeys.has(item.name)) {
+        seenKeys.add(item.name)
+        allKeys.push(item.name)
+      }
+    }
+  }
+  const diffKeys = allKeys.filter(key => new Set(peers.map(peer => conditionSignatureForKey(peer, key))).size > 1)
+  if (diffKeys.length > 0) {
+    const combinedSignature = item => JSON.stringify(diffKeys.map(key => conditionSignatureForKey(item, key)))
+    const currentSignature = combinedSignature(group)
+    if (peers.filter(item => combinedSignature(item) === currentSignature).length === 1) {
+      const unavailable = unavailableLabel || (String(locale).toLowerCase().startsWith('zh') ? '未提供' : 'Not provided')
+      const summary = diffKeys.map(key => conditionDisplayForKey(group, key, locale, unavailable)).join(', ')
+      return `${title} (${summary})`
+    }
+  }
+
+  return `${title} (${t('sampleStatistics.groupNumber', { number: peers.indexOf(group) + 1 })})`
 }
 
 export function summarizeSampleIssues(issues) {

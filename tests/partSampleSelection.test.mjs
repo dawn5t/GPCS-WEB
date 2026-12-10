@@ -1,6 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createPartSampleSelection, summarizeSampleIssues } from '../src/utils/partSampleSelection.js'
+import { readFileSync } from 'node:fs'
+import {
+  createPartSampleSelection,
+  formatSampleConditionOption,
+  sampleConditionFields,
+  sampleConditionLabel,
+  sampleMediumLabel,
+  summarizeSampleIssues,
+} from '../src/utils/partSampleSelection.js'
 
 const partID = 1404
 const experimentID = 541
@@ -259,3 +267,141 @@ test('summarizeSampleIssues groups repeated codes, keeps typed record/position i
   assert.deepEqual(summary[2], { code: 'source_row_missing', count: 2, records: [] })
   assert.deepEqual(summarizeSampleIssues(null), [])
 })
+
+const zhLocale = JSON.parse(readFileSync(new URL('../src/locales/zh.json', import.meta.url), 'utf8'))
+const enLocale = JSON.parse(readFileSync(new URL('../src/locales/en.json', import.meta.url), 'utf8'))
+
+function translator(localeObj) {
+  return (path, params = {}) => {
+    const raw = path.split('.').reduce((acc, part) => acc?.[part], localeObj)
+    if (typeof raw !== 'string') return path
+    return raw.replace(/\{(\w+)\}/g, (_, key) => String(params[key] ?? ''))
+  }
+}
+
+test('sampleMediumLabel, sampleConditionFields and bilingual sampleConditionLabel handle SD-All -> SC-Gal and generic conditions', () => {
+  const tZh = translator(zhLocale)
+  const tEn = translator(enLocale)
+
+  assert.equal(sampleMediumLabel({ medium: 'SD-All → SC-Gal' }, tZh), 'SD-All → SC 半乳糖培养基')
+  assert.equal(sampleMediumLabel({ medium: 'SD-All → SC-Gal' }, tEn), 'SD-All → SC-Gal')
+
+  const genericGroup = {
+    condition: null,
+    medium: null,
+    cultureHours: null,
+    conditions: [
+      { name: 'Strain', value: 'MG1655-ALT', unit: '' },
+      { name: 'Addition:IPTG', value: 1, unit: 'mmol/L' },
+      { name: 'Temeprature', value: 37, unit: '°C' },
+      { name: 'Inducer', value: 'aTc', unit: '' },
+      { name: 'UnrelatedNote', value: 'hidden', unit: '' },
+    ],
+  }
+  assert.deepEqual(
+    sampleConditionFields(genericGroup).map(field => field.name),
+    ['Strain', 'Addition:IPTG', 'Temeprature', 'Inducer'],
+  )
+  // Fallback label summarizes top 3 fields in the active locale (never leaking Chinese into English UI).
+  assert.equal(
+    sampleConditionLabel(genericGroup, tZh, 'zh'),
+    '菌株: MG1655-ALT, 添加物：IPTG: 1 mmol/L, 温度: 37 °C',
+  )
+  assert.equal(
+    sampleConditionLabel(genericGroup, tEn, 'en'),
+    'Strain: MG1655-ALT, Addition: IPTG: 1 mmol/L, Temperature: 37 °C',
+  )
+  assert.equal(sampleConditionLabel({ condition: null, medium: null, cultureHours: null, conditions: [] }, tEn, 'en'), 'Condition not recorded')
+})
+
+test('formatSampleConditionOption disambiguates empty sourceUnit, replicateGroup, 2D grids, missing keys, unit diffs and all conditions', () => {
+  const tZh = translator(zhLocale)
+  const tEn = translator(enLocale)
+  const base = { condition: 'M9_5h', medium: 'M9', cultureHours: 5, host: 'E. coli', contextName: 'Ctx1', records: [] }
+
+  // Tier 1: empty sourceUnit vs recorded sourceUnit
+  const unitPeers = [
+    { ...base, id: 'u1', sourceUnit: 'RRU', conditions: [] },
+    { ...base, id: 'u2', sourceUnit: '', conditions: [] },
+  ]
+  assert.equal(formatSampleConditionOption(unitPeers[0], unitPeers, { t: tZh, locale: 'zh' }), 'M9_5h, M9, 5 小时 (RRU)')
+  assert.equal(formatSampleConditionOption(unitPeers[1], unitPeers, { t: tZh, locale: 'zh' }), 'M9_5h, M9, 5 小时 (未登记单位)')
+  assert.equal(formatSampleConditionOption(unitPeers[1], unitPeers, { t: tEn, locale: 'en' }), 'M9_5h, M9, 5 h (Unit not recorded)')
+
+  // Tier 3: replicateGroup
+  const repPeers = [
+    { ...base, id: 'r1', sourceUnit: 'RRU', replicateGroup: 'batch-A', conditions: [] },
+    { ...base, id: 'r2', sourceUnit: 'RRU', replicateGroup: 'batch-B', conditions: [] },
+  ]
+  assert.equal(formatSampleConditionOption(repPeers[0], repPeers, { t: tZh, locale: 'zh' }), 'M9_5h, M9, 5 小时 (生物学重复组 · batch-A)')
+
+  // Tier 4a: 2D grid (Addition:IPTG x Temperature) + missing-key asymmetry + same value different units
+  const gridPeers = [
+    {
+      ...base, id: 'g1', sourceUnit: 'RRU', replicateGroup: null,
+      conditions: [{ name: 'Addition:IPTG', value: 1, unit: 'mmol/L' }, { name: 'Temperature', value: 30, unit: '°C' }],
+    },
+    {
+      ...base, id: 'g2', sourceUnit: 'RRU', replicateGroup: null,
+      conditions: [{ name: 'Addition:IPTG', value: 1, unit: 'umol/L' }, { name: 'Temperature', value: 30, unit: '°C' }],
+    },
+    {
+      ...base, id: 'g3', sourceUnit: 'RRU', replicateGroup: null,
+      conditions: [{ name: 'Temperature', value: 37, unit: '°C' }],
+    },
+  ]
+  assert.equal(
+    formatSampleConditionOption(gridPeers[0], gridPeers, { t: tEn, locale: 'en', unavailableLabel: 'Not provided' }),
+    'M9_5h, M9, 5 h (Addition: IPTG: 1 mmol/L, Temperature: 30 °C)',
+  )
+  assert.equal(
+    formatSampleConditionOption(gridPeers[1], gridPeers, { t: tEn, locale: 'en', unavailableLabel: 'Not provided' }),
+    'M9_5h, M9, 5 h (Addition: IPTG: 1 umol/L, Temperature: 30 °C)',
+  )
+  assert.equal(
+    formatSampleConditionOption(gridPeers[2], gridPeers, { t: tEn, locale: 'en', unavailableLabel: 'Not provided' }),
+    'M9_5h, M9, 5 h (Addition: IPTG: Not provided, Temperature: 37 °C)',
+  )
+
+  // Tier 4b: non-display condition (ReferenceConstruct / raw Condition whitespace variant) still disambiguates
+  const rawPeers = [
+    {
+      id: 'c1', condition: 'SC-Gly/Glu 1%_16h', conditionInterpreted: true, medium: 'SC-Gly/Glu 1%', cultureHours: 16,
+      host: 'Yeast', contextName: 'Ctx1', sourceUnit: '', replicateGroup: null, records: [],
+      conditions: [{ name: 'Condition', value: 'SC-Gly/Glu 1%_16h', unit: '' }, { name: 'ReferenceConstruct', value: 'J23101', unit: '' }],
+    },
+    {
+      id: 'c2', condition: 'SC-Gly/Glu1%_16h', conditionInterpreted: true, medium: 'SC-Gly/Glu 1%', cultureHours: 16,
+      host: 'Yeast', contextName: 'Ctx1', sourceUnit: '', replicateGroup: null, records: [],
+      conditions: [{ name: 'Condition', value: 'SC-Gly/Glu1%_16h', unit: '' }, { name: 'ReferenceConstruct', value: 'J23119', unit: '' }],
+    },
+  ]
+  assert.match(formatSampleConditionOption(rawPeers[0], rawPeers, { t: tEn, locale: 'en' }), /ReferenceConstruct: J23101/)
+  assert.match(formatSampleConditionOption(rawPeers[1], rawPeers, { t: tEn, locale: 'en' }), /ReferenceConstruct: J23119/)
+
+  // Tier 5: fallback to group number when completely identical
+  const identicalPeers = [
+    { ...base, id: 'i1', sourceUnit: 'RRU', replicateGroup: null, conditions: [] },
+    { ...base, id: 'i2', sourceUnit: 'RRU', replicateGroup: null, conditions: [] },
+  ]
+  assert.equal(formatSampleConditionOption(identicalPeers[1], identicalPeers, { t: tZh, locale: 'zh' }), 'M9_5h, M9, 5 小时 (第 2 组)')
+})
+
+test('zh and en locales define all new sampleStatistics reason codes and labels', () => {
+  const requiredReasons = [
+    'qc_excluded',
+    'technical_replicates_unsupported',
+    'contract_version_unsupported',
+    'record_shape_invalid',
+    'source_global_conditions_unverified',
+  ]
+  for (const locale of [zhLocale, enLocale]) {
+    assert.ok(locale.sampleStatistics.sdToScGal)
+    assert.ok(locale.sampleStatistics.unrecordedUnit)
+    for (const code of requiredReasons) {
+      assert.equal(typeof locale.sampleStatistics.reasons[code], 'string', `missing reason ${code}`)
+      assert.ok(locale.sampleStatistics.reasons[code].trim().length > 0, `empty reason ${code}`)
+    }
+  }
+})
+
